@@ -22,6 +22,7 @@ const { requireValidOrigin, isAllowedSearchBot } = require('./middleware/securit
 const logger = require('./utils/logger');
 const { startIndexingDaemon, stopIndexingDaemon } = require('./services/googleIndexing');
 const { startIndexNowDaemon, stopIndexNowDaemon } = require('./services/indexNowDaemon');
+const { getClientIp } = require('./utils/clientIp');
 
 // Importar rutas
 const authRoutes = require('./routes/auth.routes');
@@ -233,6 +234,9 @@ app.use(requireValidOrigin);
 const limiter = rateLimit({
     windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
     max: parseInt(process.env.RATE_LIMIT_MAX) || 400,
+    // req.ip is the loopback address for every public request because Apache
+    // is the trusted local proxy. Separate public visitors by their verified IP.
+    keyGenerator: (req) => getClientIp(req) || 'unknown-ip',
     message: {
         success: false,
         message: 'Demasiadas peticiones, intenta de nuevo más tarde'
@@ -266,6 +270,7 @@ app.use('/api/auth/register', authLimiter);
   const searchLimiter = rateLimit({                                                                                                                                                           
       windowMs: 1 * 60 * 1000,                              
       max: 120,   // era 30 — aumentado para búsquedas IA con cache hits duplicados
+      keyGenerator: (req) => getClientIp(req) || 'unknown-ip',
       message: {                                                                                                                                                                              
           success: false,
           message: 'Demasiadas búsquedas, intenta de nuevo en un momento'                                                                                                                     

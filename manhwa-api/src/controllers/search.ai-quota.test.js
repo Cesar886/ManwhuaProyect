@@ -1,7 +1,7 @@
 jest.mock('../config/database', () => ({ query: jest.fn() }));
 
 const { query } = require('../config/database');
-const { aiRead } = require('./search.controller');
+const { aiRead, getAiQuota } = require('./search.controller');
 
 const request = (user = null) => ({
     user,
@@ -54,6 +54,48 @@ describe('aiRead daily tier quota', () => {
         await aiRead(second, response());
         expect(query).toHaveBeenCalledTimes(2);
         expect(query.mock.calls[0][1][0]).toBe(query.mock.calls[1][1][0]);
+    });
+
+    test('reports the count returned by the daily quota reservation', async () => {
+        query.mockResolvedValueOnce({ rows: [{ count: 1 }] });
+        const res = response();
+
+        await aiRead(request(), res);
+
+        expect(res.headers['X-IA-Guest-Used']).toBe('1');
+        expect(res.headers['X-IA-Guest-Remaining']).toBe('4');
+    });
+
+    test('marks a provider 429 distinctly from API rate limits and daily quota', async () => {
+        query.mockResolvedValueOnce({ rows: [{ count: 1 }] });
+        global.fetch.mockResolvedValueOnce({
+            ok: false,
+            status: 429,
+            headers: { get: () => 'application/json' },
+            text: async () => JSON.stringify({ success: false, code: 'provider_limit', message: 'Provider limit' }),
+        });
+        const res = response();
+
+        await aiRead(request(), res);
+
+        expect(res.statusCode).toBe(429);
+        expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ code: 'AI_UPSTREAM_RATE_LIMITED' }));
+    });
+
+    test('quota lookup does not reserve or consume daily quota', async () => {
+        query.mockResolvedValueOnce({ rows: [{ count: 3 }] });
+        const res = response();
+
+        await getAiQuota(request(), res);
+
+        expect(res.statusCode).toBe(200);
+        expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+            success: true,
+            guestLimit: expect.objectContaining({ used: 3, remaining: 2, blocked: false }),
+        }));
+        expect(query).toHaveBeenCalledTimes(1);
+        expect(query.mock.calls[0][0]).toMatch(/^SELECT count FROM ai_usage_daily/);
+        expect(query.mock.calls[0][0]).not.toMatch(/INSERT INTO ai_usage_daily/);
     });
 
     test.each([

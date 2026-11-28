@@ -3,6 +3,7 @@
  */
 
 const crypto = require('crypto');
+const { getClientIp } = require('../utils/clientIp');
 const { query } = require('../config/database');
 const { mapSeriesCoverFields } = require('../utils/seriesCover');
 const slugify = require('slugify');
@@ -21,19 +22,6 @@ const AI_READ_ENDPOINT = (() => {
     const cleaned = String(raw).replace(/\/+$/, '');
     return cleaned.endsWith('/api/read') ? cleaned : `${cleaned}/api/read`;
 })();
-
-const getClientIp = (req) => {
-    const socketIp = req.socket?.remoteAddress || null;
-    const isLocalProxy = socketIp === '127.0.0.1' || socketIp === '::1' || socketIp === '::ffff:127.0.0.1';
-    const cloudflareIp = String(req.get?.('CF-Connecting-IP') || '').trim();
-    // Apache es el único proxy local. Solo aceptar CF-Connecting-IP cuando la
-    // conexión inmediata proviene de Apache; nunca confiar en esa cabecera desde
-    // una conexión externa directa.
-    if (isLocalProxy && cloudflareIp && /^[0-9a-fA-F:.]+$/.test(cloudflareIp)) {
-        return cloudflareIp;
-    }
-    return socketIp || req.ip || null;
-};
 
 const normalizeDeviceId = (value) => {
     const raw = String(value || '').trim();
@@ -102,7 +90,7 @@ const reserveDailyAiQuota = async ({ limit, subjectKey }) => {
         };
     }
 
-    const used = Number(row.request_count) || 0;
+    const used = Number(row.count) || 0;
     return {
         allowed: true,
         used,
@@ -829,7 +817,9 @@ const aiRead = async (req, res, next) => {
                 const status = appearsToBeHtml ? 503 : aiResponse.status;
                 payload = attachQuotaPayload({
                     success: false,
-                    code: payload.code || (status >= 500 ? 'AI_UPSTREAM_UNAVAILABLE' : 'AI_UPSTREAM_ERROR'),
+                    code: status === 429
+                        ? 'AI_UPSTREAM_RATE_LIMITED'
+                        : (payload.code || (status >= 500 ? 'AI_UPSTREAM_UNAVAILABLE' : 'AI_UPSTREAM_ERROR')),
                     message: payload.message || (status >= 500
                         ? 'No se pudo conectar con el servicio IA en este momento.'
                         : `El servicio IA respondió con error ${aiResponse.status}.`),

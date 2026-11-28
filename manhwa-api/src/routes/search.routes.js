@@ -10,6 +10,7 @@ const { optionalAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
 const { requireApiKeyOrAuth } = require('../middleware/apiKey');
 const { paginationValidation, searchQueryValidation } = require('../middleware/validators');
+const { getClientIp } = require('../utils/clientIp');
 
 // Rate limiter para /ai/track: evita inflar contadores o spamear la DB
 const aiTrackLimiter = rateLimit({
@@ -17,7 +18,7 @@ const aiTrackLimiter = rateLimit({
     max: 30,
     standardHeaders: true,
     legacyHeaders: false,
-    keyGenerator: (req) => req.ip,
+    keyGenerator: (req) => getClientIp(req) || 'unknown-ip',
     message: { success: false, error: 'Demasiadas solicitudes de tracking, espera 1 minuto' },
 });
 

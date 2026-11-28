@@ -523,7 +523,9 @@ export default function BusquedaIAClient({ querySlug }) {
                                         </Button>
                                     </Link>
                                 ) : (
+                                    !iaError && (
                                     <Text size="sm" c="dimmed">{lang === 'en' ? 'Try different genres or a broader description.' : 'Prueba con géneros diferentes o una descripción más amplia.'}</Text>
+                                    )
                                 )}
 
                                 {!iaError && !nsfwRedirect && (

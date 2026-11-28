@@ -56,6 +56,18 @@ const I18N = {
         es: 'Has alcanzado el límite diario de consultas IA.',
         en: "You've reached the daily AI query limit.",
     },
+    errRateLimited: {
+        es: (seconds) => seconds > 0
+            ? `Demasiadas peticiones. Intenta de nuevo en ${seconds} segundos.`
+            : 'Demasiadas peticiones. Intenta de nuevo en unos minutos.',
+        en: (seconds) => seconds > 0
+            ? `Too many requests. Try again in ${seconds} seconds.`
+            : 'Too many requests. Try again in a few minutes.',
+    },
+    errAiRateLimited: {
+        es: 'El proveedor de IA está limitando temporalmente las solicitudes. Intenta de nuevo en unos minutos.',
+        en: 'The AI provider is temporarily rate limiting requests. Try again in a few minutes.',
+    },
     errAiMaintenance: {
         es: 'El servicio IA está en mantenimiento o temporalmente bloqueado por la red. Intenta en unos minutos.',
         en: 'The AI service is under maintenance or temporarily blocked. Try again in a few minutes.',
@@ -634,8 +646,12 @@ function classifyError(err, lang = 'es') {
     if (err?.body?.code === 'AI_UPSTREAM_HTML_ERROR' || /<html[\s>]|<!doctype\s/i.test(String(err?.body || err?.message || ''))) {
         return tMsg('errAiMaintenance', lang);
     }
-    if (err?.status === 429 || err?.body?.code === 'AI_GUEST_DAILY_LIMIT' || err?.body?.code === 'AI_USER_DAILY_LIMIT') {
+    if (err?.body?.code === 'AI_GUEST_DAILY_LIMIT' || err?.body?.code === 'AI_USER_DAILY_LIMIT') {
         return err.message || tMsg('dailyLimitGeneric', lang);
+    }
+    if (err?.status === 429) {
+        if (err?.body?.code === 'AI_UPSTREAM_RATE_LIMITED') return tMsg('errAiRateLimited', lang);
+        return tMsg('errRateLimited', lang, err?.retryAfterSeconds || 0);
     }
     if (err?.status === 504 || err?.body?.code === 'AI_UPSTREAM_TIMEOUT') {
         return tMsg('errAiTimeout', lang);
@@ -1017,6 +1033,8 @@ export function useIA(options = {}) {
                 const customError = new Error(serverMessage);
                 customError.status = response.status;
                 customError.body = errorData;
+                const retryAfter = Number.parseInt(response.headers.get('retry-after') || '', 10);
+                customError.retryAfterSeconds = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 0;
                 throw customError;
             }
 
