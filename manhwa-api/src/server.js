@@ -260,8 +260,11 @@ app.use('/api/auth/me', authSessionLimiter);
 
 // Rate limiting general. No UA-based bypass: the client controls User-Agent.
 const limiter = rateLimit({
-    windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
-    max: parseInt(process.env.RATE_LIMIT_MAX) || 100,
+    windowMs: Math.max(parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 30 * 60 * 1000, 30 * 60 * 1000),
+    // Browser navigation can make many API reads, and the quota is shared by
+    // everyone behind the same public IP (including carrier/NAT networks).
+    // Keep a useful per-IP ceiling without blocking ordinary profile browsing.
+    max: Math.max(parseInt(process.env.RATE_LIMIT_MAX) || 1000, 1000),
     // req.ip is the loopback address for every public request because Apache
     // is the trusted local proxy. Separate public visitors by their verified IP.
     keyGenerator: (req) => getClientIp(req) || 'unknown-ip',

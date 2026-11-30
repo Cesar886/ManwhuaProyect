@@ -669,7 +669,9 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
     const isRetriableError = (err, res) => {
       if (err?.name === 'AbortError') return false
       if (!res) return true // network error
-      return res.status >= 500 || res.status === 429
+      // A 429 is an intentional quota response. Retrying it from every home
+      // mount multiplies traffic while the visitor is already throttled.
+      return res.status >= 500
     }
 
     const loadTop10 = async () => {
