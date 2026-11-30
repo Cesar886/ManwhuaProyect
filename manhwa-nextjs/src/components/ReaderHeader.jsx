@@ -14,6 +14,7 @@ import Image from 'next/image';
 import { useAuth } from '../contexts/AuthContext';
 import { getTranslations } from '../i18n/translations';
 import styles from './ReaderHeader.module.css';
+import OfflineChapterButton from './OfflineChapterButton';
 
 // ===============================================
 // AVATAR DE INICIALES (sin dependencia de Mantine)
@@ -69,6 +70,8 @@ export default function ReaderHeader({
   showInfiniteToggle = false,
   infiniteEnabled = false,
   onToggleInfinite,
+  pages = [],
+  seriesTitle = '',
 }) {
   const router = useRouter();
   const { user } = useAuth();
@@ -249,8 +252,10 @@ export default function ReaderHeader({
     updateWidths();
 
     const ro = new ResizeObserver(updateWidths);
-    if (leftRef.current) ro.observe(leftRef.current);
-    if (rightRef.current) ro.observe(rightRef.current);
+    const leftNode = leftRef.current;
+    const rightNode = rightRef.current;
+    if (leftNode) ro.observe(leftNode);
+    if (rightNode) ro.observe(rightNode);
     window.addEventListener('resize', updateWidths);
 
     if (document.fonts && document.fonts.ready) {
@@ -260,8 +265,8 @@ export default function ReaderHeader({
     return () => {
       window.removeEventListener('resize', updateWidths);
       try {
-        if (leftRef.current) ro.unobserve(leftRef.current);
-        if (rightRef.current) ro.unobserve(rightRef.current);
+        if (leftNode) ro.unobserve(leftNode);
+        if (rightNode) ro.unobserve(rightNode);
         ro.disconnect();
       } catch (e) { }
     };
@@ -335,6 +340,13 @@ export default function ReaderHeader({
           LADO DERECHO: Botón pantalla completa
           ========================================= */}
       <div className={styles.rightSection} ref={rightRef}>
+        <OfflineChapterButton
+          slug={slug}
+          chapter={chapterNum}
+          pages={pages}
+          title={seriesTitle}
+          lang={lang}
+        />
         {showInfiniteToggle && (
           <button
             className={`${styles.infiniteButton} ${infiniteEnabled ? styles.infiniteButtonActive : ''}`}

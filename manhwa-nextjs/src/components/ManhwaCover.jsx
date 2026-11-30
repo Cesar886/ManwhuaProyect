@@ -64,7 +64,7 @@ export default function ManhwaCover({ src, alt, className, fallbackSrc, fallback
             seen.add(u);
             return true;
         });
-    }, [primary, secondary, cached]);
+    }, [primary, secondary, cached, inferredOni]);
 
     // srcIndex avanza con cada onError
     const [srcIndex, setSrcIndex] = useState(0);

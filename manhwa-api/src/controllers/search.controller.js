@@ -758,13 +758,9 @@ const aiRead = async (req, res, next) => {
             return res.status(503).json({ error: 'No se pudo verificar tu cuota, intenta de nuevo en un momento.' });
         }
 
-        const searchContext = req.headers['x-search-context'];
         const rawLang = req.headers['x-lang'] || req.body?.lang;
         const lang = String(rawLang || '').toLowerCase() === 'en' ? 'en' : 'es';
         const aiHeaders = { 'Content-Type': 'application/json', 'X-Lang': lang };
-        if (searchContext) {
-            aiHeaders['X-Search-Context'] = String(searchContext);
-        }
 
         const timeoutController = new AbortController();
         const timeoutId = setTimeout(() => timeoutController.abort(), AI_FETCH_TIMEOUT_MS);

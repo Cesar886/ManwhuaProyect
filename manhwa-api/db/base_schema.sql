@@ -611,6 +611,13 @@ CREATE TABLE public.users (
     display_name character varying(100),
     avatar_url text,
     banner_url text,
+    banner_type text DEFAULT 'image'::text NOT NULL
+        CONSTRAINT users_banner_type_check CHECK (banner_type = ANY (ARRAY['image'::text, 'animated_preset'::text])),
+    banner_preset_id text,
+    CONSTRAINT users_banner_preset_type_check CHECK (
+        (banner_type = 'image' AND banner_preset_id IS NULL)
+        OR (banner_type = 'animated_preset' AND banner_preset_id IS NOT NULL)
+    ),
     banner_position_x integer DEFAULT 50 NOT NULL
         CONSTRAINT users_banner_position_x_range CHECK (banner_position_x BETWEEN 0 AND 100),
     banner_position_y integer DEFAULT 50 NOT NULL

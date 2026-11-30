@@ -88,13 +88,20 @@ async function fetchWithTimeout(url, options = {}) {
   }
 }
 
+function localApiHeaders(url) {
+  const target = new URL(url);
+  if (!apiKey || !['localhost', '127.0.0.1'].includes(target.hostname)
+    || target.port !== '3000' || !target.pathname.startsWith('/api/')) return {};
+  return { 'x-api-key': apiKey };
+}
+
 async function preflightHealthCheck() {
   const healthUrl = `${baseUrl}/api/health`;
   const headers = {
     Accept: 'application/json',
     'User-Agent': 'top10-country-verifier/1.0',
   };
-  if (apiKey) headers['x-api-key'] = apiKey;
+  Object.assign(headers, localApiHeaders(healthUrl));
 
   try {
     const res = await fetchWithTimeout(healthUrl, { headers });
@@ -109,7 +116,7 @@ async function preflightHealthCheck() {
       `Sugerencias:\n` +
       `1) Inicia manhwa-api local (npm run dev o npm start).\n` +
       `2) Si pruebas contra servidor remoto, exporta TOP10_BASE_URL (ej: https://tu-dominio).\n` +
-      `3) Verifica firewall/puerto y que INTERNAL_API_KEY sea valida.`
+      `3) Verifica firewall/puerto y que la ruta publica sea accesible.`
     );
   }
 }
@@ -122,7 +129,7 @@ async function fetchTop10(country) {
     'User-Agent': 'top10-country-verifier/1.0',
   };
 
-  if (apiKey) headers['x-api-key'] = apiKey;
+  Object.assign(headers, localApiHeaders(url));
 
   const startedAt = Date.now();
   let res;

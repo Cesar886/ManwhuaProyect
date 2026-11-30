@@ -77,7 +77,8 @@ export const ROUTE_MAP = {
  */
 export function getLocalizedPath(path, lang = 'es') {
   const cleanPath = path.startsWith('/') ? path : `/${path}`
-  if (lang !== 'en') return cleanPath
+  // La raíz es la única home canónica en español; conserva /en/home existente.
+  if (lang !== 'en') return cleanPath === '/home' ? '/' : cleanPath
 
   const userPath = /^\/u\/([^/]+)\/(colecciones|favoritos)$/.exec(cleanPath)
   if (userPath) return `/en/u/${userPath[1]}/${userPath[2] === 'colecciones' ? 'collections' : 'favorites'}`

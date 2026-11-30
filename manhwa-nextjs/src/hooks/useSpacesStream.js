@@ -2,8 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { endpoint } from '../config'
 import logger from '../utils/logger'
 
-const API_KEY = process.env.NEXT_PUBLIC_INTERNAL_API_KEY || ''
-const apiKeyHeader = API_KEY ? { 'x-api-key': API_KEY } : {}
+const apiKeyHeader = {}
 
 // ============================================
 // CONFIGURACIÓN OPTIMIZADA V2

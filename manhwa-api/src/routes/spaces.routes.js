@@ -12,7 +12,7 @@ const router = express.Router();
 const spacesController = require('../controllers/spaces.controller');
 const { authenticate, optionalAuth } = require('../middleware/auth');
 const { requireRole } = require('../middleware/authorize');
-const { requireApiKeyOrAuth } = require('../middleware/apiKey');
+const { allowPublicRead } = require('../middleware/apiKey');
 const { validate } = require('../middleware/validate');
 const { slugParam, chapterNumParam, paginationValidation } = require('../middleware/validators');
 
@@ -29,21 +29,21 @@ const { slugParam, chapterNumParam, paginationValidation } = require('../middlew
  * - Cache miss: espera preload o carga directa desde Spaces
  * - Incluye capítulos por serie
  */
-router.get('/manhwas', requireApiKeyOrAuth, validate(paginationValidation), spacesController.listManhwasFromDatabase);
+router.get('/manhwas', allowPublicRead, validate(paginationValidation), spacesController.listManhwasFromDatabase);
 
-router.get('/manhwas/:slug/cover', requireApiKeyOrAuth, validate(slugParam), spacesController.getManhwaCoverFromSpaces);
+router.get('/manhwas/:slug/cover', allowPublicRead, validate(slugParam), spacesController.getManhwaCoverFromSpaces);
 
 /**
  * GET /api/spaces/manhwas/:slug
  * Obtiene detalles de una serie específica
  */
-router.get('/manhwas/:slug', requireApiKeyOrAuth, validate(slugParam), spacesController.getManhwaFromSpaces);
+router.get('/manhwas/:slug', allowPublicRead, validate(slugParam), spacesController.getManhwaFromSpaces);
 
 /**
  * GET /api/spaces/manhwas/:slug/capitulo/:chapterNum/pages
  * Obtiene las páginas de un capítulo
  */
-router.get('/manhwas/:slug/capitulo/:chapterNum/pages', requireApiKeyOrAuth, validate([...slugParam, ...chapterNumParam]), spacesController.getChapterPagesFromSpaces);
+router.get('/manhwas/:slug/capitulo/:chapterNum/pages', allowPublicRead, validate([...slugParam, ...chapterNumParam]), spacesController.getChapterPagesFromSpaces);
 
 // ============================================
 // RUTAS SSE (actualizaciones en tiempo real)
@@ -64,7 +64,7 @@ router.get('/manhwas/:slug/capitulo/:chapterNum/pages', requireApiKeyOrAuth, val
  * - new_series: Nueva serie añadida
  * - update: Actualización genérica
  */
-router.get('/updates', requireApiKeyOrAuth, spacesController.streamUpdatesOnly);
+router.get('/updates', allowPublicRead, spacesController.streamUpdatesOnly);
 
 /**
  * GET /api/spaces/stream-progressive
@@ -83,7 +83,7 @@ router.get('/updates', requireApiKeyOrAuth, spacesController.streamUpdatesOnly);
  * - complete: Streaming finalizado
  * - initial: Fallback con todos los datos (si hay cache)
  */
-router.get('/stream-progressive', requireApiKeyOrAuth, spacesController.streamProgressiveManhwas);
+router.get('/stream-progressive', allowPublicRead, spacesController.streamProgressiveManhwas);
 
 /**
  * GET /api/spaces/stream
@@ -92,7 +92,7 @@ router.get('/stream-progressive', requireApiKeyOrAuth, spacesController.streamPr
  * ⚠️ DEPRECADO: Preferir /updates + REST /manhwas
  * Mantener para compatibilidad con frontend anterior
  */
-router.get('/stream', requireApiKeyOrAuth, spacesController.streamUpdates);
+router.get('/stream', allowPublicRead, spacesController.streamUpdates);
 
 // ============================================
 // RUTAS PROTEGIDAS (admin/scraper)

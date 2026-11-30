@@ -21,9 +21,14 @@ const mode = process.argv[2] || 'all';
 const STATIC_PAGES = ['/', '/home', '/populares', '/colecciones', '/biblioteca', '/pedidos'];
 
 async function fetchSeries() {
-  const res = await fetch(`${API_BASE}/spaces/manhwas`, {
-    headers: { 'x-api-key': process.env.INTERNAL_API_KEY || '' }
-  });
+  const url = `${API_BASE}/spaces/manhwas`;
+  const target = new URL(url);
+  const isLocalApi = ['localhost', '127.0.0.1'].includes(target.hostname)
+    && target.port === '3000' && target.pathname.startsWith('/api/');
+  const headers = isLocalApi && process.env.INTERNAL_API_KEY
+    ? { 'x-api-key': process.env.INTERNAL_API_KEY }
+    : {};
+  const res = await fetch(url, { headers });
   if (!res.ok) throw new Error(`API error: ${res.status}`);
   const json = await res.json();
   return json.data?.series || json.series || [];

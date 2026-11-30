@@ -779,10 +779,6 @@
   font-weight: 500;
 }
 
-.heroAuthorLink:hover {
-  text-decoration: underline;
-}
-
 .heroAlternativeTitles {
   display: flex;
   flex-wrap: wrap;
@@ -811,19 +807,39 @@
   line-height: 1.7;
   color: var(--text-secondary);
   margin: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
-  -webkit-box-orient: vertical;
+}
+
+.heroSynopsisCollapsed {
+  max-height: calc(1.7em * 4);
   overflow: hidden;
+}
+
+.heroSynopsisToggle {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--imperial-primary, #667eea);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-top: 0.35rem;
+  padding: 0;
+}
+
+.heroSynopsisToggle:hover,
+.heroSynopsisToggle:focus-visible {
+  text-decoration: underline;
 }
 
 @media (max-width: 600px) {
   .heroSynopsis {
-    -webkit-line-clamp: 4;
-    line-clamp: 4;
     font-size: 0.82rem;
     line-height: 1.6;
+  }
+
+  .heroSynopsisCollapsed {
+    max-height: calc(1.6em * 4);
   }
 }
 

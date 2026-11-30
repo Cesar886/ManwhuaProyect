@@ -15,7 +15,6 @@ import {
     IconCrown,
     IconShieldStar,
     IconListDetails,
-    IconChartBar,
     IconFlask,
     IconStar,
 } from '@tabler/icons-react';
@@ -24,11 +23,11 @@ import Header from '@/components/Header';
 import styles from './Vip.module.css';
 
 const FEATURES = [
-    {
-        icon: IconInfinity,
-        title: 'Scroll infinito',
-        desc: 'Lee capítulo tras capítulo sin cortes, paginación ni pausas. Solo tú y la historia.',
-    },
+    // {
+    //     icon: IconInfinity,
+    //     title: 'Scroll infinito',
+    //     desc: 'Lee capítulo tras capítulo sin cortes, paginación ni pausas. Solo tú y la historia.',
+    // },
     {
         icon: IconDownload,
         title: 'Descarga offline',
@@ -36,8 +35,8 @@ const FEATURES = [
     },
     {
         icon: IconBolt,
-        title: 'IA sin límites',
-        desc: 'Recomendaciones y búsquedas inteligentes ilimitadas, 24/7. Sin cuota diaria.',
+        title: 'IA uso extendido',
+        desc: 'Recomendaciones y búsquedas inteligentes extendidas.',
     },
     {
         icon: IconAdFilled,
@@ -46,8 +45,8 @@ const FEATURES = [
     },
     {
         icon: IconListDetails,
-        title: 'Listas ilimitadas',
-        desc: 'Crea todas las listas personalizadas que quieras. Los usuarios gratis solo tienen Favoritos.',
+        title: 'Colecciones ilimitadas',
+        desc: 'Crea todas las colecciones personalizadas que quieras. Los usuarios gratis solo tienen Favoritos.',
     },
     {
         icon: IconMoodSmileBeam,
@@ -62,7 +61,7 @@ const FEATURES = [
     {
         icon: IconShieldStar,
         title: 'Badge & perfil VIP',
-        desc: 'Insignia visible, nombre en dorado y perfil destacado en toda la comunidad.',
+        desc: 'Insignia visible, nombre en dorado y perfil destacado.',
     },
     {
         icon: IconFlask,
@@ -79,22 +78,19 @@ const FEATURES = [
 const STATUS_PERKS = [
     { icon: IconCrown,     title: 'Nombre destacado',       desc: 'Visible en dorado en toda la comunidad.' },
     { icon: IconStar,      title: 'Comentarios destacados', desc: 'Tus opiniones suben arriba automáticamente.' },
-    { icon: IconChartBar,  title: 'Perfil con estadísticas',desc: 'Racha de lectura, capítulos y géneros.' },
     { icon: IconFlask,     title: 'Acceso anticipado',      desc: 'Funciones beta antes del lanzamiento público.' },
 ];
 
 const COMPARISON = [
     { feature: 'Leer manhwas',               free: true,  vip: true  },
-    { feature: 'Buscador IA (Básico)',       freeLabel: '10 búsquedas / día', vipLabel: '×' },
-    { feature: 'IA Imperial Pro',            freeLabel: '×', vipLabel: 'Ilimitado + Mayor Precisión' },
+    { feature: 'IA Imperial Pro',            freeLabel: '15 búsquedas / día', vipLabel: 'Uso Extendido + Mayor Precisión' },
     { feature: 'XP por capítulo',            freeLabel: '×1',       vipLabel: '×3' },
-    { feature: 'Scroll infinito',            free: false, vip: true  },
+    // { feature: 'Scroll infinito',            free: false, vip: true  },
     { feature: 'Descarga offline',           free: false, vip: true  },
     { feature: 'Sin anuncios',               free: false, vip: true  },
     { feature: 'Badge & perfil VIP',         free: false, vip: true  },
     { feature: 'Reacciones exclusivas',      free: false, vip: true  },
     { feature: 'Fijar comentarios',          free: false, vip: true  },
-    { feature: 'Perfil con estadísticas',    free: false, vip: true  },
     { feature: 'Funciones beta',             free: false, vip: true  },
 ];
 
@@ -219,14 +215,14 @@ export default function VipClient() {
                             <div className={styles.statsRow}>
                                 <div className={styles.statItem}>
                                     <div className={styles.statValue}>∞</div>
-                                    <div className={styles.statLabel}>IA sin límites</div>
+                                    <div className={styles.statLabel}>IA uso extendido</div>
                                 </div>
                                 <div className={styles.statItem}>
                                     <div className={styles.statValue}>0</div>
                                     <div className={styles.statLabel}>Anuncios</div>
                                 </div>
                                 <div className={styles.statItem}>
-                                    <div className={styles.statValue}>×2</div>
+                                    <div className={styles.statValue}>×3</div>
                                     <div className={styles.statLabel}>XP por capítulo</div>
                                 </div>
                                 <div className={styles.statItem}>

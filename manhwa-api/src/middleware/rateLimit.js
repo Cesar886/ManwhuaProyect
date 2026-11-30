@@ -1,4 +1,5 @@
 const rateLimit = require('express-rate-limit');
+const { getClientIp } = require('../utils/clientIp');
 
 /**
  * Limitador general de API
@@ -29,7 +30,7 @@ const voteLimiter = rateLimit({
         // Usar visitorId si está disponible para mayor precisión, o IP como fallback
         // Nota: req.body puede no estar parseado en algunos middlewares si se coloca antes de body-parser
         // Asegúrate de usar esto DESPUÉS de express.json()
-        return req.body.visitorId || req.ip; 
+        return req.body.visitorId || getClientIp(req) || 'unknown-ip';
     },
     handler: (req, res) => {
         res.status(429).json({
@@ -61,6 +62,7 @@ const authLimiter = rateLimit({
 const donationLimiter = rateLimit({
     windowMs: 60 * 60 * 1000, // 1 hora
     max: 10,
+    keyGenerator: (req) => getClientIp(req) || 'unknown-ip',
     standardHeaders: true,
     legacyHeaders: false,
     message: {
@@ -79,7 +81,7 @@ const viewLimiter = rateLimit({
     max: 60,
     standardHeaders: true,
     legacyHeaders: false,
-    keyGenerator: (req) => req.body?.visitorId || req.ip,
+    keyGenerator: (req) => req.body?.visitorId || getClientIp(req) || 'unknown-ip',
     handler: (req, res) => {
         res.status(429).json({
             success: false,

@@ -5,12 +5,10 @@ import BibliotecaClient from '../../(es)/biblioteca/BibliotecaClient'
 
 export const revalidate = 300
 
-const API_KEY = process.env.INTERNAL_API_KEY || ''
 
 const defaultHeaders = {
   Accept: 'application/json',
   Origin: SITE_URL,
-  ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
 }
 
 async function getInitialSeries() {

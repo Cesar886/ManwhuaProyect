@@ -9,7 +9,7 @@ const { validate } = require('../middleware/validate');
 const requestController = require('../controllers/request.controller');
 const { authenticate, optionalAuth } = require('../middleware/auth');
 const { requirePermission } = require('../middleware/authorize');
-const { requireApiKeyOrAuth } = require('../middleware/apiKey');
+const { allowPublicRead } = require('../middleware/apiKey');
 const { paginationValidation, uuidParam } = require('../middleware/validators');
 
 // Validaciones
@@ -51,8 +51,8 @@ const updateStatusValidation = [
 ];
 
 // Rutas públicas (protegidas con API key)
-router.get('/', requireApiKeyOrAuth, optionalAuth, validate(paginationValidation), requestController.listRequests);
-router.get('/:id', requireApiKeyOrAuth, optionalAuth, validate(uuidParam()), requestController.getRequest);
+router.get('/', allowPublicRead, optionalAuth, validate(paginationValidation), requestController.listRequests);
+router.get('/:id', allowPublicRead, optionalAuth, validate(uuidParam()), requestController.getRequest);
 router.get('/:id/comments', optionalAuth, validate([...uuidParam(), ...paginationValidation]), requestController.getRequestComments);
 
 // Obtener o crear request para capítulo (público, pero recomendado con auth para mejor seguimiento)

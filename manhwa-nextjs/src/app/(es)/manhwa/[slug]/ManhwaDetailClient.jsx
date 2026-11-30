@@ -11,7 +11,7 @@ import {
   IconShare, IconBrandTwitter, IconBrandFacebook, IconMessageCircle,
   IconFilter, IconSearch, IconCheck, IconX, IconAlertTriangle,
   IconSparkles, IconRefresh,
-  IconFlame, IconAlertCircle, IconCopy, IconExternalLink,
+  IconAlertCircle, IconCopy, IconExternalLink,
   IconSettings, IconChartBar, IconInfoCircle
 } from '@tabler/icons-react';
 import { useSeriesDetail } from '@/hooks/useSpaces';
@@ -34,11 +34,13 @@ import { slugifyQuery } from '@/hooks/useIA';
 import { getLocalizedPath } from '@/utils/i18nRoutes';
 import { usePresence } from '@/hooks/usePresence';
 import LinkedSynopsis from '@/components/LinkedSynopsis';
+import { getSeriesSynopsisBlocks } from '@/utils/seriesSynopsis.mjs';
 import SeriesRating from '@/components/SeriesRating';
 import AnonymousAvatar from '@/components/AnonymousAvatar';
 // SEO: Constantes para contenido optimizado
 import { SEO_CONTENT, getImageAlt, getAnchorText } from '@/lib/seo/constants';
 import { getTranslations } from '@/i18n/translations';
+import { SITE_URL } from '@/config';
 import PushNotificationButton from '@/components/PushNotificationButton';
 import SaveToCollectionDrawer from './SaveToCollectionDrawer';
 
@@ -77,7 +79,7 @@ const Badge = ({ type, children, icon: Icon }) => {
 // Modal de Compartir
 const ShareModal = ({ isOpen, onClose, series, slug, basePath = '/manhwa' }) => {
   const [copied, setCopied] = useState(false);
-  const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}${basePath}/${slug}` : `https://manhwaimperial.com${basePath}/${slug}`;
+  const shareUrl = `${SITE_URL}${basePath}/${slug}`;
 
   const handleShare = async (platform) => {
     await trackShare(series.id, platform).catch(() => { });
@@ -487,6 +489,7 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
           if (serverData.title) serverUpdates.title = serverData.title;
           if (serverData.originalTitle) serverUpdates.originalTitle = serverData.originalTitle;
           if (serverData.synopsis) serverUpdates.synopsis = serverData.synopsis;
+          if (serverData.description) serverUpdates.description = serverData.description;
           if (serverData.status) serverUpdates.status = serverData.status;
           if (serverData.author) serverUpdates.author = serverData.author;
           if (serverData.contentType) serverUpdates.contentType = serverData.contentType;
@@ -607,6 +610,7 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
       if (localUpdates.title) merged.title = localUpdates.title;
       if (localUpdates.originalTitle) merged.alternativeTitle = localUpdates.originalTitle;
       if (localUpdates.synopsis) merged.synopsis = localUpdates.synopsis;
+      if (localUpdates.description) merged.description = localUpdates.description;
       if (localUpdates.author) merged.author = localUpdates.author;
       if (localUpdates.status) merged.status = localUpdates.status;
       if (localUpdates.contentType) merged.type = localUpdates.contentType;
@@ -636,58 +640,27 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
     return merged;
   }, [series, localUpdates]);
 
-  const badgeSeries = useMemo(() => {
-    if (!hasHydrated) return initialSeries || series || effectiveSeries;
-    return effectiveSeries || series || initialSeries;
-  }, [hasHydrated, initialSeries, series, effectiveSeries]);
+  const synopsisBlocks = useMemo(
+    () => getSeriesSynopsisBlocks(effectiveSeries?.synopsis ?? series?.synopsis, effectiveSeries?.description ?? series?.description),
+    [effectiveSeries?.synopsis, effectiveSeries?.description, series?.synopsis, series?.description]
+  );
 
-  const showAdultBadge = useMemo(() => {
-    if (!badgeSeries) return false;
-
-    const isTruthyFlag = (value) => (
-      value === true || value === 1 || value === '1' || value === 'true'
-    );
-
-    const hasAdultFlag = (
-      isTruthyFlag(badgeSeries?.isAdult) ||
-      isTruthyFlag(badgeSeries?.is_adult)
-    );
-
-    const hasAdultGenre = (badgeSeries?.genres || []).some((genre) => {
-      const genreName = (typeof genre === 'string' ? genre : genre?.name || '')?.toLowerCase();
-      return genreName.includes('adult') || genreName.includes('hentai') || genreName.includes('smut');
-    });
-
-    return hasAdultFlag || hasAdultGenre;
-  }, [badgeSeries]);
-
-  const nsfwIaHref = useMemo(() => {
-    const currentTitle = effectiveSeries?.title || series?.title || 'manhwa adulto';
-    return {
-      pathname: '/nsfw',
-      query: {
-        ia: `similares a ${currentTitle}`,
-      },
-    };
-  }, [effectiveSeries?.title, series?.title]);
+  // React renderiza el número 0, a diferencia de null/undefined/false. Los
+  // campos numéricos vacíos que entrega la API no deben convertirse en texto
+  // suelto dentro de la cabecera.
+  const releaseYear = effectiveSeries?.releaseYear ?? series?.releaseYear;
+  const views = effectiveSeries?.views ?? series?.views;
+  const hasReleaseYear = Number(releaseYear) > 0;
+  const hasViews = Number(views) > 0;
 
   const similarIaHref = useMemo(() => {
     const currentTitle = effectiveSeries?.title || series?.title || 'manhwa';
-
-    if (showAdultBadge) {
-      return {
-        pathname: lang === 'en' ? '/en/nsfw' : '/nsfw',
-        query: {
-          ia: lang === 'en' ? `similar to ${currentTitle}` : `similares a ${currentTitle}`,
-        },
-      };
-    }
 
     const query = lang === 'en'
       ? `manhwas similar to ${currentTitle}`
       : `manhwas similares a ${currentTitle}`;
     return getLocalizedPath(`/busqueda-ia/${slugifyQuery(query)}`, lang);
-  }, [effectiveSeries?.title, series?.title, showAdultBadge, lang]);
+  }, [effectiveSeries?.title, series?.title, lang]);
 
   // Handlers
   const setFavorite = async (nextValue) => {
@@ -1019,18 +992,6 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
                 alt={getImageAlt.cover(series.title)}
                 className={styles.coverImage}
               />
-              {/* +18 Badge overlay — esquina superior derecha de la portada */}
-              {showAdultBadge && (
-                <Link
-                  href={nsfwIaHref}
-                  className={styles.hotBadge}
-                  title={t.exploreAdultAi}
-                  aria-label={t.exploreAdultAiAria}
-                >
-                  <IconFlame size={13} stroke={2.5} />
-                  +18
-                </Link>
-              )}
             </div>
             {series?.chapters?.length > 0 && (
               <Link
@@ -1058,46 +1019,36 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
               <span className={styles.srOnly}>{t.readManhwaSuffix}</span>
             </h1>
 
-            {(effectiveSeries?.originalTitle || series?.originalTitle) && (
+            {(() => {
+              const originalTitle = effectiveSeries?.originalTitle ?? series?.originalTitle;
+              return typeof originalTitle === 'string' && originalTitle.trim() && originalTitle.trim() !== '0';
+            })() && (
               <div className={styles.originalTitle}>
-                {effectiveSeries?.originalTitle || series?.originalTitle}
+                {effectiveSeries?.originalTitle ?? series?.originalTitle}
               </div>
             )}
 
             <div className={styles.heroDetailsRow}>
             {/* Año de lanzamiento + vistas en una sola fila */}
-            {(effectiveSeries?.releaseYear || series?.releaseYear || effectiveSeries?.views || series?.views || effectiveSeries?.isAdult || series?.isAdult) && (
+            {(hasReleaseYear || hasViews) && (
               <div className={styles.heroMeta}>
-                {(effectiveSeries?.releaseYear || series?.releaseYear) && (
+                {hasReleaseYear && (
                   <span className={`${styles.heroMetaItem} ${styles.heroMetaYear}`}>
                     <IconCalendar size={13} />
-                    {effectiveSeries?.releaseYear || series?.releaseYear}
+                    {releaseYear}
                   </span>
                 )}
-                {(effectiveSeries?.views || series?.views) && (
+                {hasViews && (
                   <span className={`${styles.heroMetaItem} ${styles.heroMetaViews}`}>
                     <IconEye size={13} />
                     {(() => {
-                      const v = effectiveSeries?.views || series?.views;
+                      const v = Number(views);
                       if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
                       if (v >= 1_000) return `${Math.round(v / 1_000)}K`;
                       return v;
                     })()}
                   </span>
                 )}
-                {/* +18 Badge */}
-                {showAdultBadge && (
-                  <Link
-                    href={nsfwIaHref}
-                    className={`${styles.hotBadgeMeta} ${styles.heroMetaItem}`}
-                    title={t.exploreAdultAi}
-                    aria-label={t.exploreAdultAiAria}
-                  >
-                    <IconFlame size={14} stroke={2.5} />
-                    +18
-                  </Link>
-                )}
-
                 {/* Puntuación inline — visual only, structured data is in JSON-LD */}
                 {(parseFloat(series?.rating || series?.stats?.rating || 0) > 0) && (
                   <span
@@ -1119,12 +1070,18 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
               </div>
             )}
 
-            {(effectiveSeries?.author || series?.author) && (
+            {(() => {
+              const author = effectiveSeries?.author ?? series?.author;
+              const name = typeof author === 'object' ? author?.name : author;
+              return typeof name === 'string' && name.trim() && name.trim() !== '0';
+            })() && (
               <div className={styles.heroAuthor}>
                 <IconUser size={14} />
-                <Link href={`/autor/${effectiveSeries?.author || series?.author}`} className={styles.heroAuthorLink}>
-                  {effectiveSeries?.author || series?.author}
-                </Link>
+                <span className={styles.heroAuthorLink}>
+                  {typeof (effectiveSeries?.author ?? series?.author) === 'object'
+                    ? (effectiveSeries?.author ?? series?.author)?.name
+                    : (effectiveSeries?.author ?? series?.author)}
+                </span>
               </div>
             )}
 
@@ -1155,25 +1112,6 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
               </div>
             )}
             </div>
-
-            {(() => {
-              const rawTitles = effectiveSeries?.alternativeTitles ?? series?.alternativeTitles;
-              const titles = Array.isArray(rawTitles)
-                ? rawTitles
-                : typeof rawTitles === 'string'
-                  ? rawTitles.split(/[,|\n]/).map(title => title.trim()).filter(Boolean)
-                  : [];
-              if (titles.length === 0) return null;
-
-              return (
-                <div className={styles.heroAlternativeTitles}>
-                  <span className={styles.heroAlternativeTitlesLabel}>
-                    {lang === 'en' ? 'Alternative titles' : 'Títulos alternativos'}:
-                  </span>{' '}
-                  <span>{titles.join(' · ')}</span>
-                </div>
-              );
-            })()}
 
             {/* Calificación de la serie */}
             <SeriesRating
@@ -1220,22 +1158,6 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
             </div>
           )}
 
-          {/* Área: synopsis — se ubica debajo del par cover+core en mobile */}
-          {(effectiveSeries?.synopsis || series?.synopsis) && (
-            <div className={styles.heroSynopsisWrap}>
-              {/* SEO: H2 para Sinopsis del Manhwa */}
-              <h2 className={styles.srOnly}>
-                {SEO_CONTENT.manhwaDetail.getSynopsisTitle(effectiveSeries?.title || series?.title)}
-              </h2>
-              {/* id="sinopsis-manhwa": Apuntado por el schema Speakable para búsqueda por voz */}
-              <LinkedSynopsis
-                id="sinopsis-manhwa"
-                text={effectiveSeries?.synopsis || series?.synopsis}
-                className={styles.heroSynopsis}
-              />
-            </div>
-          )}
-
           {/* Área: actions — Chip IA */}
           <div className={styles.heroActions}>
             <Link
@@ -1245,6 +1167,42 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
               <IconSparkles size={14} />
               {t.findSimilarAi}
             </Link>
+            {(() => {
+              const rawTitles = effectiveSeries?.alternativeTitles ?? series?.alternativeTitles;
+              const titles = Array.isArray(rawTitles)
+                ? rawTitles.filter(title => String(title).trim() && String(title).trim() !== '0')
+                : typeof rawTitles === 'string'
+                  ? rawTitles.split(/[,|\n]/).map(title => title.trim()).filter(title => title && title !== '0')
+                  : [];
+              if (titles.length === 0) return null;
+
+              return (
+                <div className={styles.heroAlternativeTitles}>
+                  <span className={styles.heroAlternativeTitlesLabel}>
+                    {lang === 'en' ? 'Alternative titles' : 'Títulos alternativos'}:
+                  </span>{' '}
+                  <span>{titles.join(' · ')}</span>
+                </div>
+              );
+            })()}
+            {synopsisBlocks.length > 0 && (
+              <div className={styles.heroSynopsisWrap}>
+                {/* SEO: H2 para Sinopsis del Manhwa */}
+                <h2 className={styles.srOnly}>
+                  {SEO_CONTENT.manhwaDetail.getSynopsisTitle(effectiveSeries?.title || series?.title)}
+                </h2>
+                {/* id="sinopsis-manhwa": Apuntado por el schema Speakable para búsqueda por voz */}
+                <LinkedSynopsis
+                  key={slug}
+                  id="sinopsis-manhwa"
+                  texts={synopsisBlocks}
+                  className={styles.heroSynopsis}
+                  collapsedClassName={styles.heroSynopsisCollapsed}
+                  toggleClassName={styles.heroSynopsisToggle}
+                  expandable={lang === 'es'}
+                />
+              </div>
+            )}
             <PushNotificationButton slug={slug} lang={lang} />
 
             {manhwaReadersCount > 0 && (
@@ -1458,16 +1416,6 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
         );
       })()}
 
-      {/* SEO: Párrafo introductorio antes de la lista de capítulos */}
-      <p className={styles.seoChapterIntro}>
-        {SEO_CONTENT.manhwaDetail.getIntroText(
-          effectiveSeries?.title || series?.title,
-          (effectiveSeries?.genres || series?.genres || []).map(g => typeof g === 'string' ? g : g?.name).filter(Boolean),
-          series.chapters?.length || 0,
-          lang
-        )}
-      </p>
-
       {/* Tabs de navegación */}
       <div className={styles.tabsContainer} ref={tabsRef}>
         <div className={styles.tabs}>
@@ -1677,7 +1625,12 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
                         latestDateLabel = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' })
                           .format(-diffDays, 'day');
                       } else {
-                        latestDateLabel = d.toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' });
+                        latestDateLabel = d.toLocaleDateString(lang, {
+                          day: 'numeric',
+                          month: 'long',
+                          year: 'numeric',
+                          timeZone: 'UTC',
+                        });
                       }
                     }
                   } catch { /* sin fecha */ }
@@ -1773,13 +1726,6 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
                       <div className={styles.infoStatCard}>
                         <span className={styles.infoStatLabel}>País</span>
                         <span className={styles.infoStatValue}>{series.country}</span>
-                      </div>
-                    )}
-
-                    {series?.isAdult > 0 && (
-                      <div className={styles.infoStatCard}>
-                        <span className={styles.infoStatLabel}>Adulto</span>
-                        <span className={styles.infoStatValue}>Sí</span>
                       </div>
                     )}
 
@@ -1933,6 +1879,16 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
       {/* SEO: MANHWAS SIMILARES - Enlazado interno entre obras */}
       {/* ================================================================== */}
       <SimilarManhwas currentSeries={effectiveSeries || series} basePath={basePath} lang={lang} />
+
+      {/* SEO: texto introductorio al final del detalle, después del contenido principal */}
+      <p className={styles.seoChapterIntro}>
+        {SEO_CONTENT.manhwaDetail.getIntroText(
+          effectiveSeries?.title || series?.title,
+          (effectiveSeries?.genres || series?.genres || []).map(g => typeof g === 'string' ? g : g?.name).filter(Boolean),
+          series.chapters?.length || 0,
+          lang
+        )}
+      </p>
 
       {/* Botón fijo en móvil - SIEMPRE VISIBLE si hay capítulos */}
       {series?.chapters?.length > 0 && (

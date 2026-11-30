@@ -1,11 +1,12 @@
 import { fetchSeriesForSEO } from '@/lib/seo/fetchSeries'
-import { generateComicSeriesJsonLd, generateBreadcrumbJsonLd, generateFAQJsonLd, generateSpeakableArticleJsonLd } from '@/lib/seo/jsonld'
+import { generateComicSeriesJsonLd, generateBreadcrumbJsonLd } from '@/lib/seo/jsonld'
 import { META_TEMPLATES, getImageAlt } from '@/lib/seo/constants'
 import ManhwaDetail from './ManhwaDetailClient'
 import { notFound } from 'next/navigation'
 import { isAdultSeries, matchesLanguage } from '@/utils/adultContent'
 import Link from 'next/link'
 import ssrStyles from './ManhwaSSR.module.css'
+import { canonicalGenreSlug } from '@/lib/seo/genres'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,30 +22,6 @@ function getChaptersPreview(series) {
   return chapters.slice().sort((a, b) => Number(a.number) - Number(b.number)).slice(0, 10)
 }
 
-function getStatusLabel(status) {
-  if (status === 'completed' || status === 'finalizado') return 'finalizado'
-  if (status === 'ongoing' || status === 'en curso') return 'en emisión activa'
-  return 'disponible en la plataforma'
-}
-
-function buildWhyReasons(series) {
-  const genres = getGenreNames(series)
-  const chapterCount = series?.chapterCount ?? series?.chaptersCount ?? 0
-  const status = getStatusLabel(series?.status)
-  const reasons = []
-
-  if (genres.length > 0) {
-    reasons.push(`Género${genres.length > 1 ? 's' : ''}: ${genres.join(', ')} — ideal si disfrutas este tipo de historias.`)
-  }
-  if (chapterCount >= 50) {
-    reasons.push(`Más de ${chapterCount} capítulos disponibles — horas de contenido para leer sin parar.`)
-  } else if (chapterCount > 0) {
-    reasons.push(`${chapterCount} capítulo${chapterCount !== 1 ? 's' : ''} disponible${chapterCount !== 1 ? 's' : ''} para leer ahora mismo.`)
-  }
-  reasons.push(`Historia ${status} y traducida al español.`)
-  reasons.push('Lectura gratuita sin registro — solo abre el capítulo y empieza.')
-  return reasons
-}
 
 const SITE_NAME = 'Manhwa Imperial'
 
@@ -153,10 +130,6 @@ export default async function ManhwaDetailPage({ params }) {
     { name: 'Biblioteca de Manhwas', url: '/biblioteca' },
     { name: `${series?.title || slug.replace(/-/g, ' ')} Manhwa`, url: `/manhwa/${slug}` },
   ])
-  // FAQPage schema para preguntas frecuentes en Google
-  const faqJsonLd = generateFAQJsonLd(series)
-  // Speakable Article schema para búsqueda por voz (Gemini, Google Assistant, Perplexity)
-  const speakableJsonLd = generateSpeakableArticleJsonLd(series)
 
   return (
     <>
@@ -172,20 +145,6 @@ export default async function ManhwaDetailPage({ params }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
-      {/* Schema.org: FAQPage - Para aparecer en Google con preguntas */}
-      {faqJsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-        />
-      )}
-      {/* Schema.org: Speakable Article - Para SEO conversacional y búsqueda por voz */}
-      {speakableJsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(speakableJsonLd) }}
-        />
-      )}
       <ManhwaDetail initialSeries={series} />
 
       {/* ──────────────────────────────────────────────────────────────── */}
@@ -193,28 +152,11 @@ export default async function ManhwaDetailPage({ params }) {
       {/* Positioned after the interactive client component               */}
       {/* ──────────────────────────────────────────────────────────────── */}
 
-      {/* Por qué leer este manhwa */}
-      <section className={ssrStyles.ssrSection} id="por-que-leer" aria-label={`Por qué leer ${series?.title}`}>
-        <h2 className={ssrStyles.sectionTitle}>¿Por qué leer {series?.title}?</h2>
-        <ul className={ssrStyles.whyList}>
-          {buildWhyReasons(series).map((reason, i) => (
-            <li key={i} className={ssrStyles.whyItem}>{reason}</li>
-          ))}
-        </ul>
-        {getGenreNames(series).length > 0 && (
-          <nav className={ssrStyles.genreTags} aria-label="Géneros">
-            {getGenreNames(series).map(g => (
-              <Link
-                key={g}
-                href={`/genero/${g.toLowerCase().replace(/\s+/g, '-')}`}
-                className={ssrStyles.genreTag}
-              >
-                {g}
-              </Link>
-            ))}
-          </nav>
-        )}
-      </section>
+      {getGenreNames(series).length > 0 && (
+        <nav className={ssrStyles.genreTags} aria-label="Géneros">
+          {getGenreNames(series).map(g => <Link key={g} href={`/genero/${canonicalGenreSlug(g)}`} className={ssrStyles.genreTag}>{g}</Link>)}
+        </nav>
+      )}
 
       {/* Primeros capítulos — ayuda a los crawlers a descubrir URLs de capítulos */}
       {getChaptersPreview(series).length > 0 && (

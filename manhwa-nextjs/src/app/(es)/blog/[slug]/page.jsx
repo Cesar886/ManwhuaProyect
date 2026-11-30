@@ -185,7 +185,7 @@ export default async function BlogPostPage({ params }) {
           <article className={styles.article}>
             {/* Breadcrumb */}
             <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-              <Link href="/home">Inicio</Link>
+              <Link href="/">Inicio</Link>
               <span aria-hidden>›</span>
               <Link href="/blog">Blog</Link>
               <span aria-hidden>›</span>
@@ -271,8 +271,8 @@ export default async function BlogPostPage({ params }) {
               <h3 className={styles.sidebarTitle}>Explorar Manhwas</h3>
               <nav className={styles.sidebarNav}>
                 <Link href="/biblioteca" className={styles.sidebarLink}>📚 Biblioteca completa</Link>
-                <Link href="/populares" className={styles.sidebarLink}>🔥 Más populares</Link>
-                <Link href="/home" className={styles.sidebarLink}>🆕 Últimas actualizaciones</Link>
+                <Link href="/ranking/series" className={styles.sidebarLink}>🔥 Más populares</Link>
+                <Link href="/" className={styles.sidebarLink}>🏠 Inicio</Link>
               </nav>
             </div>
 

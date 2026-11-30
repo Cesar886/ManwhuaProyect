@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh saved Manhwa Imperial public home rows
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=30min
+Persistent=true
+Unit=manhwa-home-rows.service
+
+[Install]
+WantedBy=timers.target

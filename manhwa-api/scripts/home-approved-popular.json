@@ -1,0 +1,22 @@
+{
+  "es": [
+    {"key":"manhwa de venganza con prota frio y calculador","title":"Venganza y protagonistas calculadores","approved":true},
+    {"key":"manhwas de accion con protagonista op","title":"Acción y protagonistas poderosos","approved":true},
+    {"key":"de accion con suspenso y prota fuerte","title":"Acción y suspenso","approved":true},
+    {"key":"manhwa de fantasia con magia epica","title":"Fantasía y magia","approved":true},
+    {"key":"de romante con accion","title":"Romance y aventura","approved":true}
+  ],
+  "en": [],
+  "similar": {
+    "es": [
+      {"key":"similares a solo cazador de destinos","origin_slug":"cazador-de-destinos-de-clase-f","approved":true}
+    ],
+    "en": []
+  },
+  "reviewed_vectors": {
+    "es": [
+      {"key":"manhwas similares a reencarnacion de un prodigio marcial","approved":true}
+    ],
+    "en": []
+  }
+}

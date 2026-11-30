@@ -9,7 +9,7 @@ const { validate } = require('../middleware/validate');
 const seriesController = require('../controllers/series.controller');
 const { authenticate, optionalAuth } = require('../middleware/auth');
 const { requirePermission } = require('../middleware/authorize');
-const { requireApiKeyOrAuth } = require('../middleware/apiKey');
+const { requireApiKeyOrAuth, allowPublicRead } = require('../middleware/apiKey');
 const { paginationValidation, searchQueryValidation } = require('../middleware/validators');
 const uploadToSpaces = require('../middleware/uploadToSpaces');
 const { voteLimiter, viewLimiter } = require('../middleware/rateLimit');
@@ -128,19 +128,19 @@ const slugParam = [
 ];
 
 // Rutas protegidas con API Key o JWT (anti-scraping)
-router.get('/', requireApiKeyOrAuth, optionalAuth, validate([...paginationValidation, ...searchQueryValidation]), seriesController.listSeries);
-router.get('/statuses', requireApiKeyOrAuth, seriesController.getSeriesStatuses);
-router.get('/featured', requireApiKeyOrAuth, validate(paginationValidation), seriesController.getFeaturedSeries);
-router.get('/popular', requireApiKeyOrAuth, validate(paginationValidation), seriesController.getPopularSeries);
-router.get('/latest', requireApiKeyOrAuth, validate(paginationValidation), seriesController.getLatestSeries);
-router.get('/trending', requireApiKeyOrAuth, validate(paginationValidation), seriesController.getTrendingSeries);
-router.get('/new-releases', requireApiKeyOrAuth, validate(paginationValidation), seriesController.getNewReleases);
-router.get('/top10-by-country', requireApiKeyOrAuth, seriesController.getTop10ByCountry);
-router.get('/:slug', requireApiKeyOrAuth, optionalAuth, validate(slugParam), seriesController.getSeriesDetail);
-router.get('/:slug/chapters', requireApiKeyOrAuth, validate(slugParam), seriesController.getSeriesChapters);
-router.get('/:slug/comments', requireApiKeyOrAuth, optionalAuth, validate(slugParam), seriesController.getSeriesComments);
-router.get('/:slug/related', requireApiKeyOrAuth, validate(slugParam), seriesController.getRelatedSeries);
-router.get('/:slug/merch', requireApiKeyOrAuth, validate(slugParam), seriesController.getSeriesMerch);
+router.get('/', allowPublicRead, optionalAuth, validate([...paginationValidation, ...searchQueryValidation]), seriesController.listSeries);
+router.get('/statuses', allowPublicRead, seriesController.getSeriesStatuses);
+router.get('/featured', allowPublicRead, validate(paginationValidation), seriesController.getFeaturedSeries);
+router.get('/popular', allowPublicRead, validate(paginationValidation), seriesController.getPopularSeries);
+router.get('/latest', allowPublicRead, validate(paginationValidation), seriesController.getLatestSeries);
+router.get('/trending', allowPublicRead, validate(paginationValidation), seriesController.getTrendingSeries);
+router.get('/new-releases', allowPublicRead, validate(paginationValidation), seriesController.getNewReleases);
+router.get('/top10-by-country', allowPublicRead, seriesController.getTop10ByCountry);
+router.get('/:slug', allowPublicRead, optionalAuth, validate(slugParam), seriesController.getSeriesDetail);
+router.get('/:slug/chapters', allowPublicRead, validate(slugParam), seriesController.getSeriesChapters);
+router.get('/:slug/comments', allowPublicRead, optionalAuth, validate(slugParam), seriesController.getSeriesComments);
+router.get('/:slug/related', allowPublicRead, validate(slugParam), seriesController.getRelatedSeries);
+router.get('/:slug/merch', allowPublicRead, validate(slugParam), seriesController.getSeriesMerch);
 
 // Rating (público para visitors, auth opcional)
 const userRatingValidation = [
@@ -158,7 +158,7 @@ router.get('/:slug/user-rating', validate([...slugParam, ...userRatingValidation
 router.post('/:slug/rate', voteLimiter, validate([...slugParam, ...rateValidation]), optionalAuth, seriesController.rateSeries);
 
 // Vistas de series (público, con deduplicación en BD)
-router.post('/:slug/view', viewLimiter, requireApiKeyOrAuth, optionalAuth, validate(slugParam), seriesController.recordView);
+router.post('/:slug/view', viewLimiter, optionalAuth, validate(slugParam), seriesController.recordView);
 
 // Rutas protegidas
 router.use(authenticate);

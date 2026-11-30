@@ -3,7 +3,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { endpoint } from '@/config';
-import { slugifyQuery } from '@/utils/iaSearchHistory';
+import { slugifyQuery, historyNamespace } from '@/utils/iaSearchHistory';
 
 export { getSearchHistory, slugifyQuery } from '@/utils/iaSearchHistory';
 
@@ -35,8 +35,8 @@ const PROMPT_INJECTION_PATTERNS = [
 // --- Mensajes localizables (ES/EN) ---
 const I18N = {
     nsfwRedirect: {
-        es: 'Este tipo de búsqueda pertenece a la sección +18. Usa el buscador en /nsfw para encontrar contenido adulto.',
-        en: 'This type of search belongs to the +18 section. Use the search at /nsfw to find adult content.',
+        es: 'No hay contenido adulto disponible en este sitio.',
+        en: 'Adult content is not available on this site.',
     },
     emptyQuery: { es: 'Por favor escribe una pregunta', en: 'Please enter a question' },
     invalidQuery: { es: 'Por favor escribe una pregunta válida', en: 'Please enter a valid question' },
@@ -109,7 +109,7 @@ export function tMsg(key, lang, ...args) {
     return typeof value === 'function' ? value(...args) : value;
 }
 
-// --- Detección de contenido NSFW para redirigir a /nsfw ---
+// --- Detección de consultas de contenido no disponible ---
 const NSFW_SAFE = Object.freeze({ isNsfw: false, message: null });
 
 // NOTA: Todos los patrones asumen texto ya normalizado (lowercase, sin diacríticos,
@@ -773,10 +773,11 @@ export function useIA(options = {}) {
     const [resultados, setResultados] = useState(null);
     const [nsfwRedirect, setNsfwRedirect] = useState(false);
     const [searchCount, setSearchCount] = useState(null);
-    const { user } = useAuth();
+    const { user, loading: authLoading } = useAuth();
+    const scopedNamespace = options.namespace || historyNamespace(user, authLoading);
     const [guestAiLimit, setGuestAiLimit] = useState(() => buildGuestAiLimitState({ isGuest: true, used: 0 }));
     const [userAiLimit, setUserAiLimit] = useState(null);
-    const cacheConfigRef = useRef(buildCacheConfig(options.namespace, lang));
+    const cacheConfigRef = useRef(buildCacheConfig(scopedNamespace, lang));
     const promptProtectionRef = useRef(options.promptProtection !== false);
     const userRef = useRef(user);
     const langRef = useRef(lang);
@@ -839,8 +840,8 @@ export function useIA(options = {}) {
     }, [user, fetchQuota]);
 
     useEffect(() => {
-        cacheConfigRef.current = buildCacheConfig(options.namespace, lang);
-    }, [options.namespace, lang]);
+        cacheConfigRef.current = buildCacheConfig(scopedNamespace, lang);
+    }, [scopedNamespace, lang]);
 
     useEffect(() => {
         promptProtectionRef.current = options.promptProtection !== false;
@@ -866,6 +867,13 @@ export function useIA(options = {}) {
     const activeControllerRef = useRef(null);
     // Ref para rate limiting
     const lastSearchTimeRef = useRef(0);
+
+    useEffect(() => {
+        if (activeControllerRef.current) activeControllerRef.current.abort();
+        activeControllerRef.current = null;
+        setResultados(null);
+        setError(null);
+    }, [scopedNamespace, lang]);
 
     const buscarConIA = useCallback(async (texto) => {
         setNsfwRedirect(false);
@@ -902,7 +910,7 @@ export function useIA(options = {}) {
         }
 
         // Bloquear contenido NSFW en contextos no-adultos (cualquier namespace que no sea 'nsfw')
-        if (cacheConfigRef.current.namespace !== 'nsfw') {
+        {
             const nsfwCheck = detectNsfwQuery(sanitized, activeLang);
             if (nsfwCheck.isNsfw) {
                 setNsfwRedirect(true);
@@ -960,10 +968,6 @@ export function useIA(options = {}) {
                 // servidor cae a Referer / Accept-Language.
                 'X-Lang': activeLang,
             };
-            // Informar al servidor del contexto para que no bloquee queries NSFW en /nsfw
-            if (cacheConfigRef.current.namespace === 'nsfw') {
-                fetchHeaders['X-Search-Context'] = 'nsfw';
-            }
             const deviceId = getIaDeviceId();
             if (deviceId) {
                 fetchHeaders['X-Device-Id'] = deviceId;
@@ -1160,7 +1164,7 @@ export function useIA(options = {}) {
                 activeControllerRef.current = null;
             }
         }
-    }, []);
+    }, [trackSearch]);
 
     // Busca primero en caché fresco, si no hay llama a la API (sin cooldown)
     const buscarConIACached = useCallback(async (texto) => {
@@ -1180,7 +1184,7 @@ export function useIA(options = {}) {
         }
 
         // Bloquear contenido NSFW en contextos no-adultos
-        if (cacheConfigRef.current.namespace !== 'nsfw') {
+        {
             const nsfwCheck = detectNsfwQuery(sanitized, activeLang);
             if (nsfwCheck.isNsfw) {
                 setNsfwRedirect(true);

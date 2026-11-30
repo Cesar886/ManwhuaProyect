@@ -123,8 +123,16 @@ export default function UserBadges({
   maxBadges = 3,
   size = 'compact',
   showTooltip = true,
+  badgeIds,
+  hiddenBadgeIds,
 }) {
-  const topBadges = selectTopBadges(userStats, maxBadges);
+  const availableBadges = selectTopBadges(userStats, Number.MAX_SAFE_INTEGER);
+  const selectedBadges = Array.isArray(hiddenBadgeIds)
+    ? availableBadges.filter(badge => !hiddenBadgeIds.includes(badge.id))
+    : Array.isArray(badgeIds)
+    ? availableBadges.filter(badge => badgeIds.includes(badge.id))
+    : availableBadges;
+  const topBadges = selectedBadges.slice(0, maxBadges);
 
   if (topBadges.length === 0) return null;
 

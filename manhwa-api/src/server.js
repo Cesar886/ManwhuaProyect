@@ -11,9 +11,11 @@ const morgan = require('morgan');
 const compression = require('compression');
 const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
+const { requireInternalApiKey } = require('./middleware/apiKey');
 const path = require('path');
 
 const { pool, query, testConnection } = require('./config/database');
+const { validateRuntime } = require('./config/validateRuntime');
 const { authenticate } = require('./middleware/auth');
 const { requireRole } = require('./middleware/authorize');
 const errorHandler = require('./middleware/errorHandler');
@@ -39,6 +41,7 @@ const searchRoutes = require('./routes/search.routes');
 const adminRoutes = require('./routes/admin.routes');
 const uploadRoutes = require('./routes/upload.routes');
 const spacesRoutes = require('./routes/spaces.routes');
+const homeRowsRoutes = require('./routes/homeRows.routes');
 const progressRoutes = require('./routes/progress.routes');
 const donationRoutes = require('./routes/donation.routes');
 const achievementRoutes = require('./routes/achievement.routes');
@@ -162,7 +165,9 @@ app.use(cors({
         if (allowedOrigins.indexOf(origin) !== -1) {
             callback(null, true);
         } else {
-            callback(new Error('No permitido por CORS'));
+            // La validación de Origin/Referer de abajo devuelve 403. Un error
+            // del middleware CORS se traducía erróneamente en HTTP 500.
+            callback(null, false);
         }
     },
     credentials: true,
@@ -226,31 +231,49 @@ app.use((req, res, next) => {
 // Proteccion adicional de Origen/Referer
 app.use(requireValidOrigin);
 
-// Rate limiting general
-// CAMBIO: Se agrega skip para crawlers de motores de búsqueda.
-// El rate limit de 100 req/15min bloqueaba el crawleo masivo de Googlebot
-// y también los SSR fetches internos desde localhost cuando Google
-// rastreaba muchas páginas simultáneamente.
+// Internal server-to-API calls arrive over loopback without Cloudflare's
+// client-IP header. Keep them out of the public per-IP quotas; public requests
+// forwarded by Apache carry CF-Connecting-IP and continue to be rate limited.
+const isInternalLoopbackRequest = (req) => {
+    const socketIp = String(req.socket?.remoteAddress || '').replace(/^::ffff:/, '');
+    const isLoopback = socketIp === '127.0.0.1' || socketIp === '::1';
+    return isLoopback && !req.get('CF-Connecting-IP');
+};
+
+// `/auth/me` is a session-status probe used on navigation. Give it an
+// independent, short-window limit so a visitor who reaches the general API
+// quota can still discover that their session is valid/expired.
+const authSessionLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: parseInt(process.env.AUTH_SESSION_RATE_LIMIT) || 60,
+    keyGenerator: (req) => getClientIp(req) || 'unknown-ip',
+    skip: isInternalLoopbackRequest,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: {
+        success: false,
+        code: 'AUTH_SESSION_RATE_LIMIT',
+        message: 'Demasiadas comprobaciones de sesión; inténtalo en un momento'
+    },
+});
+app.use('/api/auth/me', authSessionLimiter);
+
+// Rate limiting general. No UA-based bypass: the client controls User-Agent.
 const limiter = rateLimit({
     windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000,
-    max: parseInt(process.env.RATE_LIMIT_MAX) || 400,
+    max: parseInt(process.env.RATE_LIMIT_MAX) || 100,
     // req.ip is the loopback address for every public request because Apache
     // is the trusted local proxy. Separate public visitors by their verified IP.
     keyGenerator: (req) => getClientIp(req) || 'unknown-ip',
     message: {
         success: false,
+        code: 'GENERAL_RATE_LIMIT',
         message: 'Demasiadas peticiones, intenta de nuevo más tarde'
     },
     standardHeaders: true,
     legacyHeaders: false,
-    skip: (req) => {
-        // Eximir crawlers legítimos
-        if (isAllowedSearchBot(req.headers['user-agent'] || '')) return true;
-        // Eximir SSR internos (Next.js en localhost) que usan API key válida
-        const apiKey = req.headers['x-api-key'];
-        if (apiKey && process.env.INTERNAL_API_KEY && apiKey === process.env.INTERNAL_API_KEY) return true;
-        return false;
-    }
+    // The session probe has its own stricter per-minute limiter above.
+    skip: (req) => req.path === '/auth/me' || isInternalLoopbackRequest(req),
 });
 app.use('/api/', limiter);
 
@@ -258,6 +281,7 @@ app.use('/api/', limiter);
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 10,
+    keyGenerator: (req) => getClientIp(req) || 'unknown-ip',
     message: {
         success: false,
         message: 'Demasiados intentos de autenticación'
@@ -271,18 +295,16 @@ app.use('/api/auth/register', authLimiter);
       windowMs: 1 * 60 * 1000,                              
       max: 120,   // era 30 — aumentado para búsquedas IA con cache hits duplicados
       keyGenerator: (req) => getClientIp(req) || 'unknown-ip',
-      message: {                                                                                                                                                                              
+      message: {
           success: false,
+          code: 'SEARCH_RATE_LIMIT',
           message: 'Demasiadas búsquedas, intenta de nuevo en un momento'                                                                                                                     
       }                                                                                                                                                                                       
   });
 
 app.use('/api/search', searchLimiter);
 
-// Rate limiting anti-scraping para catálogo de series y spaces
-// CAMBIO: Se agrega skip para crawlers legítimos.
-// El límite de 40 req/min combinado con keyGenerator que usa IP+UA
-// bloqueaba tanto a Googlebot directo como a los SSR fetches internos.
+// Rate limiting anti-scraping para catálogo de series y spaces.
 const catalogLimiter = rateLimit({
     windowMs: 1 * 60 * 1000, // 1 minuto
     max: parseInt(process.env.CATALOG_RATE_LIMIT) || 40, // 40 req/min
@@ -293,16 +315,8 @@ const catalogLimiter = rateLimit({
     },
     standardHeaders: true,
     legacyHeaders: false,
-    keyGenerator: (req) => {
-        // Usar IP + User-Agent para dificultar rotación de IPs
-        return `${req.ip}-${(req.get('User-Agent') || 'unknown').slice(0, 50)}`;
-    },
-    skip: (req) => {
-        if (isAllowedSearchBot(req.headers['user-agent'] || '')) return true;
-        const apiKey = req.headers['x-api-key'];
-        if (apiKey && process.env.INTERNAL_API_KEY && apiKey === process.env.INTERNAL_API_KEY) return true;
-        return false;
-    }
+    keyGenerator: (req) => getClientIp(req) || 'unknown-ip',
+    skip: isInternalLoopbackRequest,
 });
 app.use('/api/series', catalogLimiter);
 app.use('/api/spaces', catalogLimiter);
@@ -311,6 +325,7 @@ app.use('/api/spaces', catalogLimiter);
 const passwordResetLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 5,
+    keyGenerator: (req) => getClientIp(req) || 'unknown-ip',
     message: {
         success: false,
         message: 'Demasiadas solicitudes de restablecimiento de contraseña'
@@ -323,6 +338,7 @@ app.use('/api/auth/reset-password', passwordResetLimiter);
 const uploadLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 30,
+    keyGenerator: (req) => getClientIp(req) || 'unknown-ip',
     message: {
         success: false,
         message: 'Demasiadas subidas, intenta de nuevo más tarde'
@@ -456,6 +472,8 @@ app.get('/api/comments/stream', (req, res) => {
 });
 
 app.use('/api/comments', commentRoutes);
+// Read-only credential probe for rotation checks; JWTs do not authorize it.
+app.get('/api/internal/key-check', requireInternalApiKey, (req, res) => res.status(204).end());
 app.use('/api/webhooks', webhookRoutes);
 app.use('/api/collections', collectionRoutes);
 app.use('/api/requests', requestRoutes);
@@ -465,6 +483,7 @@ app.use('/api/search', searchRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/spaces', spacesRoutes);
+app.use('/api/home-rows', homeRowsRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/donations', donationRoutes);
 app.use('/api/achievements', achievementRoutes);
@@ -518,9 +537,10 @@ const cleanupAiGuestUsage = async () => {
 
 const startServer = async () => {
     try {
+        validateRuntime();
         await testConnection();
 
-        app.listen(PORT, () => {
+        app.listen(PORT, '127.0.0.1', () => {
             logger.info(`MANHWA API v1.0 - Servidor corriendo en http://localhost:${PORT} - Entorno: ${process.env.NODE_ENV || 'development'}`);
 
             const spacesController = require('./controllers/spaces.controller');
@@ -673,17 +693,19 @@ const startServer = async () => {
     }
 };
 
-startServer();
+if (require.main === module) {
+    startServer();
 
-// Graceful shutdown
-const shutdown = (signal) => {
-    logger.info(`${signal} recibido. Cerrando servidor...`);
-    stopIndexingDaemon();
-    stopIndexNowDaemon();
-    process.exit(0);
-};
+    // Graceful shutdown
+    const shutdown = (signal) => {
+        logger.info(`${signal} recibido. Cerrando servidor...`);
+        stopIndexingDaemon();
+        stopIndexNowDaemon();
+        process.exit(0);
+    };
 
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT', () => shutdown('SIGINT'));
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
+    process.on('SIGINT', () => shutdown('SIGINT'));
+}
 
 module.exports = app;

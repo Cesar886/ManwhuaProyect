@@ -840,6 +840,51 @@
   margin-bottom: var(--spacing-xl);
 }
 
+.initialCatalogSections {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 8px;
+}
+
+.initialCatalogSection {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.initialSectionTitle {
+  flex: 0 0 auto;
+  margin: 0;
+  font: inherit;
+  font-weight: 700;
+}
+
+.initialSeriesLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.initialSeriesLink,
+.seoLinks a {
+  color: var(--text-primary);
+  text-underline-offset: 3px;
+}
+
+.initialSeriesLink {
+  font-size: 0.875rem;
+}
+
+@media (max-width: 768px) {
+  .initialCatalogSection {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+}
+
 /* Sección SEO (¿Qué es un Manhwa?, etc.) */
 .seoSection {
   margin-top: var(--spacing-2xl);

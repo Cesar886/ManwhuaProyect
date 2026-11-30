@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_BUILD_DIST_DIR || '.next',
   // Publica mapas de los bundles del navegador para facilitar el diagnóstico
   // de errores de producción y las auditorías de Lighthouse.
-  productionBrowserSourceMaps: true,
+  productionBrowserSourceMaps: false,
   outputFileTracingRoot: __dirname,
   serverExternalPackages: ['web-push'],
   // Reducir logs innecesarios
@@ -97,6 +97,7 @@ const nextConfig: NextConfig = {
               "script-src-elem 'self' 'unsafe-inline' https://accounts.google.com https://www.googletagmanager.com https://static.cloudflareinsights.com",
               "style-src 'self' 'unsafe-inline' https:",
               "img-src * data: blob:",
+              "media-src 'self' blob: https://manwhaimperial.sfo3.digitaloceanspaces.com",
               "font-src 'self' data: https:",
               `connect-src 'self' https: wss:${isDevelopment ? ' http://localhost:3000 http://127.0.0.1:3000' : ''}`,
               "frame-src 'self' https://accounts.google.com https://*.google.com https://www.paypal.com https://*.paypal.com",
@@ -151,6 +152,10 @@ const nextConfig: NextConfig = {
       { source: '/home', destination: '/', permanent: true },
       { source: '/populares', destination: '/biblioteca', permanent: true },
       { source: '/en/popular', destination: '/en/library', permanent: true },
+      // Una sola URL indexable por género: los slugs canónicos no llevan tildes.
+      { source: '/genero/acción', destination: '/genero/accion', permanent: true },
+      { source: '/genero/fantasía', destination: '/genero/fantasia', permanent: true },
+      { source: '/genero/histórico', destination: '/genero/historico', permanent: true },
     ]
   },
   async rewrites() {

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { visitorApiHeaders } from '@/lib/visitorApiHeaders';
 
 const AI_BASE_URL = (process.env.NEXT_PUBLIC_AI_API_URL || 'https://ai.manhwaimperial.site/api/read')
   .replace('/api/read', '');
@@ -14,7 +15,6 @@ const SPACES_URL = (() => {
   return `${base}${hasApi ? '' : '/api'}/spaces/manhwas`;
 })();
 
-const API_KEY = process.env.INTERNAL_API_KEY || process.env.NEXT_PUBLIC_INTERNAL_API_KEY || '';
 const CATALOG_TTL = 10 * 60 * 1000;
 const QUERY_TTL = 5 * 60 * 1000;
 const QUERY_MAX_ITEMS = 15;
@@ -69,7 +69,7 @@ function pruneQueryCache() {
   }
 }
 
-async function getCatalogMaps() {
+async function getCatalogMaps(request) {
   if (catalogCache && Date.now() - catalogCacheTime < CATALOG_TTL) {
     return catalogCache;
   }
@@ -78,7 +78,7 @@ async function getCatalogMaps() {
     const res = await fetch(SPACES_URL, {
       headers: {
         Accept: 'application/json',
-        ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
+        ...visitorApiHeaders(request),
       },
       next: { revalidate: 0 },
     });
@@ -153,7 +153,7 @@ export async function GET(request) {
       const aiData = await aiRes.json();
       const aiSeries = Array.isArray(aiData?.series) ? aiData.series : [];
 
-      const { bySlug, byTitle } = await getCatalogMaps();
+      const { bySlug, byTitle } = await getCatalogMaps(request);
 
       baseMapped = aiSeries
         .slice(0, QUERY_MAX_ITEMS)

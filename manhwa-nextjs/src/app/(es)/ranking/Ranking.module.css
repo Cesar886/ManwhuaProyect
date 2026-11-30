@@ -620,14 +620,8 @@
 
 @media (max-width: 620px) {
     .container { width: min(100% - 28px, 1140px); padding: 24px 0 70px; }
-    .hero { gap: 25px; padding: 27px 24px; border-radius: 20px; }
-    .hero h1 { font-size: clamp(2.2rem, 9vw, 3.1rem); }
-    .heroCopy > p { font-size: 13px; }
-    .heroMeta { margin-top: 20px; }
-    .heroFeature { padding: 19px 21px; }
-    .featureIcon { margin-bottom: 10px; }
-    .featureValue { font-size: 2.8rem; }
-    .rankingSection { padding-top: 37px; }
+    .hero { display: none; }
+    .rankingSection { padding-top: 0; }
     .sectionHeader { gap: 18px; }
     .tabs { width: 100%; }
     .tab { flex: 1; padding: 0 8px; }
@@ -654,7 +648,6 @@
 }
 
 @media (max-width: 380px) {
-    .heroMeta .metaDivider, .heroMeta > span:last-child { display: none; }
     .slot1 { width: min(100%, 230px); }
     .podiumCard { min-height: 245px; }
 }

@@ -1,12 +1,12 @@
 import { SERVER_API_BASE, SITE_URL } from '@/config'
 import { isAdultSeries, getSeriesLanguages, DEFAULT_LANG } from '@/utils/adultContent'
+import { visitorApiHeaders } from '@/lib/visitorApiHeaders'
 
-const API_KEY = process.env.INTERNAL_API_KEY || process.env.NEXT_PUBLIC_INTERNAL_API_KEY || ''
 
 // Series actualizadas en los últimos 14 días se consideran "recientes"
 const RECENT_DAYS = 14
 
-export async function fetchAllChaptersFromSpaces() {
+export async function fetchAllChaptersFromSpaces(request) {
   try {
     const url = `${SERVER_API_BASE}/spaces/manhwas`
     const res = await fetch(url, {
@@ -14,7 +14,7 @@ export async function fetchAllChaptersFromSpaces() {
       headers: {
         'Accept': 'application/json',
         'Origin': SITE_URL,
-        ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
+        ...visitorApiHeaders(request),
       },
     })
 

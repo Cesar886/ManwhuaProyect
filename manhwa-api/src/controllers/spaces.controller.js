@@ -949,13 +949,14 @@ const getManhwaFromSpaces = async (req, res, next) => {
         try {
             // Consulta unificada: serie + autor + géneros en una sola query
             const dbResult = await query(
-                `SELECT s.id, s.cover_url, s.cover_url_web, s.cover_url_tmo, s.cover_url_oni, s.title, s.original_title, s.synopsis, s.status,
+                `SELECT s.id, s.cover_url, s.cover_url_web, s.cover_url_tmo, s.cover_url_oni, s.title, s.original_title, s.alternative_titles, s.synopsis, s.description, s.status,
                         s.rating_average, s.rating_count, s.release_year, s.view_count,
                         s.is_adult, s.language, s.meta_title, s.meta_description,
-                        a.name as author_name,
+                        a.name as author_name, ar.name as artist_name,
                         COALESCE(g_agg.genres, ARRAY[]::text[]) as genres
                  FROM series s
                  LEFT JOIN authors a ON s.author_id = a.id
+                 LEFT JOIN artists ar ON s.artist_id = ar.id
                  LEFT JOIN LATERAL (
                      SELECT array_agg(g.name ORDER BY g.name) as genres
                      FROM series_genres sg
@@ -976,9 +977,12 @@ const getManhwaFromSpaces = async (req, res, next) => {
                 if (dbSeries.cover_url_oni) dbMetadata.coverUrlOni = dbSeries.cover_url_oni;
                 if (dbSeries.title)          dbMetadata.title         = dbSeries.title;
                 if (dbSeries.original_title) dbMetadata.originalTitle = dbSeries.original_title;
+                if (dbSeries.alternative_titles?.length) dbMetadata.alternativeTitles = dbSeries.alternative_titles;
                 if (dbSeries.synopsis)       dbMetadata.synopsis      = dbSeries.synopsis;
+                if (dbSeries.description)    dbMetadata.description   = dbSeries.description;
                 if (dbSeries.status)         dbMetadata.status        = dbSeries.status;
                 if (dbSeries.author_name)    dbMetadata.author        = dbSeries.author_name;
+                if (dbSeries.artist_name)    dbMetadata.artist        = dbSeries.artist_name;
                 if (dbSeries.rating_average) dbMetadata.rating        = parseFloat(dbSeries.rating_average);
                 if (dbSeries.rating_count)   dbMetadata.ratingCount   = parseInt(dbSeries.rating_count, 10);
                 if (dbSeries.release_year)   dbMetadata.releaseYear   = dbSeries.release_year;
@@ -1011,12 +1015,15 @@ const getManhwaFromSpaces = async (req, res, next) => {
                 slug: series.slug,
                 title: dbMetadata.title || series.title,
                 originalTitle: dbMetadata.originalTitle || null,
+                alternativeTitles: dbMetadata.alternativeTitles || [],
                 coverUrl: coverUrl,
                 cover: coverUrl,
                 coverUrlTmo: dbMetadata.coverUrlTmo || null,
                 synopsis: dbMetadata.synopsis || null,
+                description: dbMetadata.description || null,
                 status: dbMetadata.status || 'ongoing',
                 author: dbMetadata.author || null,
+                artist: dbMetadata.artist || null,
                 genres: dbMetadata.genres || [],
                 rating: dbMetadata.rating || 0,
                 ratingCount: dbMetadata.ratingCount || 0,

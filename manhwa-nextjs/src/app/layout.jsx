@@ -6,10 +6,11 @@ import { ColorSchemeScript, MantineProvider } from '@mantine/core'
 import { Notifications } from '@mantine/notifications'
 import { imperialTheme } from '@/styles/imperial-theme.js'
 import { Providers } from './providers'
-import { generateWebSiteJsonLd, generateOrganizationJsonLd, generateWebApplicationJsonLd, generateDefinedTermSetJsonLd } from '@/lib/seo/jsonld'
+import { generateWebSiteJsonLd, generateOrganizationJsonLd } from '@/lib/seo/jsonld'
 import NavigationProgress from '@/components/NavigationProgress'
 import MainLayout from '@/components/MainLayout'
 import HtmlLangSync from '@/components/HtmlLangSync'
+import TouchContextMenuGuard from '@/components/TouchContextMenuGuard'
 import { SITE_URL } from '@/config'
 
 /**
@@ -35,10 +36,10 @@ export const metadata = {
     title: 'Manhwa Imperial',
   },
   title: {
-    default: 'Leer Manhwa Online Gratis en Español - Manhwa Imperial',
+    default: 'Leer Manhwa Online en Español - Manhwa Imperial',
     template: '%s | Manhwa Imperial',
   },
-  description: 'Lee manhwa online gratis en español en Manhwa Imperial. Plataforma potenciada por inteligencia artificial con buscador IA que entiende lenguaje natural. Miles de manhwas y webtoons coreanos actualizados diariamente.',
+  description: 'Explora y lee manhwa en español en Manhwa Imperial. Busca títulos, navega por géneros y consulta el catálogo disponible.',
   authors: [{ name: 'Manhwa Imperial' }],
   creator: 'Manhwa Imperial',
   publisher: 'Manhwa Imperial',
@@ -62,8 +63,8 @@ export const metadata = {
     locale: 'es_MX',
     url: '/',
     siteName: 'Manhwa Imperial · By AI Imperial',
-    title: 'Manhwa Imperial - Lee Manhwas y Webtoons en Español | Legal y Gratuito',
-    description: 'La plataforma líder para leer manhwas en español, potenciada por inteligencia artificial. Buscador con IA, legal, gratuita, segura y con actualizaciones diarias.',
+    title: 'Manhwa Imperial — Leer manhwa en español',
+    description: 'Explora el catálogo de manhwa en español por géneros, títulos y novedades.',
     images: [
       {
         url: '/og-image.png',
@@ -75,8 +76,8 @@ export const metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Manhwa Imperial - Manhwas en Español | Legal y Gratuito',
-    description: 'Lee manhwas y webtoons en español gratis. Plataforma legal con cumplimiento DMCA activo.',
+    title: 'Manhwa Imperial — Manhwa en español',
+    description: 'Explora el catálogo de manhwa en español por géneros, títulos y novedades.',
     images: ['/og-image.png'],
   },
   robots: {
@@ -193,18 +194,6 @@ export default function RootLayout({ children }) {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(generateOrganizationJsonLd()) }}
         />
-        {/* GEO: WebApplication — la IA sabe que esto es una app funcional y gratuita */}
-        <script
-          suppressHydrationWarning
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(generateWebApplicationJsonLd()) }}
-        />
-        {/* GEO: Glosario de términos — enseña a la IA el vocabulario del nicho */}
-        <script
-          suppressHydrationWarning
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(generateDefinedTermSetJsonLd()) }}
-        />
         {/* Breadcrumb raíz: Google muestra este name en vez de la URL */}
         <script
           suppressHydrationWarning
@@ -224,6 +213,7 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body suppressHydrationWarning>
+        <TouchContextMenuGuard />
         {/* Google Tag Manager (noscript) */}
         <noscript dangerouslySetInnerHTML={{ __html: '<iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M3DPPM9K" height="0" width="0" style="display:none;visibility:hidden"></iframe>' }} />
         {/* Google Tag Manager - lazyOnload: carga en idle tras el evento load, sin competir con nada */}

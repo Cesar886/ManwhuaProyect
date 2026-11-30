@@ -1,11 +1,10 @@
 import { SERVER_API_BASE, SITE_URL } from '@/config'
+import { currentVisitorApiHeaders } from '@/lib/visitorApiHeaders'
 
-// En desarrollo algunas instalaciones solo exponen la clave con el prefijo
-// NEXT_PUBLIC_. Aceptar ambas evita que el SSR caiga en 401 al consultar la API.
-const API_KEY = process.env.INTERNAL_API_KEY || process.env.NEXT_PUBLIC_INTERNAL_API_KEY || ''
 const TIMEOUT_MS = 4500
 
 export async function fetchInternalJson(path, options = {}) {
+  const visitorHeaders = await currentVisitorApiHeaders()
   const base = (SERVER_API_BASE || 'http://127.0.0.1:3000').replace(/\/$/, '')
   const url = `${base}/${String(path).replace(/^\//, '')}`
   let lastError
@@ -22,7 +21,7 @@ export async function fetchInternalJson(path, options = {}) {
         headers: {
           Accept: 'application/json',
           Origin: SITE_URL,
-          ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
+          ...visitorHeaders,
           ...(options.headers || {}),
         },
         signal: controller.signal,

@@ -49,7 +49,7 @@ import { useRouter } from 'next/navigation';
 const mockCollectionDetail = {
   id: 1,
   name: 'Top Acción 2024',
-  description: 'Las mejores series de acción del año. Una curación cuidadosa de las historias más emocionantes y adrenalínicas que ha traído el 2024. Cada serie fue seleccionada por su narrativa épica, personajes memorables y batallas espectaculares.',
+  description: 'Las mejores series de acción del año. Una selección cuidadosa de las historias más emocionantes y adrenalínicas que ha traído el 2024. Cada serie fue seleccionada por su narrativa épica, personajes memorables y batallas espectaculares.',
   creator: 'CreadorX',
   creatorAvatar: 'https://avatars.dicebear.com/api/avataaars/CreadorX.svg',
   creatorBadge: 'Premium',

@@ -5,6 +5,8 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 
 import { getSearchHistory, removeFromHistory, detectNsfwQuery } from '@/hooks/useIA';
+import { useAuth } from '@/contexts/AuthContext';
+import { historyNamespace } from '@/utils/iaSearchHistory';
 import { getLocalizedPath } from '@/utils/i18nRoutes';
 import { api } from '@/api/client';
 import './ia-minicpm.css';
@@ -591,7 +593,9 @@ function timeAgo(isoDate, lang = 'es') {
     return `hace ${months} mes${months > 1 ? 'es' : ''}`;
 }
 
-const ChatIA = forwardRef(({ onSearch, loading, explanation, onClear, initialQuery = '', incognitoMode = false, allowNsfw = false, placeholderPhrases = EMPTY_PLACEHOLDER_PHRASES, thinkingPhrases = EMPTY_PLACEHOLDER_PHRASES }, ref) => {
+const ChatIA = forwardRef(({ onSearch, loading, explanation, onClear, initialQuery = '', incognitoMode = false, placeholderPhrases = EMPTY_PLACEHOLDER_PHRASES, thinkingPhrases = EMPTY_PLACEHOLDER_PHRASES }, ref) => {
+    const { user, loading: authLoading } = useAuth();
+    const cacheNamespace = historyNamespace(user, authLoading);
     const router = useRouter();
     const pathname = usePathname();
     // Idioma activo para scoping de sugerencias (popular / similar / trending / newest / after-search / related).
@@ -859,17 +863,17 @@ const ChatIA = forwardRef(({ onSearch, loading, explanation, onClear, initialQue
             return;
         }
         try {
-            setHistory(getSearchHistory(5, { lang }));
+            setHistory(getSearchHistory(5, { lang, namespace: cacheNamespace }));
         } catch { setHistory([]); }
-    }, [incognitoMode, lang]);
+    }, [incognitoMode, lang, cacheNamespace]);
 
     const handleRemoveHistory = useCallback((slug, e) => {
         if (incognitoMode) return;
         e.stopPropagation();
         e.preventDefault();
-        removeFromHistory(slug, { lang });
+        removeFromHistory(slug, { lang, namespace: cacheNamespace });
         refreshHistory();
-    }, [incognitoMode, refreshHistory, lang]);
+    }, [incognitoMode, refreshHistory, lang, cacheNamespace]);
 
     // Sincronizar initialQuery cuando cambia (ej: navegación entre rutas)
     const prevInitialQuery = useRef(initialQuery);
@@ -1042,7 +1046,7 @@ const ChatIA = forwardRef(({ onSearch, loading, explanation, onClear, initialQue
         const lower = value.toLowerCase();
         const matched = localAutocompletePhrasePool
             .filter(p => p.toLowerCase().includes(lower))
-            .filter(p => allowNsfw || !detectNsfwQuery(p).isNsfw)
+            .filter(p => !detectNsfwQuery(p).isNsfw)
             .slice(0, 4);
         setFilteredPhrases(matched);
 
@@ -1059,7 +1063,7 @@ const ChatIA = forwardRef(({ onSearch, loading, explanation, onClear, initialQue
 
         debounceRef.current = setTimeout(async () => {
             // Detección NSFW en tiempo real mientras escribe (debounced 300ms)
-            if (!allowNsfw) {
+            {
                 const nsfwCheck = detectNsfwQuery(value, lang);
                 if (nsfwCheck.isNsfw) {
                     setNsfwWarning(nsfwCheck.message);
@@ -1081,9 +1085,7 @@ const ChatIA = forwardRef(({ onSearch, loading, explanation, onClear, initialQue
                 });
                 if (!controller.signal.aborted && res?.success && res.data?.suggestions) {
                     // Filtrar resultados adultos en contextos no-NSFW
-                    const suggestions = allowNsfw
-                        ? res.data.suggestions
-                        : res.data.suggestions.filter(s => !detectNsfwQuery(s.title || s.name || '').isNsfw);
+                    const suggestions = res.data.suggestions.filter(s => !detectNsfwQuery(s.title || s.name || '').isNsfw);
                     setAutocompleteResults(suggestions);
                 }
             } catch {
@@ -1092,7 +1094,7 @@ const ChatIA = forwardRef(({ onSearch, loading, explanation, onClear, initialQue
                 if (!controller.signal.aborted) setAutocompleteLoading(false);
             }
         }, 300);
-    }, [incognitoMode, allowNsfw, localAutocompletePhrasePool]);
+    }, [incognitoMode, localAutocompletePhrasePool, lang]);
 
     // Cleanup debounce y abort en unmount
     useEffect(() => {
@@ -1142,7 +1144,7 @@ const ChatIA = forwardRef(({ onSearch, loading, explanation, onClear, initialQue
         if (!value || loading) return;
 
         // Detectar consultas NSFW y mostrar advertencia (solo en contextos no-adultos)
-        if (!allowNsfw) {
+        {
             try {
                 const nsfwCheck = detectNsfwQuery(value, lang);
                 if (nsfwCheck && nsfwCheck.isNsfw) {
@@ -1169,7 +1171,7 @@ const ChatIA = forwardRef(({ onSearch, loading, explanation, onClear, initialQue
         clearAutocomplete();
         setIsFocused(false);
 
-        if (!allowNsfw) {
+        {
             try {
                 const nsfwCheck = detectNsfwQuery(text, lang);
                 if (nsfwCheck && nsfwCheck.isNsfw) {
@@ -1253,7 +1255,7 @@ const ChatIA = forwardRef(({ onSearch, loading, explanation, onClear, initialQue
                 )}
             </form>
 
-            {/* Advertencia NSFW — redirige al usuario a /nsfw */}
+            {/* Aviso de contenido no disponible */}
             {nsfwWarning && (
                 <div className="ia-nsfw-warning" role="alert">
                     <div className="ia-nsfw-warning-content">
@@ -1264,13 +1266,7 @@ const ChatIA = forwardRef(({ onSearch, loading, explanation, onClear, initialQue
                         </svg>
                         <span>{nsfwWarning}</span>
                     </div>
-                    <Link href="/nsfw" className="ia-nsfw-warning-link">
-                        {lang === 'en' ? 'Go to /nsfw' : 'Ir a /nsfw'}
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <line x1="5" y1="12" x2="19" y2="12" />
-                            <polyline points="12 5 19 12 12 19" />
-                        </svg>
-                    </Link>
+
                 </div>
             )}
 

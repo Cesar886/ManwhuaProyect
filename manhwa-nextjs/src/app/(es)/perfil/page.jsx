@@ -74,10 +74,14 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import { getSocialLinkErrors, getSocialLinkInput } from '@/utils/socialLinks';
 import SocialProfileLinks from '@/components/SocialProfileLinks';
+import Comentarios from '@/components/Comentarios';
+import VipBadge from '@/components/VipBadge';
 import UserFollowListModal from '@/components/UserFollowListModal';
 import { useProfilePresence } from '@/hooks/usePresence';
 import { useLang } from '@/hooks/useLang';
 import { PROFILE_BACKGROUNDS, PROFILE_TEXTURES, getProfilePreset, getReadableTextColor } from '@/lib/profileAppearance';
+import ProfileBannerVisual from '@/components/ProfileBannerVisual';
+import { ANIMATED_BANNER_PRESETS } from '@/lib/bannerPresets';
 
 const MAX_DISPLAY_NAME_LENGTH = 10;
 const MAX_FAVORITE_CHARACTER_LENGTH = 25;
@@ -557,6 +561,9 @@ export default function UserProfile() {
     show_active_reader: true,
     social_links: { x: '', instagram: '', discord: '' },
     favorite_characters: [],
+    banner_url: '',
+    banner_type: 'image',
+    banner_preset_id: null,
     profile_background: null,
     profile_texture: null,
     profile_text_color: null,
@@ -575,6 +582,7 @@ export default function UserProfile() {
   const [bookmarksLoading, setBookmarksLoading] = useState(true);
   const [profileTab, setProfileTab] = useState('continue');
   const [ratingsVisibleCount, setRatingsVisibleCount] = useState(6);
+  const [showcasePreview, setShowcasePreview] = useState(null);
 
   useEffect(() => {
     const openAchievementsFromHash = () => {
@@ -610,6 +618,7 @@ export default function UserProfile() {
     let active = true;
     setLoading(true);
     setUser(null);
+    setShowcasePreview(null);
     const loadProfile = routeUsername
       ? api.get('users', encodeURIComponent(routeUsername), { cache: false })
       : authUser?.username
@@ -633,6 +642,8 @@ export default function UserProfile() {
           display_name: source.displayName || source.display_name,
           avatar_url: source.avatarUrl || source.avatar_url,
           banner_url: source.bannerUrl || source.banner_url,
+          banner_type: source.bannerType || source.banner_type || 'image',
+          banner_preset_id: source.bannerPresetId ?? source.banner_preset_id ?? null,
           banner_position_x: source.bannerPositionX ?? source.banner_position_x ?? 50,
           banner_position_y: source.bannerPositionY ?? source.banner_position_y ?? 50,
           show_active_reader: source.showActiveReader ?? source.show_active_reader,
@@ -652,6 +663,9 @@ export default function UserProfile() {
         } : {
           ...source,
           display_name: source.displayName ?? source.display_name,
+          banner_url: source.bannerUrl ?? source.banner_url ?? '',
+          banner_type: source.bannerType ?? source.banner_type ?? 'image',
+          banner_preset_id: source.bannerPresetId ?? source.banner_preset_id ?? null,
           banner_position_x: source.bannerPositionX ?? source.banner_position_x ?? 50,
           banner_position_y: source.bannerPositionY ?? source.banner_position_y ?? 50,
         };
@@ -674,6 +688,32 @@ export default function UserProfile() {
   const currentUserId = authUser?.id || authUser?._id;
   const profileUserId = user?.id || user?._id;
   const isOwner = Boolean(currentUserId && profileUserId && String(currentUserId) === String(profileUserId));
+  const saveShowcase = async (draft) => {
+    if (!isOwner || !user?.id) throw new Error('Solo el dueño del perfil puede editar este showcase.');
+    const settings = {
+      backgroundColor: draft.backgroundColor || '',
+      borderColor: draft.borderColor || '',
+      textColor: draft.textColor || '',
+      hiddenBadgeIds: Array.isArray(draft.hiddenBadgeIds) ? [...new Set(draft.hiddenBadgeIds)].slice(0, 100) : [],
+    };
+    const reactions = Object.fromEntries(Object.entries(draft.reactions || {}).filter(([, count]) => Number(count) > 0));
+    try {
+      await api.patch('users', user.id, {
+        profile_comment_reactions: reactions,
+        profile_comment_showcase_settings: settings,
+      });
+      setUser(current => ({
+        ...current,
+        profileCommentReactions: reactions,
+        profileCommentShowcaseSettings: settings,
+      }));
+      setShowcasePreview(null);
+      notifications.show({ title: 'Showcase actualizado', message: 'Tu comentario destacado quedó guardado en el perfil.', color: 'violet' });
+    } catch (error) {
+      notifications.show({ title: 'No se guardaron los cambios', message: error?.message || 'Inténtalo de nuevo.', color: 'red' });
+      throw error;
+    }
+  };
   const showActiveReader = user?.showActiveReader ?? user?.show_active_reader ?? true;
   const { isOnline } = useProfilePresence(profileUserId, showActiveReader);
 
@@ -759,7 +799,8 @@ export default function UserProfile() {
         if (active) setUserBookmarks(response?.data?.bookmarks || []);
       })
       .catch(error => {
-        console.error('Error fetching profile favorites:', error);
+        // El backend devuelve 404 cuando la colección de favoritos es privada.
+        if (error?.status !== 404) console.error('Error fetching profile favorites:', error);
         if (active) setUserBookmarks([]);
       })
       .finally(() => {
@@ -893,6 +934,9 @@ export default function UserProfile() {
       favorite_characters: normalizeFavoriteCharacters(
         user.favoriteCharacters || user.favorite_characters,
       ),
+      banner_url: user.banner_url || user.bannerUrl || '',
+      banner_type: user.banner_type || user.bannerType || 'image',
+      banner_preset_id: user.banner_preset_id ?? user.bannerPresetId ?? null,
       banner_position_x: Number(user.banner_position_x ?? user.bannerPositionX ?? 50),
       banner_position_y: Number(user.banner_position_y ?? user.bannerPositionY ?? 50),
       profile_background: getProfilePreset(user.profileBackground ?? user.profile_background)?.key ?? null,
@@ -1045,11 +1089,23 @@ export default function UserProfile() {
       if (!bannerUrl) throw new Error('El servidor no devolvió la dirección del banner.');
       const positionX = Number(editForm.banner_position_x ?? user.banner_position_x ?? user.bannerPositionX ?? 50);
       const positionY = Number(editForm.banner_position_y ?? user.banner_position_y ?? user.bannerPositionY ?? 50);
-      await updateUserBanner(bannerUrl, positionX, positionY);
+      await updateUserBanner(bannerUrl, positionX, positionY, { bannerType: 'image', bannerPresetId: null });
+      setEditForm((current) => ({
+        ...current,
+        banner_url: bannerUrl,
+        banner_type: 'image',
+        banner_preset_id: null,
+        banner_position_x: positionX,
+        banner_position_y: positionY,
+      }));
       setUser((current) => ({
         ...current,
         banner_url: bannerUrl,
         bannerUrl,
+        banner_type: 'image',
+        bannerType: 'image',
+        banner_preset_id: null,
+        bannerPresetId: null,
         banner_position_x: positionX,
         banner_position_y: positionY,
         bannerPositionX: positionX,
@@ -1064,22 +1120,38 @@ export default function UserProfile() {
   };
 
   const handleSaveBannerPosition = async () => {
-    if (!user || !(user.banner_url || user.bannerUrl)) return;
+    if (!user) return;
 
     setBannerUploading(true);
     try {
-      const bannerUrl = user.banner_url || user.bannerUrl;
+      const bannerUrl = editForm.banner_url || user.banner_url || user.bannerUrl;
+      if (!bannerUrl) return;
+      const bannerType = editForm.banner_type || user.banner_type || user.bannerType || 'image';
+      const bannerPresetId = bannerType === 'animated_preset'
+        ? (editForm.banner_preset_id || user.banner_preset_id || user.bannerPresetId)
+        : null;
       const positionX = editForm.banner_position_x;
       const positionY = editForm.banner_position_y;
-      await updateUserBanner(bannerUrl, positionX, positionY);
+      await updateUserBanner(bannerUrl, positionX, positionY, { bannerType, bannerPresetId });
       setUser((current) => ({
         ...current,
+        banner_url: bannerUrl,
+        bannerUrl,
+        banner_type: bannerType,
+        bannerType,
+        banner_preset_id: bannerPresetId,
+        bannerPresetId,
         banner_position_x: positionX,
         banner_position_y: positionY,
         bannerPositionX: positionX,
         bannerPositionY: positionY,
       }));
-      notifications.show({ title: 'Encuadre actualizado', message: 'La posición de tu banner se guardó correctamente.', color: 'cyan', icon: <IconCheck size={16} /> });
+      notifications.show({
+        title: bannerType === 'animated_preset' ? 'Banner aplicado' : 'Encuadre actualizado',
+        message: bannerType === 'animated_preset' ? 'Tu banner animado ya aparece en tu perfil.' : 'La posición de tu banner se guardó correctamente.',
+        color: 'cyan',
+        icon: <IconCheck size={16} />,
+      });
     } catch (error) {
       notifications.show({ title: 'No se pudo guardar el encuadre', message: error?.message || 'Inténtalo de nuevo.', color: 'red' });
     } finally {
@@ -1199,6 +1271,7 @@ export default function UserProfile() {
   const userCountry = getCountry(userLocation);
   const userJoinDate = user.created_at || user.createdAt;
   const userRole = user.role || 'reader';
+  const isPremium = Boolean(user.isPremium || user.is_premium);
 
   const stats = {
     followers: user.followers_count ?? user.stats?.followers ?? 0,
@@ -1301,19 +1374,17 @@ export default function UserProfile() {
           data-tone={profileTone}
           style={{ position: 'relative', zIndex: 2, overflow: 'hidden', ...profileAppearanceVars }}
         >
-          <Box
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              inset: '0 0 auto',
-              height: 190,
-              backgroundImage: user.banner_url || user.bannerUrl
-                ? `linear-gradient(to bottom, rgba(15,23,42,0.12), rgba(15,23,42,0.82)), url("${user.banner_url || user.bannerUrl}")`
-                : 'linear-gradient(120deg, rgba(6,182,212,0.16), rgba(139,92,246,0.12))',
-              backgroundPosition: `${user.banner_position_x ?? user.bannerPositionX ?? 50}% ${user.banner_position_y ?? user.bannerPositionY ?? 50}%`,
-              backgroundSize: 'cover',
-              pointerEvents: 'none',
-            }}
+          <ProfileBannerVisual
+            bannerUrl={user.banner_url || user.bannerUrl}
+            bannerType={user.banner_type || user.bannerType || 'image'}
+            bannerPresetId={user.banner_preset_id ?? user.bannerPresetId}
+            positionX={user.banner_position_x ?? user.bannerPositionX ?? 50}
+            positionY={user.banner_position_y ?? user.bannerPositionY ?? 50}
+            overlay="linear-gradient(to bottom, rgba(15,23,42,0.12), rgba(15,23,42,0.82))"
+            fallback={user.banner_url || user.bannerUrl
+              ? 'linear-gradient(120deg, #164e63, #312e81)'
+              : 'linear-gradient(120deg, rgba(6,182,212,0.16), rgba(139,92,246,0.12))'}
+            style={{ inset: '0 0 auto', height: 190, pointerEvents: 'none' }}
           />
           <Box className={styles.headerDecoration1} />
           <Box className={styles.headerDecoration2} />
@@ -1324,7 +1395,10 @@ export default function UserProfile() {
               <PremiumAvatar src={avatarSrc} size={110} initials={getInitials()} name={user?.display_name || user?.name || user?.username || ''} streak={streak} isDark={isDark} isOnline={isOnline} />
               <Stack gap={8} align="center">
                 <Stack gap={4} align="center">
-                  <Text fw={800} size={rem(26)} lh={1.1} className={styles.gradientText} ta="center">{userName}</Text>
+                  <Group gap={6} justify="center" align="center" wrap="wrap">
+                    <Text fw={800} size={rem(26)} lh={1.1} className={styles.gradientText} ta="center">{userName}</Text>
+                    {isPremium && <VipBadge />}
+                  </Group>
                   <Badge
                     variant={userRole === 'reader' || !userRole ? 'light' : 'gradient'}
                     gradient={{ from: role.gradient.from, to: role.gradient.to, deg: 135 }}
@@ -1382,6 +1456,7 @@ export default function UserProfile() {
                 <Stack gap={6}>
                   <Group gap="sm" wrap="wrap" align="center">
                     <Text fw={800} size={rem(32)} lh={1.05} className={styles.gradientText}>{userName}</Text>
+                    {isPremium && <VipBadge />}
                     <Badge
                       variant={userRole === 'reader' || !userRole ? 'light' : 'gradient'}
                       gradient={{ from: role.gradient.from, to: role.gradient.to, deg: 135 }}
@@ -1458,16 +1533,18 @@ export default function UserProfile() {
           data-profile-texture={profileTexture || 'none'}
           style={profileAppearanceVars}
         >
-          <Box
-            aria-hidden="true"
+          <ProfileBannerVisual
             className={styles.profileBanner}
-            style={{
-              backgroundImage: user.banner_url || user.bannerUrl
-                ? `linear-gradient(to bottom, rgba(15,23,42,0.05), rgba(15,23,42,0.78)), url("${user.banner_url || user.bannerUrl}")`
-                : 'linear-gradient(135deg, #22d3ee 0%, #0891b2 48%, #172554 100%)',
-              backgroundPosition: `${user.banner_position_x ?? user.bannerPositionX ?? 50}% ${user.banner_position_y ?? user.bannerPositionY ?? 50}%`,
-              backgroundSize: 'cover',
-            }}
+            bannerUrl={user.banner_url || user.bannerUrl}
+            bannerType={user.banner_type || user.bannerType || 'image'}
+            bannerPresetId={user.banner_preset_id ?? user.bannerPresetId}
+            positionX={user.banner_position_x ?? user.bannerPositionX ?? 50}
+            positionY={user.banner_position_y ?? user.bannerPositionY ?? 50}
+            overlay="linear-gradient(to bottom, rgba(15,23,42,0.05), rgba(15,23,42,0.78))"
+            fallback={user.banner_url || user.bannerUrl
+              ? 'linear-gradient(120deg, #164e63, #312e81)'
+              : 'linear-gradient(135deg, #22d3ee 0%, #0891b2 48%, #172554 100%)'}
+            style={{ position: 'relative', inset: 'auto' }}
           />
           <Box className={styles.profileHeaderBody}>
             <Box className={styles.profileAvatarActions}>
@@ -1487,6 +1564,7 @@ export default function UserProfile() {
             <Box className={styles.profileIdentity}>
               <Group gap={8} wrap="nowrap" align="center" className={styles.profileNameRow}>
                 <Text fw={700} size={isMobile ? 20 : 22} lh={1.15}>{userName}</Text>
+                {isPremium && <VipBadge />}
                 <Badge
                   variant="light"
                   color={role.color}
@@ -1543,6 +1621,53 @@ export default function UserProfile() {
           </Box>
         </Paper>
 
+        <Box className={styles.profileFeaturedComment}>
+          <Comentarios
+            mode="showcase"
+            showcaseComment={{
+              id: 'profile-showcase-example',
+              content: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.',
+              targetTitle: 'Comentario de ejemplo',
+              likesCount: 0,
+              dislikesCount: 0,
+              repliesCount: 0,
+              author: {
+                username: user.username,
+                displayName: user.display_name || user.displayName || user.name || user.username,
+                avatarUrl: user.avatar_url || user.avatarUrl || user.avatar,
+                isPremium: user.isPremium || user.is_premium,
+                experience: user.experience || user.xp || user.total_xp || 0,
+                streak: streakData.streak,
+                totalChapters: stats.chapters,
+                comments: user.comments_count || user.stats?.comments || 0,
+                nightReads: user.night_reads || user.stats?.nightReads || 0,
+                maxChaptersPerHour: user.max_chapters_per_hour || user.stats?.maxChaptersPerHour || 0,
+              },
+            }}
+            showcaseReactions={showcasePreview?.reactions || user.profileCommentReactions || {}}
+            showcaseSettings={showcasePreview || user.profileCommentShowcaseSettings || {}}
+            canEditShowcase={isOwner}
+            onShowcasePreview={setShowcasePreview}
+            onShowcaseSave={saveShowcase}
+            username={user.username}
+            lang="es"
+          />
+        </Box>
+
+        <Box className={styles.profileHighlights}>
+          <Box className={styles.profileShowcaseLinks} aria-label="Contenido destacado del perfil">
+            <Link href={`/u/${encodeURIComponent(user.username)}/colecciones`} className={styles.profileShowcaseLink}>
+              <span className={styles.profileShowcaseLinkIcon}><IconBook size={18} stroke={1.8} /></span>
+              <span className={styles.profileShowcaseLinkText}>
+                <strong>Colecciones públicas</strong>
+                <small>Descubre sus lecturas favoritas</small>
+              </span>
+              <IconArrowUpRight size={17} className={styles.profileShowcaseArrow} />
+            </Link>
+          </Box>
+
+        </Box>
+
         <Box className={styles.profileTabs} role="tablist" aria-label="Secciones del perfil">
           {[
             ['continue', 'Historial'],
@@ -1564,11 +1689,6 @@ export default function UserProfile() {
             </button>
           ))}
         </Box>
-        <Group mb="md" gap="md">
-          <Link href={`/u/${encodeURIComponent(user.username)}/colecciones`}>Colecciones públicas</Link>
-          {(isOwner || userBookmarks.length > 0) && <Link href={`/u/${encodeURIComponent(user.username)}/favoritos`}>Ver favoritos</Link>}
-        </Group>
-
         {/* CONTINUAR LEYENDO */}
         <Paper p={isMobile ? 'md' : 'xl'} radius={20} mb={16} data-tone={profileTone} className={`${styles.infoCard} ${isDark ? styles.darkMode : styles.lightMode}`} style={{ position: 'relative', overflow: 'hidden', display: profileTab === 'continue' ? 'block' : 'none', ...profileAppearanceVars }}>
           <Box style={{ position: 'absolute', top: -60, left: -60, width: 200, height: 200, borderRadius: '50%', background: 'radial-gradient(circle, rgba(6,182,212,0.1) 0%, transparent 70%)', pointerEvents: 'none' }} />
@@ -2210,32 +2330,73 @@ export default function UserProfile() {
               )}
             </Stack>
           </Paper>
-          <Button
-            variant="light"
-            color="cyan"
-            leftSection={<IconCamera size={16} />}
-            loading={bannerUploading}
-            disabled={bannerUploading}
-            onClick={() => bannerInputRef.current?.click()}
-            fullWidth={isMobile}
-            radius="xl"
-            size="md"
-          >
-            Cambiar banner
-          </Button>
-          {(user.banner_url || user.bannerUrl) && (
-            <Paper p="md" radius="lg" withBorder>
-              <Stack gap="md">
-                <Box
-                  role="img"
-                  aria-label="Vista previa del encuadre del banner"
-                  style={{
-                    height: 150,
-                    borderRadius: rem(12),
-                    backgroundImage: `linear-gradient(rgba(15,23,42,0.12), rgba(15,23,42,0.4)), url("${user.banner_url || user.bannerUrl}")`,
-                    backgroundPosition: `${editForm.banner_position_x}% ${editForm.banner_position_y}%`,
-                    backgroundSize: 'cover',
-                  }}
+          <Group justify="flex-end" mb={4}>
+            <Button
+              variant="subtle"
+              color={isDark ? 'gray' : 'dark'}
+              leftSection={<IconCamera size={14} />}
+              loading={bannerUploading}
+              disabled={bannerUploading}
+              onClick={() => bannerInputRef.current?.click()}
+              radius="md"
+              size="xs"
+            >
+              Subir Imagen
+            </Button>
+          </Group>
+          <Stack gap="xs">
+            <Text size="sm" fw={600}>Banners animados</Text>
+            <SimpleGrid cols={2} spacing="xs">
+              {ANIMATED_BANNER_PRESETS.map((preset) => {
+                const selected = editForm.banner_type === 'animated_preset'
+                  && editForm.banner_preset_id === preset.id;
+                return (
+                  <UnstyledButton
+                    key={preset.id}
+                    onClick={() => setEditForm((current) => ({
+                      ...current,
+                      banner_url: preset.src,
+                      banner_type: preset.type,
+                      banner_preset_id: preset.id,
+                    }))}
+                    aria-pressed={selected}
+                    style={{ width: '100%', textAlign: 'left' }}
+                  >
+                    <Paper
+                      p={6}
+                      radius="md"
+                      withBorder
+                      style={{
+                        borderColor: selected ? 'var(--mantine-color-cyan-5)' : undefined,
+                        boxShadow: selected ? '0 0 0 1px var(--mantine-color-cyan-5)' : undefined,
+                      }}
+                    >
+                      <ProfileBannerVisual
+                        bannerUrl={preset.preview}
+                        bannerType="animated_preset"
+                        bannerPresetId={preset.id}
+                        fallback="linear-gradient(120deg, #164e63, #312e81)"
+                        style={{ position: 'relative', height: 84, inset: 'auto', borderRadius: 6 }}
+                      />
+                      <Text size="xs" fw={600} mt={6}>{preset.name}</Text>
+                    </Paper>
+                  </UnstyledButton>
+                );
+              })}
+            </SimpleGrid>
+          </Stack>
+          {(editForm.banner_url || user.banner_url || user.bannerUrl) && (
+            <Paper p="sm" radius="lg" withBorder>
+              <Stack gap="sm">
+                <ProfileBannerVisual
+                  bannerUrl={editForm.banner_url || user.banner_url || user.bannerUrl}
+                  bannerType={editForm.banner_type || user.banner_type || user.bannerType || 'image'}
+                  bannerPresetId={editForm.banner_preset_id ?? user.banner_preset_id ?? user.bannerPresetId}
+                  positionX={editForm.banner_position_x}
+                  positionY={editForm.banner_position_y}
+                  overlay="linear-gradient(rgba(15,23,42,0.12), rgba(15,23,42,0.4))"
+                  fallback="linear-gradient(120deg, #164e63, #312e81)"
+                  style={{ position: 'relative', height: 150, inset: 'auto', borderRadius: rem(12) }}
                 />
                 <Text size="sm" fw={600}>Ajustar encuadre del banner</Text>
                 <Box>
@@ -2269,7 +2430,7 @@ export default function UserProfile() {
                   disabled={bannerUploading}
                   onClick={handleSaveBannerPosition}
                 >
-                  Guardar posición
+                  {editForm.banner_type === 'animated_preset' ? 'Aplicar banner' : 'Guardar posición'}
                 </Button>
               </Stack>
             </Paper>

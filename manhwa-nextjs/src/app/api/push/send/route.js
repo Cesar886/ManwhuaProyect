@@ -32,8 +32,7 @@ function safeChapterPath(value, origin) {
   try {
     const url = new URL(value, origin);
     if (url.origin !== origin
-      || !/^\/(?:en\/)?manhwa\/[^/]+\/(?:capitulo|chapter)\/[^/]+\/?$/i.test(url.pathname)
-        && !/^\/nsfw\/[^/]+\/capitulo\/[^/]+\/?$/i.test(url.pathname)) return null;
+      || !/^\/(?:en\/)?manhwa\/[^/]+\/(?:capitulo|chapter)\/[^/]+\/?$/i.test(url.pathname)) return null;
     return `${url.pathname}${url.search}${url.hash}`;
   } catch {
     return null;

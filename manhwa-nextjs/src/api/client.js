@@ -16,9 +16,8 @@ const handleResponse = async (res) => {
   return data
 }
 
-// Build headers. Using cookie-based auth (httpOnly) — do not read token from localStorage.
-// Include internal API key for backend access control (defense-in-depth).
-const API_KEY = process.env.NEXT_PUBLIC_INTERNAL_API_KEY || ''
+// Browser requests use the httpOnly session cookie; never expose an internal
+// API key in the client bundle.
 // Timezone del usuario para cálculos de horario local (ej: logro Lector Nocturno)
 const getUserTimezone = () => {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone; }
@@ -27,7 +26,6 @@ const getUserTimezone = () => {
 const getAuthHeaders = (extra = {}) => {
   const tz = getUserTimezone();
   return {
-    ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
     ...(tz ? { 'x-timezone': tz } : {}),
     ...extra,
   };
@@ -64,6 +62,10 @@ const requestWithRetry = async (input, init = {}, maxRetries = 3) => {
 const inFlightRequests = new Map()
 const getCache = new Map()
 const CACHE_TTL_MS = 5000
+// Session state changes only after authentication/profile mutations, which call
+// invalidateUserCache(). Keeping it briefly avoids one `/auth/me` request per
+// component mount or route transition.
+const AUTH_ME_CACHE_TTL_MS = 30 * 1000
 
 const makeCacheKey = (url, init = {}) => {
   // Only consider headers that affect response (Authorization) and url
@@ -188,7 +190,10 @@ export const logout = (subpath = 'logout') => api.post('auth', subpath)
   .finally(() => invalidateUserCache())
 
 // Obtener el usuario autenticado (sesión). Por defecto llama a /api/auth/me
-export const getCurrentUser = (subpath = 'me') => api.get('auth', subpath, { cache: false })
+export const getCurrentUser = (subpath = 'me') => api.get('auth', subpath, {
+  cache: true,
+  cacheTTL: AUTH_ME_CACHE_TTL_MS,
+})
 
 // Invalida respuestas GET guardadas (especialmente /auth/me) despues de mutar el usuario.
 export const invalidateUserCache = () => {
@@ -233,10 +238,12 @@ export const updateUserAvatar = (avatarUrl) => api.put('users', 'avatar', { avat
     invalidateUserCache()
     return result
   })
-export const updateUserBanner = (bannerUrl, positionX, positionY) => api.put('users', 'banner', {
+export const updateUserBanner = (bannerUrl, positionX, positionY, options = {}) => api.put('users', 'banner', {
   ...(bannerUrl !== undefined ? { bannerUrl } : {}),
   ...(positionX !== undefined ? { positionX } : {}),
   ...(positionY !== undefined ? { positionY } : {}),
+  ...(options.bannerType !== undefined ? { bannerType: options.bannerType } : {}),
+  ...(options.bannerPresetId !== undefined ? { bannerPresetId: options.bannerPresetId } : {}),
 })
   .then((result) => {
     invalidateUserCache()

@@ -2,8 +2,6 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { endpoint } from '../config';
 import logger from '../utils/logger';
 
-const API_KEY = process.env.NEXT_PUBLIC_INTERNAL_API_KEY || '';
-
 /**
  * useProgressiveStream - Hook para carga progresiva via SSE
  * 
@@ -233,7 +231,7 @@ export function useProgressiveStream() {
     try {
       const response = await fetch(endpoint('spaces', 'manhwas'), {
         credentials: 'include',
-        headers: { ...(API_KEY ? { 'x-api-key': API_KEY } : {}) },
+        headers: {},
       });
       
       if (!response.ok) {

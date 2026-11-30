@@ -1,24 +1,24 @@
 import RankingClient from './RankingClient'
 import { SERVER_API_BASE, SITE_URL } from '@/config'
 import { generateBreadcrumbJsonLd } from '@/lib/seo/jsonld'
+import { currentVisitorApiHeaders } from '@/lib/visitorApiHeaders'
 
 export const revalidate = 600
 export const dynamic = 'force-dynamic'
 
-const API_KEY = process.env.INTERNAL_API_KEY || process.env.NEXT_PUBLIC_INTERNAL_API_KEY || ''
 
 const defaultHeaders = {
     'Accept': 'application/json',
     'Origin': SITE_URL,
-    ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
 }
 
 async function fetchRanking(path) {
     try {
+        const visitorHeaders = await currentVisitorApiHeaders()
         const controller = new AbortController()
         const timeoutId = setTimeout(() => controller.abort(), 10000)
         const res = await fetch(`${SERVER_API_BASE}/${path}`, {
-            headers: defaultHeaders,
+            headers: { ...defaultHeaders, ...visitorHeaders },
             next: { revalidate: 600 },
             signal: controller.signal,
         })

@@ -42,7 +42,6 @@ export default function PushNotificationButton({ slug, lang = 'es' }) {
     }
 
     if (!VAPID_PUBLIC_KEY) {
-      setMessage(isEnglish ? 'Push notifications are not configured yet.' : 'Las notificaciones todavía no están configuradas.');
       return () => { active = false; };
     }
 

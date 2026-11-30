@@ -2,11 +2,12 @@
 
 import { useState, useEffect, useRef, useLayoutEffect, useCallback } from 'react'
 import logger from '../utils/logger'
-import { Group, Text, Avatar, Button, Menu, ActionIcon, Modal, Checkbox, Textarea, Loader, Badge, Stack, Card, TextInput, Tooltip, Popover } from '@mantine/core'
+import { Group, Text, Avatar, Button, Menu, ActionIcon, Modal, Checkbox, Textarea, Loader, Badge, Stack, Card, TextInput, Tooltip, Popover, SimpleGrid } from '@mantine/core'
 import { IconMessage, IconSend, IconCheck, IconAlertCircle, IconThumbUp, IconThumbDown, IconEye, IconEyeOff, IconDotsVertical, IconChartBar, IconPlus, IconX, IconSparkles, IconTrendingUp, IconHistory, IconChevronLeft, IconChevronRight, IconChevronsLeft, IconChevronsRight, IconBook, IconSword, IconShield, IconCrown, IconEdit, IconTrash, IconFlag } from '@tabler/icons-react'
 import api from '../api/client'
 import { endpoint } from '../config'
-import UserBadges from './UserBadges'
+import UserBadges, { selectTopBadges } from './UserBadges'
+import VipBadge from './VipBadge'
 import styles from './VipComment.module.css'
 import { getLevelInfo, LEVEL_CONFIG } from '../utils/xpSystem'
 import { useSpaces } from '../hooks/useSpaces'
@@ -14,7 +15,21 @@ import { normalizeImageUrl } from '../utils/imageUtils'
 
 const LEVEL_ICONS = { IconBook, IconSword, IconShield, IconCrown }
 const PRODUCTION_API_BASE = String(process.env.NEXT_PUBLIC_API_URL_PROD || '').replace(/\/+$/, '')
-const INTERNAL_API_KEY = process.env.NEXT_PUBLIC_INTERNAL_API_KEY || ''
+const COMMENT_EMOJIS = [
+  { emoji: '❤️', label: 'Me encanta' },
+  { emoji: '😂', label: 'Me divierte' },
+  { emoji: '🤯', label: 'Me sorprende' },
+  { emoji: '🫶', label: 'Me importa' },
+  { emoji: '🙃', label: 'Mmmm' },
+  { emoji: '🫪', label: 'Cara Distorsionada' },
+]
+
+function CommentReactionEmoji({ emoji, size = 20 }) {
+  if (emoji === '🫪') {
+    return <img src="/emojis/distorted-face.svg" width={size} height={size} alt="" aria-hidden="true" style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }} />
+  }
+  return emoji
+}
 
 const getAvatarUrl = (person) => (
   person?.avatarUrl ?? person?.avatar_url ?? person?.avatar ?? null
@@ -130,6 +145,115 @@ function CommentActionsMenu({ canEdit, canDelete, onEdit, onDelete, onReport, co
         </Menu.Item>
       </Menu.Dropdown>
     </Menu>
+  )
+}
+
+function ShowcaseEditor({ settings = {}, reactions = {}, userStats = {}, onPreview, onSave }) {
+  const [opened, setOpened] = useState(false)
+  const [draft, setDraft] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const badgeOptions = selectTopBadges(userStats, Number.MAX_SAFE_INTEGER)
+  const options = [
+    { key: 'like', label: 'Me gusta', icon: <IconThumbUp size={16} /> },
+    { key: 'dislike', label: 'No me gusta', icon: <IconThumbDown size={16} /> },
+    ...COMMENT_EMOJIS.map(({ emoji, label }) => ({ key: emoji, label, icon: <CommentReactionEmoji emoji={emoji} size={17} /> })),
+  ]
+
+  const createDraft = () => ({
+    ...settings,
+    hiddenBadgeIds: Array.isArray(settings.hiddenBadgeIds) ? settings.hiddenBadgeIds : [],
+    reactions: { ...reactions },
+  })
+  const openEditor = () => {
+    const next = createDraft()
+    setDraft(next)
+    onPreview?.(next)
+    setOpened(true)
+  }
+  const updateDraft = (patch) => {
+    const next = { ...draft, ...patch }
+    setDraft(next)
+    onPreview?.(next)
+  }
+  const closeEditor = () => {
+    setOpened(false)
+    setDraft(null)
+    onPreview?.(null)
+  }
+  const saveEditor = async () => {
+    setSaving(true)
+    try {
+      await onSave?.(draft)
+      setOpened(false)
+      setDraft(null)
+      onPreview?.(null)
+    } catch {
+      // The page reports save errors and keeps the editor open for another attempt.
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <>
+    <ActionIcon
+      size="sm"
+      aria-label="Personalizar comentario destacado"
+      title="Personalizar comentario destacado"
+      variant="subtle"
+      radius="xl"
+      onClick={openEditor}
+      style={{ color: 'var(--dimmed-text)', background: 'var(--subtle-bg)' }}
+    >
+      <IconDotsVertical size={17} stroke={1.8} />
+    </ActionIcon>
+    <Modal
+      opened={opened}
+      onClose={closeEditor}
+      title={<Group gap={9}><span className={styles.showcaseEditorCrown}><IconCrown size={17} /></span><span>Personaliza tu comentario</span></Group>}
+      centered
+      size="lg"
+      radius="xl"
+      overlayProps={{ backgroundOpacity: 0.58, blur: 5 }}
+      styles={{ content: { border: '1px solid rgba(168,85,247,.3)', boxShadow: '0 24px 80px rgba(31,16,55,.28)' }, header: { borderBottom: '1px solid var(--border-color-subtle)', padding: '18px 22px' }, body: { padding: 22 } }}
+    >
+      {draft && <Stack gap="lg">
+        <Text size="sm" c="dimmed">Dale tu estilo a la tarjeta que se muestra en tu perfil.</Text>
+
+        <div className={styles.showcaseEditorSection}>
+          <Group justify="space-between" mb="sm"><Text fw={700} size="sm">Insignias visibles</Text><Text size="xs" c="dimmed">Desmarca las que quieras ocultar</Text></Group>
+          {badgeOptions.length ? <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
+            {badgeOptions.map((badge) => {
+              const checked = !draft.hiddenBadgeIds.includes(badge.id)
+              return <Checkbox key={badge.id} label={badge.label || badge.id} styles={{ label: { paddingLeft: 8 } }} checked={checked} onChange={(event) => updateDraft({ hiddenBadgeIds: event.currentTarget.checked ? draft.hiddenBadgeIds.filter(id => id !== badge.id) : [...draft.hiddenBadgeIds, badge.id] })} />
+            })}
+          </SimpleGrid> : <Text size="sm" c="dimmed">Aún no tienes insignias desbloqueadas para mostrar.</Text>}
+        </div>
+
+        <div className={styles.showcaseEditorSection}>
+          <Group justify="space-between" mb="sm"><Text fw={700} size="sm">Reacciones de exhibición</Text><Text size="xs" c="dimmed">Máximo 99 por tipo</Text></Group>
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
+            {options.map(({ key, label, icon }) => {
+              const count = Math.min(99, Math.max(0, Number(draft.reactions?.[key]) || 0))
+              return <Group key={key} justify="space-between" wrap="nowrap" className={styles.showcaseReactionControl}>
+                <Group gap={8} wrap="nowrap">{icon}<Text size="xs">{label}</Text></Group>
+                <Group gap={8} wrap="nowrap">
+                  <ActionIcon size="sm" variant="light" radius="xl" aria-label={`Quitar una reacción ${label}`} disabled={count === 0} onClick={() => updateDraft({ reactions: { ...draft.reactions, [key]: count - 1 } })}>−</ActionIcon>
+                  <Text size="sm" fw={700} ta="center" style={{ minWidth: 20 }}>{count}</Text>
+                  <ActionIcon size="sm" variant="light" radius="xl" aria-label={`Agregar una reacción ${label}`} disabled={count >= 99} onClick={() => updateDraft({ reactions: { ...draft.reactions, [key]: count + 1 } })}>+</ActionIcon>
+                </Group>
+              </Group>
+            })}
+          </SimpleGrid>
+        </div>
+
+        <Group justify="flex-end" mt="xs">
+          <Button variant="subtle" color="gray" onClick={closeEditor}>Cancelar</Button>
+          <Button loading={saving} onClick={saveEditor} leftSection={<IconCheck size={16} />} className={styles.showcaseEditorSave}>Guardar cambios</Button>
+        </Group>
+      </Stack>}
+    </Modal>
+    </>
   )
 }
 
@@ -459,11 +583,13 @@ const hybridSortComments = (arr, BOOST_MINUTES = 10) => {
 }
 
 
-export default function Comentarios({ detailRequest, openLogin, user, maxReplyDepth = 2, boostMinutes = 10, username, lang = 'es', variant }) {
+// `showcase` alimenta el mismo listado/tarjeta que el flujo interactivo, sin cargar el hilo ni montar controles de escritura.
+export default function Comentarios({ detailRequest, openLogin, user, maxReplyDepth = 2, boostMinutes = 10, username, lang = 'es', variant, mode = 'interactive', showcaseComment = null, showcaseReactions = {}, showcaseSettings = {}, canEditShowcase = false, onShowcasePreview, onShowcaseSave }) {
+  const isShowcase = mode === 'showcase'
   const isWall = variant === 'wall' || resolveCommentTarget(detailRequest)?.targetType === 'wall'
   const currentUserId = user?.id ?? user?._id ?? user?.userId
   const currentUserAvatar = getAvatarUrl(user)
-  const { series: catalogSeries = [] } = useSpaces()
+  const { series: catalogSeries = [] } = useSpaces({ enabled: !isShowcase })
   const getCommentAvatar = (author) => {
     const authorId = author?.id ?? author?._id ?? author?.userId
     const isCurrentUser = currentUserId && authorId
@@ -489,6 +615,8 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
   const processedCommentIdsRef = useRef(new Set())
   // Evitar envíos duplicados por doble click o reintentos simultáneos
   const pendingPostsRef = useRef(new Set())
+  const maybeSortCommentsRef = useRef(null)
+  const fetchTargetCommentsRef = useRef(null)
   const maybeSortComments = (arr) => {
     try {
       if (!Array.isArray(arr)) return arr
@@ -497,13 +625,18 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
       return arr
     }
   }
+  maybeSortCommentsRef.current = maybeSortComments
   const sortWallComments = (arr) => {
     if (!Array.isArray(arr)) return arr
     return arr.slice().sort((a, b) => new Date(a?.createdAt || a?.created_at || 0).getTime() - new Date(b?.createdAt || b?.created_at || 0).getTime())
   }
   const replyInputRefs = useRef({})
   const wallInitialScrollDoneRef = useRef(false)
-  const [detailComments, setDetailComments] = useState([])
+  const [detailComments, setDetailComments] = useState(() => (
+    isShowcase && showcaseComment
+      ? [normalizeApiComment({ ...showcaseComment, replies: [] })]
+      : []
+  ))
   const [detailCommentsPage, setDetailCommentsPage] = useState(1)
   const [detailCommentsLoading, setDetailCommentsLoading] = useState(false)
   const [detailCommentsPagination, setDetailCommentsPagination] = useState(null)
@@ -568,7 +701,6 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
               credentials: 'include',
               headers: {
                 Accept: 'application/json',
-                ...(INTERNAL_API_KEY ? { 'x-api-key': INTERNAL_API_KEY } : {})
               }
             })
             if (response.ok) {
@@ -614,6 +746,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
   const clientIdRef = useRef(null)
   const lastTypingEmitRef = useRef(0)
   const typingMapRef = useRef(new Map()) // Map<clientId, { ts, user, requestId }>
+  const typingHandlersRef = useRef({})
   const [typingCount, setTypingCount] = useState(0)
   // Inicializar BroadcastChannel / storage listeners y helpers
 
@@ -633,14 +766,14 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
       if (typeof BroadcastChannel !== 'undefined') {
         typingChannelRef.current = new BroadcastChannel('manhwa-typing')
         typingChannelRef.current.onmessage = (ev) => {
-          try { const msg = ev.data; if (msg && msg.type === 'typing') handleIncomingTyping(msg) } catch { /* noop */ }
+          try { const msg = ev.data; if (msg && msg.type === 'typing') typingHandlersRef.current.handleIncomingTyping?.(msg) } catch { /* noop */ }
         }
       } else {
         // No BroadcastChannel available — skipping cross-tab typing fallback.
       }
     } catch { /* noop */ }
 
-    const tick = setInterval(() => { try { pruneTyping() } catch { /* noop */ } }, 1000)
+    const tick = setInterval(() => { try { typingHandlersRef.current.pruneTyping?.() } catch { /* noop */ } }, 1000)
     return () => {
       try { if (typingChannelRef.current && typeof typingChannelRef.current.close === 'function') typingChannelRef.current.close() } catch { /* noop */ }
       clearInterval(tick)
@@ -649,9 +782,10 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
 
   // limpiar timeouts de debounce al desmontar
   useEffect(() => {
+    const debounceTimers = typingDebounceRef.current
     return () => {
       try {
-        const d = typingDebounceRef.current || {}
+        const d = debounceTimers || {}
         Object.keys(d).forEach(k => { try { clearTimeout(d[k]) } catch { /* noop */ } })
       } catch { /* noop */ }
     }
@@ -682,6 +816,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
       setTypingCount(count)
     } catch { /* noop */ }
   }
+  typingHandlersRef.current = { handleIncomingTyping, pruneTyping }
 
   const sendTyping = (scopeRequestId) => {
     try {
@@ -701,7 +836,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
       } catch { /* noop */ }
       // Enviar al servidor para que retransmita por SSE (permitir que otras pestañas, incluso privadas, reciban el evento)
       try {
-        try {
+        if (user) try {
           fetch(endpoint('comments', 'typing'), {
             method: 'POST',
             credentials: 'include',
@@ -716,10 +851,19 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
   }
   // Reacciones locales (optimistic UI): 'like' | 'dislike' | undefined
   const [userReactions, setUserReactions] = useState({})
+  const [emojiReactions, setEmojiReactions] = useState({})
+  const [emojiPickerCommentId, setEmojiPickerCommentId] = useState(null)
+  const emojiPressTimerRef = useRef(null)
+  const emojiHoverTimerRef = useRef(null)
+  const emojiPickerCloseTimerRef = useRef(null)
+  const emojiLongPressFiredRef = useRef(false)
+  const emojiTouchMovedRef = useRef(false)
+  const suppressLikeClickRef = useRef(false)
   // estado derivado para re-render cuando hay reacciones pendientes
   const [_pendingReactionsState, setPendingReactionsState] = useState({})
   // Cola local para persistir reacciones de forma rate-limited
   const pendingReactionsRef = useRef(new Map()) // Map<cid, { action, attempts }>
+  const processPendingReactionsRef = useRef(null)
 
   // Registrar scroll del usuario para no interferir con ajustes automáticos
   useEffect(() => {
@@ -746,6 +890,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
   const latestIncomingCommentRef = useRef(null)
 
   useLayoutEffect(() => {
+    if (isShowcase) return
     try {
       const nodes = commentNodesRef.current || {}
       const newPositions = {}
@@ -818,7 +963,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
 
       positionsRef.current = newPositions
     } catch { /* noop */ }
-  }, [detailComments])
+  }, [detailComments, isShowcase])
 
   const queueReaction = (cid, action) => {
     try {
@@ -924,6 +1069,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
       reactionProcessorRunningRef.current = false
     }
   }
+  processPendingReactionsRef.current = processPendingReactions
 
   // Intentar vaciar la cola al salir de la página (mejor esfuerzo)
   useEffect(() => {
@@ -931,7 +1077,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
       try {
         // Intentar iniciar el procesador (no se puede await en beforeunload), es best-effort
         if (pendingReactionsRef.current && pendingReactionsRef.current.size > 0) {
-          try { processPendingReactions() } catch { /* noop */ }
+          try { processPendingReactionsRef.current?.() } catch { /* noop */ }
         }
       } catch { /* noop */ }
     }
@@ -1253,6 +1399,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
 
   // When comments change, pre-check mentioned usernames (top-level and replies)
   useEffect(() => {
+    if (isShowcase) return
     try {
       const names = new Set()
       const addFromText = (text) => {
@@ -1272,7 +1419,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
         try { checkUsernameExists(n) } catch { /* noop */ }
       })
     } catch { /* noop */ }
-  }, [detailComments])
+  }, [detailComments, isShowcase])
 
   const renderContentWithMentions = (text, topLevelId) => {
     if (!text) return null
@@ -1399,7 +1546,6 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
             credentials: 'include',
             headers: {
               Accept: 'application/json',
-              ...(INTERNAL_API_KEY ? { 'x-api-key': INTERNAL_API_KEY } : {})
             }
           })
           if (!response.ok) throw new Error(`HTTP ${response.status}`)
@@ -1479,6 +1625,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
         const deduped = dedupeComments(comments)
         const normalized = deduped.map(normalizeApiComment)
         setDetailComments(isWall ? sortWallComments(normalized) : maybeSortComments(normalized))
+        fetchCommentEmojiReactions(normalized)
         // cargar respuestas si existen
         setTimeout(() => { loadRepliesForComments(normalized) }, 60)
         // Si el usuario está logueado, intentar obtener sus reacciones para esta request
@@ -1509,6 +1656,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
         const deduped = dedupeComments(res)
         const normalized = deduped.map(normalizeApiComment)
         setDetailComments(isWall ? sortWallComments(normalized) : maybeSortComments(normalized))
+        fetchCommentEmojiReactions(normalized)
         setTimeout(() => { loadRepliesForComments(normalized) }, 60)
         try { loadPollVotes(normalized) } catch { /* noop */ }
         setDetailCommentsPagination(null)
@@ -1537,6 +1685,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
       setDetailCommentsLoading(false)
     }
   }
+  fetchTargetCommentsRef.current = fetchTargetComments
 
   // Obtener las reacciones del usuario logueado para los comentarios de esta request
   const fetchMyReactions = async (target = resolveCommentTarget(detailRequest)) => {
@@ -1558,6 +1707,48 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
       }
       setUserReactions(mapping)
     } catch { /* noop */ }
+  }
+
+  const fetchCommentEmojiReactions = async (items) => {
+    try {
+      const ids = []
+      const collect = (list) => (list || []).forEach(comment => {
+        const id = comment?.id ?? comment?._id
+        if (id) ids.push(String(id))
+        if (Array.isArray(comment?.replies)) collect(comment.replies)
+      })
+      collect(items)
+      if (!ids.length) return
+      const qs = new URLSearchParams({ commentIds: [...new Set(ids)].slice(0, 100).join(',') }).toString()
+      const res = await api.get('comments', `reactions?${qs}`)
+      const data = res?.data?.reactions ?? res?.reactions ?? {}
+      const defaults = Object.fromEntries([...new Set(ids)].map(id => [id, { counts: {}, mine: null }]))
+      setEmojiReactions(prev => ({ ...(prev || {}), ...defaults, ...data }))
+    } catch { /* keep comment list usable if reaction counts are unavailable */ }
+  }
+
+  const handleEmojiReaction = async (commentId, emoji) => {
+    if (!user) { setEmojiPickerCommentId(null); openLogin(); return }
+    const id = String(commentId)
+    const current = emojiReactions[id] || { counts: {}, mine: null }
+    const nextEmoji = current.mine === emoji ? null : emoji
+    const counts = { ...(current.counts || {}) }
+    if (current.mine) {
+      counts[current.mine] = Math.max(0, (counts[current.mine] || 0) - 1)
+      if (!counts[current.mine]) delete counts[current.mine]
+    }
+    if (nextEmoji) counts[nextEmoji] = (counts[nextEmoji] || 0) + 1
+    setEmojiReactions(prev => ({ ...(prev || {}), [id]: { counts, mine: nextEmoji } }))
+    setEmojiPickerCommentId(null)
+    try {
+      const res = await api.post('comments', `${id}/reactions`, { emoji: nextEmoji })
+      const data = res?.data?.data ?? res?.data ?? res
+      if (data?.counts) setEmojiReactions(prev => ({ ...(prev || {}), [id]: { counts: data.counts, mine: data.myEmoji ?? null } }))
+    } catch (err) {
+      fetchCommentEmojiReactions([{ id }])
+      if (err?.status === 401) openLogin()
+      else console.warn('Error enviando reacción emoji', err)
+    }
   }
 
   // Cargar votos de encuestas para los comentarios
@@ -1837,7 +2028,9 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
       if (res && res.data && Array.isArray(res.data.replies)) replies = res.data.replies
       else if (res && Array.isArray(res.replies)) replies = res.replies
       if (!Array.isArray(replies)) return []
-      return replies.map(normalizeApiComment)
+      const normalizedReplies = replies.map(normalizeApiComment)
+      fetchCommentEmojiReactions(normalizedReplies)
+      return normalizedReplies
     } catch {
       // ignore errors for replies
       return []
@@ -2040,7 +2233,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
       <div style={{ marginLeft: indentation, marginTop: 20 }}>
         {replies.map(r => (
           <div key={r.id} ref={(el) => { try { if (el) commentNodesRef.current[String(r.id)] = el; else delete commentNodesRef.current[String(r.id)]; } catch { /* noop */ } }} style={{ willChange: 'transform', marginTop: 18, marginBottom: 10, position: 'relative' }}>
-            <UserBadges
+                    <UserBadges
               userStats={{
                 streak: r.author?.streak || 0,
                 totalChapters: r.author?.totalChapters || 0,
@@ -2097,27 +2290,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                     >
                       {r.author?.displayName || r.author?.username}
                     </Text>
-                    {r.author?.isPremium && (
-                      <Badge
-                        size="xs"
-                        variant="gradient"
-                        gradient={{ from: 'yellow', to: 'orange', deg: 90 }}
-                        leftSection={<IconCrown size={9} stroke={2.5} />}
-                        styles={{
-                          root: {
-                            height: 16,
-                            paddingInline: 5,
-                            fontSize: 8,
-                            fontWeight: 800,
-                            letterSpacing: '0.04em',
-                            flexShrink: 0,
-                          },
-                          section: { marginRight: 2 },
-                        }}
-                      >
-                        VIP
-                      </Badge>
-                    )}
+                    {r.author?.isPremium && <VipBadge compact />}
                     <Group spacing={6} style={{ alignItems: 'center', flexWrap: 'nowrap' }}>
                       <LevelBadge experience={r.author?.experience} />
                       <Text size="xs" style={{ color: 'var(--dimmed-text)' }}>{formatTimeAgo(r.createdAt)}</Text>
@@ -2212,12 +2385,23 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
   }
 
   useEffect(() => {
+    if (isShowcase) {
+      const preview = showcaseComment
+        ? normalizeApiComment({ ...showcaseComment, replies: [] })
+        : null
+      setDetailComments(preview ? [preview] : [])
+      setDetailCommentsLoading(false)
+      setDetailCommentsPagination(null)
+      setCommentError('')
+      return
+    }
+
     if (detailRequest && detailRequest.id) {
       if (isWall) wallInitialScrollDoneRef.current = false
       setDetailComments([])
       setDetailCommentsPage(1)
       // ordenar según configuración (Boost Temporal) en la carga inicial
-      fetchTargetComments(1, 50)
+      fetchTargetCommentsRef.current?.(1, 50)
       // Removed autofocus to prevent mobile keyboard from popping up
       // setTimeout(() => {
       //   try { if (commentInputRef.current && typeof commentInputRef.current.focus === 'function') commentInputRef.current.focus() } catch { void 0 }
@@ -2226,7 +2410,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
       setDetailComments([])
       setDetailCommentsPagination(null)
     }
-  }, [detailRequest])
+  }, [detailRequest, isShowcase, showcaseComment, isWall])
 
   // En el muro las publicaciones se muestran de antiguas a nuevas. Después de
   // cargar la primera tanda, lleva al lector suavemente a la publicación más reciente.
@@ -2267,6 +2451,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
 
   // Conectar SSE para recibir comentarios en tiempo real
   useEffect(() => {
+    if (isShowcase) return
     if (!detailRequest || !detailRequest.id) return
     let es
     let onCreated
@@ -2326,7 +2511,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                     if (cid === String(eventParentId)) {
                       const nextReplies = Array.isArray(c.replies) ? c.replies.slice() : []
                       nextReplies.push(newC)
-                      return { ...c, replies: maybeSortComments(nextReplies) }
+                      return { ...c, replies: maybeSortCommentsRef.current(nextReplies) }
                     }
                     return c
                   })
@@ -2345,7 +2530,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                       } else {
                         nextReplies.splice(idx + 1, 0, newC)
                       }
-                      return { ...cc, replies: maybeSortComments(nextReplies) }
+                      return { ...cc, replies: maybeSortCommentsRef.current(nextReplies) }
                     })
                   }
                 }
@@ -2382,7 +2567,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                   } catch { return true }
                 })()
 
-                const next = isWall ? sortWallComments(dedupeComments([...now, normalized])) : maybeSortComments(dedupeComments([normalized, ...now]))
+                const next = isWall ? sortWallComments(dedupeComments([...now, normalized])) : maybeSortCommentsRef.current(dedupeComments([normalized, ...now]))
                 const incomingAuthorId = normalized.author?.id ?? normalized.author?._id ?? normalized.author?.userId
                 const isOwnComment = Boolean(currentUserId && incomingAuthorId && String(currentUserId) === String(incomingAuthorId))
                 // Solo auto-bajar si es nuestro mensaje o ya estamos cerca del final.
@@ -2418,13 +2603,20 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
           const cid = String(data.commentId || data.id || data.comment_id || data.comment)
           if (!cid) return
           // Actualizar conteos de forma autoritativa según el backend
-          setDetailComments(prev => maybeSortComments((prev || []).map(c => {
+          setDetailComments(prev => maybeSortCommentsRef.current((prev || []).map(c => {
             if (!c) return c
             if (String(c.id ?? c._id) !== cid) return c
             const likes = typeof data.likesCount !== 'undefined' ? data.likesCount : (data.likes || c.likesCount || 0)
             const dislikes = typeof data.dislikesCount !== 'undefined' ? data.dislikesCount : (data.dislikes || c.dislikesCount || 0)
             return { ...c, likesCount: likes, dislikesCount: dislikes }
           })))
+
+          if (data.emojiCounts) {
+            setEmojiReactions(prev => ({ ...(prev || {}), [cid]: {
+              ...(prev?.[cid] || {}), counts: data.emojiCounts,
+              ...(user && String(data.userId) === String(user.id) ? { mine: data.myEmoji ?? null } : {}),
+            } }))
+          }
 
           // Si el evento incluye la reacción del viewer o userId, sincronizar userReactions
           const viewerReaction = data.viewerReaction || data.reaction || data.action
@@ -2440,7 +2632,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
           const data = JSON.parse(e.data)
           if (!data) return
           // reuse existing incoming typing handler
-          handleIncomingTyping(data)
+          typingHandlersRef.current.handleIncomingTyping?.(data)
         } catch { /* noop */ }
       }
       es.addEventListener('comment.typing', onTyping)
@@ -2454,7 +2646,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
       // console.warn('SSE no disponible')
     }
     return () => { try { if (es) { es.removeEventListener('comment.created', onCreated); es.removeEventListener('comment.reaction', onReaction); es.removeEventListener('comment.typing', onTyping); es.close() } } catch { void 0 } }
-  }, [detailRequest, user])
+  }, [detailRequest, user, isShowcase, currentUserId, isWall])
 
   // Manejar like / dislike con actualización optimista y envío a un endpoint tipo webhook
   const handleReaction = async (commentId, type) => {
@@ -2885,7 +3077,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
 
   return (
     <div style={{
-      marginTop: 24,
+      marginTop: isShowcase ? 0 : 24,
       position: 'relative',
       width: '100%',
       minWidth: 0,
@@ -2894,7 +3086,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
     }}>
 
       {/* Header con Contador Refinado */}
-      {!isWall && (
+      {!isWall && !isShowcase && (
         <Group position="apart" mb="lg">
           <Group spacing={12}>
             <div style={{
@@ -2987,6 +3179,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
       )}
 
       {/* Input de Comentario Premium */}
+      {!isShowcase && (
       <div ref={wallComposerRef} style={{
         display: isWall && !user ? 'none' : undefined,
         marginBottom: 28,
@@ -3438,9 +3631,10 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
           </Button>
         </div>
       </div>
+      )}
 
       {/* Filtros de Comentarios */}
-      {!isWall && detailComments.length > 0 && (
+      {!isWall && !isShowcase && detailComments.length > 0 && (
         <div style={{
           display: 'flex',
           alignItems: 'center',
@@ -3686,28 +3880,35 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                       nightReads: c.author?.nightReads || 0,
                       maxChaptersPerHour: c.author?.maxChaptersPerHour || 0,
                     }}
-                    maxBadges={3}
-                    size="compact"
-                    showTooltip={true}
-                  />
+                      maxBadges={isShowcase ? Number.MAX_SAFE_INTEGER : 3}
+                      size="compact"
+                      showTooltip={!isShowcase}
+                      hiddenBadgeIds={isShowcase ? showcaseSettings.hiddenBadgeIds : undefined}
+                    />
                   <Card
                     p={0}
                     radius="lg"
                     style={{
-                      background: c.author?.isPremium
+                      background: isShowcase && showcaseSettings.backgroundColor
+                        ? showcaseSettings.backgroundColor
+                        : c.author?.isPremium
                         ? 'linear-gradient(110deg, rgba(245, 158, 11, 0.025), rgba(245, 158, 11, 0.07), rgba(245, 158, 11, 0.025))'
                         : 'linear-gradient(135deg, var(--subtle-bg) 0%, rgba(var(--accent-cyan), 0.01) 100%)',
                       backgroundSize: c.author?.isPremium ? '220% 100%' : undefined,
                       border: c.author?.isPremium
                         ? '1px solid rgba(245, 158, 11, 0.25)'
                         : '1px solid var(--border-color-subtle)',
+                      '--showcase-border-color': isShowcase
+                        ? (showcaseSettings.borderColor || (c.author?.isPremium ? 'rgba(245, 158, 11, 0.25)' : 'var(--border-color-subtle)'))
+                        : undefined,
+                      '--showcase-text-color': isShowcase ? (showcaseSettings.textColor || 'var(--text-color)') : undefined,
                       transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                       '--vip-entry-delay': c.author?.isPremium ? `${index * 0.05}s` : undefined,
                       animation: c.author?.isPremium
                         ? undefined
                         : `fadeInUp 0.4s ease ${index * 0.05}s both`,
                     }}
-                    className={`comment-card${c.author?.isPremium ? ` ${styles.vipCommentCard}` : ''}`}
+                    className={`comment-card${c.author?.isPremium ? ` ${styles.vipCommentCard}` : ''}${isShowcase ? ` ${styles.showcaseCommentCard}` : ''}`}
                   >
                     
                     <div style={{
@@ -3716,7 +3917,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                       zIndex: c.author?.isPremium ? 1 : undefined
                     }}>
                       {/* Acción: menú pegado arriba a la derecha */}
-                      <div style={{ position: 'absolute', top: 8, right: 8, zIndex: 6 }}>
+                      {!isShowcase && <div style={{ position: 'absolute', top: 8, right: 8, zIndex: 6 }}>
                         <CommentActionsMenu
                           canEdit={canEditComment(c)}
                           canDelete={canDeleteComment(c)}
@@ -3724,25 +3925,48 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                           onDelete={() => handleDeleteComment(c.id)}
                           onReport={() => openReportModal(c)}
                         />
-                      </div>
+                      </div>}
+                      {isShowcase && canEditShowcase && (
+                        <div style={{ position: 'absolute', top: 7, right: 8, zIndex: 6 }}>
+                          <ShowcaseEditor
+                            settings={showcaseSettings}
+                            reactions={showcaseReactions}
+                            userStats={{ streak: c.author?.streak || 0, totalChapters: c.author?.totalChapters || 0, comments: c.author?.comments || 0, nightReads: c.author?.nightReads || 0, maxChaptersPerHour: c.author?.maxChaptersPerHour || 0 }}
+                            onPreview={onShowcasePreview}
+                            onSave={onShowcaseSave}
+                          />
+                        </div>
+                      )}
                       <Group align="flex-start" spacing={14} style={{ flexWrap: 'nowrap' }}>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <Group position="apart" mb={3} style={{ flexWrap: 'nowrap', alignItems: 'center' }}>
                             <Group spacing={8} style={{ flexWrap: 'nowrap', alignItems: 'center' }}>
                               <div style={{ position: 'relative' }}>
-                                <ProfileAvatar
-                                  person={c.author}
-                                  src={getCommentAvatar(c.author)}
-                                  name={c.author?.displayName || c.author?.username || 'Usuario'}
-                                  color="initials"
-                                  allowedInitialsColors={['blue', 'red', 'cyan', 'indigo', 'pink', 'violet']}
-                                  radius="xl"
-                                  size={30}
-                                  style={{
-                                    border: '2px solid var(--accent-cyan-0-25)',
-                                    boxShadow: '0 3px 10px rgba(0, 0, 0, 0.08)'
-                                  }}
-                                />
+                                {isShowcase ? (
+                                  <Avatar
+                                    src={getCommentAvatar(c.author)}
+                                    name={c.author?.displayName || c.author?.username || 'Usuario'}
+                                    color="initials"
+                                    allowedInitialsColors={['blue', 'red', 'cyan', 'indigo', 'pink', 'violet']}
+                                    radius="xl"
+                                    size={30}
+                                    style={{ border: '2px solid var(--accent-cyan-0-25)', boxShadow: '0 3px 10px rgba(0, 0, 0, 0.08)' }}
+                                  />
+                                ) : (
+                                  <ProfileAvatar
+                                    person={c.author}
+                                    src={getCommentAvatar(c.author)}
+                                    name={c.author?.displayName || c.author?.username || 'Usuario'}
+                                    color="initials"
+                                    allowedInitialsColors={['blue', 'red', 'cyan', 'indigo', 'pink', 'violet']}
+                                    radius="xl"
+                                    size={30}
+                                    style={{
+                                      border: '2px solid var(--accent-cyan-0-25)',
+                                      boxShadow: '0 3px 10px rgba(0, 0, 0, 0.08)'
+                                    }}
+                                  />
+                                )}
                                 {c.author?.isOnline && (
                                   <div style={{
                                     position: 'absolute',
@@ -3761,51 +3985,33 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                                 className={c.author?.isPremium ? styles.vipUsername : undefined}
                                 fw={600}
                                 size="sm"
-                                role="button"
-                                tabIndex={0}
-                                onClick={() => handleReply(c.author, c.id ?? c._id)}
-                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleReply(c.author, c.id ?? c._id) } }}
+                                role={isShowcase ? undefined : 'button'}
+                                tabIndex={isShowcase ? undefined : 0}
+                                onClick={isShowcase ? undefined : () => handleReply(c.author, c.id ?? c._id)}
+                                onKeyDown={isShowcase ? undefined : (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleReply(c.author, c.id ?? c._id) } }}
                                 style={{
                                   color: c.author?.isPremium ? undefined : 'var(--text-color)',
-                                  cursor: 'pointer',
+                                  cursor: isShowcase ? 'default' : 'pointer',
                                   transition: 'color 0.15s ease'
                                 }}
                               >
                                 {c.author?.displayName || c.author?.username}
                               </Text>
-                              {c.author?.isPremium && (
-                                <Badge
-                                  size="xs"
-                                  variant="gradient"
-                                  gradient={{ from: 'yellow', to: 'orange', deg: 90 }}
-                                  leftSection={<IconCrown size={10} stroke={2.5} />}
-                                  styles={{
-                                    root: {
-                                      height: 18,
-                                      paddingInline: 6,
-                                      fontSize: 9,
-                                      fontWeight: 800,
-                                      letterSpacing: '0.04em',
-                                      flexShrink: 0,
-                                    },
-                                    // section: { marginRight: 3 },
-                                  }}
-                                >
-                                  VIP
-                                </Badge>
-                              )}
+                              {c.author?.isPremium && <VipBadge />}
                             </Group>
 
-                            <Group spacing={6} style={{ flexWrap: 'nowrap', alignItems: 'center' }}>
+                            <Group spacing={6} style={{ flexWrap: 'nowrap', alignItems: 'center', marginRight: isShowcase && canEditShowcase ? 28 : 0 }}>
                               <LevelBadge experience={c.author?.experience} />
-                              <Text size="xs" style={{ color: 'var(--dimmed-text)', whiteSpace: 'nowrap' }}>
-                                {formatTimeAgo(c.createdAt)}
-                              </Text>
+                              {!isShowcase && <Text size="xs" style={{ color: 'var(--dimmed-text)', whiteSpace: 'nowrap' }}>{formatTimeAgo(c.createdAt, lang)}</Text>}
                             </Group>
                           </Group>
 
                           <div style={{ marginLeft: 19 }}>
-                            {c.isSpoiler ? (
+                            {c.isSpoiler && isShowcase ? (
+                              <Badge size="xs" color="orange" variant="light">
+                                {lang === 'en' ? 'Spoiler hidden' : 'Spoiler oculto'}
+                              </Badge>
+                            ) : c.isSpoiler ? (
                               <div style={{ position: 'relative' }}>
                                 <div
                                   onClick={() => toggleReveal(c.id)}
@@ -3871,7 +4077,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                                   wordBreak: 'break-word'
                                 }}>
                                   <Text size="sm" component="span" className={styles.commentText}>
-                                    {renderTruncatedContent(c.content, c.id, 400)}
+                                    {isShowcase ? c.content : renderTruncatedContent(c.content, c.id, 400)}
                                   </Text>
                                 </div>
                                 {renderRecommendedSeries(c.recommendedSeries)}
@@ -3910,7 +4116,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                                         return (
                                           <div
                                             key={optionId}
-                                            onClick={() => {
+                                            onClick={isShowcase ? undefined : () => {
                                               if (!user) {
                                                 openLogin()
                                                 return
@@ -3924,7 +4130,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                                               borderRadius: 8,
                                               border: isUserChoice ? '1px solid rgb(var(--accent-cyan))' : '1px solid var(--border-color-subtle)',
                                               background: isUserChoice ? 'rgba(var(--accent-cyan), 0.1)' : 'var(--card-bg)',
-                                              cursor: hasVoted ? 'default' : 'pointer',
+                                              cursor: isShowcase || hasVoted ? 'default' : 'pointer',
                                               transition: 'all 0.2s ease',
                                               position: 'relative',
                                               overflow: 'hidden'
@@ -3986,7 +4192,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
 
                           {/* Acciones del comentario */}
                           <Group spacing={16} mt={4} style={{ marginLeft: 10, alignItems: 'center' }}>
-                            <Text
+                            {!isShowcase && <Text
                               size="xs"
                               role="button"
                               tabIndex={0}
@@ -4000,61 +4206,120 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                               }}
                             >
                               Responder
-                            </Text>
+                            </Text>}
 
                             <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
-                              <div
-                                role="button"
-                                tabIndex={0}
-                                aria-label="Me gusta"
-                                aria-pressed={userReactions[String(c.id ?? c._id)] === 'like'}
-                                onClick={() => handleReaction(c.id ?? c._id, 'like')}
-                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleReaction(c.id ?? c._id, 'like') } }}
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 6,
-                                  padding: '4px 8px',
-                                  borderRadius: 8,
-                                  background: userReactions[String(c.id ?? c._id)] === 'like' ? 'linear-gradient(135deg, rgba(6,182,212,0.06), rgba(6,182,212,0.02))' : 'linear-gradient(180deg, rgba(255,255,255,0.015), rgba(0,0,0,0.02))',
-                                  border: userReactions[String(c.id ?? c._id)] === 'like' ? '1px solid rgba(6,182,212,0.12)' : '1px solid rgba(255,255,255,0.04)',
-                                  boxShadow: userReactions[String(c.id ?? c._id)] === 'like' ? '0 6px 16px rgba(6,182,212,0.06)' : '0 4px 12px rgba(6,182,212,0.04)',
-                                  cursor: 'pointer',
-                                  transition: 'transform 120ms ease, box-shadow 120ms ease, background 120ms ease'
-                                }}
-                              >
-                                <IconThumbUp size={13} style={{ color: userReactions[String(c.id ?? c._id)] === 'like' ? 'rgb(var(--accent-cyan))' : 'var(--dimmed-text)' }} />
-                                <Text size="xs" style={{ color: userReactions[String(c.id ?? c._id)] === 'like' ? 'rgb(var(--accent-cyan))' : 'var(--dimmed-text)', fontWeight: 700, fontSize: 12 }}>{c.likesCount || 0}</Text>
-                              </div>
-
-                              <div
-                                role="button"
-                                tabIndex={0}
-                                aria-label="No me gusta"
-                                aria-pressed={userReactions[String(c.id ?? c._id)] === 'dislike'}
-                                onClick={() => handleReaction(c.id ?? c._id, 'dislike')}
-                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleReaction(c.id ?? c._id, 'dislike') } }}
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 6,
-                                  padding: '4px 8px',
-                                  borderRadius: 8,
-                                  background: userReactions[String(c.id ?? c._id)] === 'dislike' ? 'linear-gradient(135deg, rgba(255,80,80,0.04), rgba(255,80,80,0.01))' : 'transparent',
-                                  border: userReactions[String(c.id ?? c._id)] === 'dislike' ? '1px solid rgba(255,80,80,0.08)' : '1px solid rgba(255,255,255,0.03)',
-                                  boxShadow: userReactions[String(c.id ?? c._id)] === 'dislike' ? '0 6px 16px rgba(255,80,80,0.04)' : 'inset 0 1px 0 rgba(255,255,255,0.02)',
-                                  cursor: 'pointer',
-                                  transition: 'transform 120ms ease, box-shadow 120ms ease, background 120ms ease'
-                                }}
-                              >
-                                <IconThumbDown size={13} style={{ color: userReactions[String(c.id ?? c._id)] === 'dislike' ? 'rgb(var(--accent-red))' : 'var(--dimmed-text)' }} />
-                                <Text size="xs" style={{ color: userReactions[String(c.id ?? c._id)] === 'dislike' ? 'rgb(var(--accent-red))' : 'var(--dimmed-text)', fontWeight: 700, fontSize: 12 }}>{c.dislikesCount || 0}</Text>
-                              </div>
+                              {isShowcase ? (
+                                <Group gap={6} wrap="wrap" aria-label={lang === 'en' ? 'Comment reactions' : 'Reacciones del comentario'}>
+                                  {[
+                                    { key: 'like', label: 'Me gusta', icon: <IconThumbUp size={13} /> },
+                                    { key: 'dislike', label: 'No me gusta', icon: <IconThumbDown size={13} /> },
+                                    ...COMMENT_EMOJIS.map(({ emoji, label }) => ({ key: emoji, label, icon: <CommentReactionEmoji emoji={emoji} size={15} /> })),
+                                  ].map(({ key, label, icon }) => {
+                                    const count = Math.min(99, Math.max(0, Number(showcaseReactions?.[key]) || 0))
+                                    if (count === 0) return null
+                                    return (
+                                      <Group key={key} gap={4} wrap="nowrap" aria-label={`${label}: ${count}`} style={{ padding: '3px 7px', border: '1px solid var(--border-color-subtle)', borderRadius: 999, background: 'var(--subtle-bg)', color: 'var(--dimmed-text)' }}>
+                                        {icon}<Text size="xs" style={{ color: 'var(--dimmed-text)', fontWeight: 700 }}>{count}</Text>
+                                      </Group>
+                                    )
+                                  })}
+                                  {(c.repliesCount || 0) > 0 && <Group gap={4}><IconMessage size={13} style={{ color: 'var(--dimmed-text)' }} /><Text size="xs" style={{ color: 'var(--dimmed-text)' }}>{c.repliesCount}</Text></Group>}
+                                </Group>
+                              ) : (() => {
+                                const commentId = String(c.id ?? c._id)
+                                const selectedReaction = userReactions[commentId]
+                                const emojiState = emojiReactions[commentId] || { counts: {}, mine: null }
+                                const clearTimers = () => {
+                                  if (emojiPressTimerRef.current) clearTimeout(emojiPressTimerRef.current)
+                                  if (emojiHoverTimerRef.current) clearTimeout(emojiHoverTimerRef.current)
+                                  if (emojiPickerCloseTimerRef.current) clearTimeout(emojiPickerCloseTimerRef.current)
+                                  emojiPressTimerRef.current = null
+                                  emojiHoverTimerRef.current = null
+                                  emojiPickerCloseTimerRef.current = null
+                                }
+                                return (
+                                  <div
+                                    style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 5 }}
+                                    onMouseEnter={() => {
+                                      clearTimers()
+                                      emojiHoverTimerRef.current = setTimeout(() => setEmojiPickerCommentId(commentId), 450)
+                                    }}
+                                    onMouseLeave={() => {
+                                      if (emojiPressTimerRef.current) clearTimeout(emojiPressTimerRef.current)
+                                      if (emojiHoverTimerRef.current) clearTimeout(emojiHoverTimerRef.current)
+                                      emojiPressTimerRef.current = null
+                                      emojiHoverTimerRef.current = null
+                                      if (emojiPickerCloseTimerRef.current) clearTimeout(emojiPickerCloseTimerRef.current)
+                                      emojiPickerCloseTimerRef.current = setTimeout(() => {
+                                        setEmojiPickerCommentId(current => current === commentId ? null : current)
+                                        emojiPickerCloseTimerRef.current = null
+                                      }, 450)
+                                    }}
+                                  >
+                                    <button
+                                      type="button"
+                                      aria-label="Me gusta; mantén presionado para más reacciones"
+                                      aria-pressed={selectedReaction === 'like'}
+                                      onClick={() => {
+                                        if (suppressLikeClickRef.current) { suppressLikeClickRef.current = false; return }
+                                        handleReaction(commentId, 'like')
+                                      }}
+                                      onTouchStart={() => {
+                                        emojiLongPressFiredRef.current = false
+                                        emojiTouchMovedRef.current = false
+                                        emojiPressTimerRef.current = setTimeout(() => {
+                                          emojiLongPressFiredRef.current = true
+                                          suppressLikeClickRef.current = true
+                                          setEmojiPickerCommentId(commentId)
+                                        }, 500)
+                                      }}
+                                      onTouchMove={() => { emojiTouchMovedRef.current = true; clearTimers() }}
+                                      onTouchEnd={(event) => {
+                                        if (emojiPressTimerRef.current) clearTimeout(emojiPressTimerRef.current)
+                                        emojiPressTimerRef.current = null
+                                        if (!emojiLongPressFiredRef.current && !emojiTouchMovedRef.current) {
+                                          event.preventDefault()
+                                          handleReaction(commentId, 'like')
+                                          suppressLikeClickRef.current = true
+                                          setTimeout(() => { suppressLikeClickRef.current = false }, 500)
+                                        }
+                                      }}
+                                      onKeyDown={(event) => {
+                                        if (event.key === 'Escape') setEmojiPickerCommentId(null)
+                                        if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); handleReaction(commentId, 'like') }
+                                      }}
+                                      style={{
+                                        display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 7px',
+                                        border: '1px solid rgba(255,255,255,0.05)', borderRadius: 8, cursor: 'pointer',
+                                        color: selectedReaction === 'like' ? 'rgb(var(--accent-cyan))' : 'var(--dimmed-text)',
+                                        background: selectedReaction === 'like' ? 'rgba(6,182,212,0.06)' : 'transparent',
+                                        touchAction: 'pan-y', userSelect: 'none', WebkitUserSelect: 'none'
+                                      }}
+                                    >
+                                      {selectedReaction === 'dislike' ? <IconThumbDown size={13} /> : <IconThumbUp size={13} />}
+                                      <span style={{ fontSize: 12, fontWeight: 700 }}>{c.likesCount || 0}</span>
+                                    </button>
+                                    {COMMENT_EMOJIS.map(({ emoji, label }) => {
+                                      const count = emojiState.counts?.[emoji] || 0
+                                      if (!count) return null
+                                      return <button key={emoji} type="button" aria-label={`${label}: ${count}`} onClick={() => handleEmojiReaction(commentId, emoji)} style={{ border: 0, padding: '2px 4px', borderRadius: 8, background: emojiState.mine === emoji ? 'rgba(6,182,212,0.1)' : 'transparent', cursor: 'pointer', fontSize: 12, whiteSpace: 'nowrap' }}><CommentReactionEmoji emoji={emoji} size={15} /> {count}</button>
+                                    })}
+                                    {emojiPickerCommentId === commentId && (
+                                      <div role="dialog" aria-label="Elige una reacción" onMouseEnter={clearTimers} style={{ position: 'absolute', zIndex: 30, right: 0, bottom: 'calc(100% + 2px)', display: 'flex', alignItems: 'center', gap: 2, padding: '7px 8px', borderRadius: 18, border: '1px solid rgba(150,150,170,0.28)', background: 'var(--mantine-color-body, #17171b)', boxShadow: '0 8px 30px rgba(0,0,0,0.3)' }}>
+                                        <button type="button" aria-label={selectedReaction === 'dislike' ? 'Quitar No me gusta' : 'No me gusta'} aria-pressed={selectedReaction === 'dislike'} onClick={() => { handleReaction(commentId, 'dislike'); setEmojiPickerCommentId(null) }} style={{ border: 0, background: 'transparent', padding: '4px 5px', borderRadius: 10, color: 'var(--dimmed-text)', cursor: 'pointer', fontSize: 19 }}>👎</button>
+                                        <span aria-hidden style={{ width: 1, height: 20, background: 'rgba(150,150,170,0.25)', margin: '0 2px' }} />
+                                        {COMMENT_EMOJIS.map(({ emoji, label }) => <button key={emoji} type="button" aria-label={label} aria-pressed={emojiState.mine === emoji} onClick={() => handleEmojiReaction(commentId, emoji)} style={{ border: 0, background: emojiState.mine === emoji ? 'rgba(6,182,212,0.13)' : 'transparent', padding: '4px 5px', borderRadius: 10, cursor: 'pointer', fontSize: 20 }}><CommentReactionEmoji emoji={emoji} size={22} /></button>)}
+                                      </div>
+                                    )}
+                                  </div>
+                                )
+                              })()}
                             </div>
                           </Group>
 
                           {/* Respuestas (si las hay) */}
-                          {Array.isArray(c.replies) && c.replies.length > 0 && (
+                          {!isShowcase && Array.isArray(c.replies) && c.replies.length > 0 && (
                             <div style={{ marginTop: 12, marginBottom: 1 }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 22 }}>
                                 <Button
@@ -4091,7 +4356,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                           )}
 
                           {/* Caja de respuesta por comentario (input exclusivo) */}
-                          {replyBoxes[c.id ?? c._id]?.open && (
+                          {!isShowcase && replyBoxes[c.id ?? c._id]?.open && (
                             <div data-reply-box={String(c.id ?? c._id)} style={{ marginTop: 12, marginLeft: 0, marginRight: 0, width: '100%', boxSizing: 'border-box' }}>
                               <div style={{ borderLeft: '3px solid rgb(var(--accent-cyan))', paddingLeft: 12, background: 'linear-gradient(90deg, rgba(var(--accent-cyan),0.02), transparent)', borderRadius: 8 }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -4186,7 +4451,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
           </Stack>
 
           {/* Paginación */}
-          {detailCommentsPagination && detailCommentsPagination.pages > 1 && (
+          {!isShowcase && detailCommentsPagination && detailCommentsPagination.pages > 1 && (
             <Group position="center" mt="xl" pb="md">
               <CustomPagination
                 value={detailCommentsPage}

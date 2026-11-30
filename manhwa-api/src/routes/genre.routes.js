@@ -9,13 +9,13 @@ const { validate } = require('../middleware/validate');
 const genreController = require('../controllers/genre.controller');
 const { authenticate } = require('../middleware/auth');
 const { requirePermission } = require('../middleware/authorize');
-const { requireApiKeyOrAuth } = require('../middleware/apiKey');
+const { allowPublicRead } = require('../middleware/apiKey');
 const { slugParam, idParam, paginationValidation } = require('../middleware/validators');
 
 // Rutas públicas (protegidas con API key)
-router.get('/', requireApiKeyOrAuth, validate(paginationValidation), genreController.listGenres);
-router.get('/:slug', requireApiKeyOrAuth, validate(slugParam), genreController.getGenre);
-router.get('/:slug/series', requireApiKeyOrAuth, validate([...slugParam, ...paginationValidation]), genreController.getGenreSeries);
+router.get('/', allowPublicRead, validate(paginationValidation), genreController.listGenres);
+router.get('/:slug', allowPublicRead, validate(slugParam), genreController.getGenre);
+router.get('/:slug/series', allowPublicRead, validate([...slugParam, ...paginationValidation]), genreController.getGenreSeries);
 
 // Rutas protegidas (Admin)
 router.use(authenticate);

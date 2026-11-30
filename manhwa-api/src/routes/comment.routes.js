@@ -10,7 +10,7 @@ const { validate } = require('../middleware/validate');
 const commentController = require('../controllers/comment.controller');
 const { authenticate, optionalAuth } = require('../middleware/auth');
 const { requirePermission } = require('../middleware/authorize');
-const { requireApiKeyOrAuth } = require('../middleware/apiKey');
+const { requireApiKeyOrAuth, allowPublicRead } = require('../middleware/apiKey');
 const { paginationValidation, uuidParam } = require('../middleware/validators');
 
 // Validaciones
@@ -94,8 +94,9 @@ router.post('/typing', requireApiKeyOrAuth, commentController.typingEvent);
 
 // Obtener las reacciones del usuario para los comentarios de un target
 router.get('/my-reactions', authenticate, commentController.getMyReactions);
-router.get('/:id', requireApiKeyOrAuth, optionalAuth, validate(uuidParam()), commentController.getComment);
-router.get('/:id/replies', requireApiKeyOrAuth, optionalAuth, validate([...uuidParam(), ...paginationValidation]), commentController.getCommentReplies);
+router.get('/reactions', optionalAuth, commentController.getEmojiReactions);
+router.get('/:id', allowPublicRead, optionalAuth, validate(uuidParam()), commentController.getComment);
+router.get('/:id/replies', allowPublicRead, optionalAuth, validate([...uuidParam(), ...paginationValidation]), commentController.getCommentReplies);
 
 // Rutas protegidas
 router.use(authenticate);
@@ -108,6 +109,11 @@ router.delete('/:id', validate(uuidParam()), commentController.deleteComment);
 router.post('/:id/like', validate(uuidParam()), commentController.likeComment);
 router.post('/:id/dislike', validate(uuidParam()), commentController.dislikeComment);
 router.delete('/:id/vote', validate(uuidParam()), commentController.removeVote);
+router.post('/:id/reactions', validate([
+    ...uuidParam(),
+    body('emoji').custom((value) => value === null || ['❤️', '😂', '🤯', '🫶', '🙃', '🫪'].includes(value))
+        .withMessage('Emoji inválido'),
+]), commentController.setEmojiReaction);
 
 // Moderación
 router.post('/:id/pin', requirePermission('comments:pin'), validate(uuidParam()), commentController.pinComment);

@@ -15,8 +15,6 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { endpoint } from '../config'
 import logger from '../utils/logger'
 
-const API_KEY = process.env.NEXT_PUBLIC_INTERNAL_API_KEY || ''
-
 // ============================================
 // CONFIGURACIÓN
 // ============================================
@@ -38,7 +36,7 @@ const CONFIG = {
  * Hook principal para cargar manhwas via REST
  * Simple, rápido, robusto
  */
-export function useSpaces() {
+export function useSpaces({ enabled = true } = {}) {
   const [series, setSeries] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -68,7 +66,6 @@ export function useSpaces() {
           headers: {
             'Accept': 'application/json',
             'Cache-Control': forceRefresh ? 'no-cache' : 'max-age=300',
-            ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
           }
         })
         clearTimeout(timeoutId)
@@ -131,6 +128,11 @@ export function useSpaces() {
 
   // Efecto de carga inicial (sin cache)
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false)
+      return undefined
+    }
+
     let cancelled = false
     const load = async () => {
       try {
@@ -173,7 +175,7 @@ export function useSpaces() {
     }
     load()
     return () => { cancelled = true }
-  }, [loadSpaces])
+  }, [enabled, loadSpaces])
 
   // Función para refrescar manualmente
   const refresh = useCallback(async () => {
@@ -256,7 +258,6 @@ export function useSeriesDetail(slug, initialData = null) {
         credentials: 'include',
         headers: {
           'Cache-Control': forceRefresh ? 'no-cache' : 'max-age=60',
-          ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
         }
       })
 
@@ -272,7 +273,6 @@ export function useSeriesDetail(slug, initialData = null) {
           credentials: 'include',
           headers: {
             'Cache-Control': forceRefresh ? 'no-cache' : 'max-age=60',
-            ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
           }
         })
         clearTimeout(fallbackTimeout)
@@ -347,13 +347,7 @@ export function useChapterPages(seriesSlug, chapterNum) {
         setLoading(true)
         setError(null)
 
-        const paddedChapter = String(chapterNum).padStart(4, '0')
-        const spacesUrl = process.env.NEXT_PUBLIC_DO_SPACES_URL
-        const baseUrl = `${spacesUrl}/${seriesSlug}/cap-${paddedChapter}`
-
-        // images.json es el manifiesto publico y canonico. images-meta.json es
-        // opcional y puede ser privado; pedirlo siempre generaba 403/CORS.
-        const imagesResponse = await fetch(`${baseUrl}/images.json`)
+        const imagesResponse = await fetch(`/chapter-manifest?slug=${encodeURIComponent(seriesSlug)}&chapter=${encodeURIComponent(chapterNum)}`)
         if (!imagesResponse.ok) {
           throw new Error(`No se pudo cargar el capitulo (HTTP ${imagesResponse.status})`)
         }

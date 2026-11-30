@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
 /**
@@ -30,67 +31,147 @@ const KEYWORDS_MAP = [
  * LinkedSynopsis - Synopsis con enlaces internos automáticos
  *
  * @param {Object} props
- * @param {string} props.text - Texto de la sinopsis
+ * @param {string} [props.text] - Texto de la sinopsis (compatibilidad)
+ * @param {string[]} [props.texts] - Párrafos de la sinopsis
  * @param {string} props.className - Clase CSS
  * @param {string} [props.id] - ID del elemento para schema Speakable y anclas SEO
  */
-export default function LinkedSynopsis({ text, className, id }) {
-  if (!text) return null;
+export default function LinkedSynopsis({
+  text,
+  texts,
+  className,
+  collapsedClassName,
+  toggleClassName,
+  id,
+  expandable = false,
+}) {
+  const paragraphs = Array.isArray(texts) ? texts : [text];
+  const nonEmptyParagraphs = paragraphs.filter((paragraph) => (
+    typeof paragraph === 'string' && paragraph.trim().length > 0
+  ));
+  const contentRef = useRef(null);
+  const [expanded, setExpanded] = useState(false);
+  const [isTruncated, setIsTruncated] = useState(false);
 
-  // Rastrear qué hrefs ya se usaron (solo enlazar primera aparición por destino)
+  useLayoutEffect(() => {
+    if (!expandable || !contentRef.current) return undefined;
+
+    const content = contentRef.current;
+    let cancelled = false;
+
+    const update = () => {
+      if (cancelled) return;
+      const lineHeight = Number.parseFloat(window.getComputedStyle(content).lineHeight);
+      const collapsedHeight = lineHeight * 4;
+      const isClipped = content.scrollHeight > collapsedHeight + 1;
+      setIsTruncated((previous) => previous === isClipped ? previous : isClipped);
+
+      const bottom = content.getBoundingClientRect().bottom;
+      content.querySelectorAll('a').forEach((link) => {
+        const hidden = !expanded && link.getBoundingClientRect().bottom > bottom + 1;
+        if (hidden) link.setAttribute('tabindex', '-1');
+        else link.removeAttribute('tabindex');
+      });
+    };
+
+    const observer = new ResizeObserver(update);
+    observer.observe(content);
+    update();
+    document.fonts?.ready?.then(update);
+
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
+  }, [expandable, expanded, texts]);
+
+  if (nonEmptyParagraphs.length === 0) return null;
+
+  // Compartido por todos los párrafos para conservar la regla previa de
+  // enlazar solo la primera aparición de cada destino.
   const usedHrefs = new Set();
-  const parts = [];
-  let remaining = text;
-  let keyIndex = 0;
 
-  // Iterar por el texto buscando matches
-  while (remaining.length > 0) {
-    let earliestMatch = null;
-    let earliestKeyword = null;
+  const renderParagraph = (paragraph, paragraphIndex) => {
+    if (!paragraph) return null;
 
-    for (const keyword of KEYWORDS_MAP) {
-      if (usedHrefs.has(keyword.href)) continue;
+    const parts = [];
+    let remaining = paragraph;
+    let keyIndex = 0;
 
-      keyword.pattern.lastIndex = 0;
-      const match = keyword.pattern.exec(remaining);
-      if (match && (!earliestMatch || match.index < earliestMatch.index)) {
-        earliestMatch = match;
-        earliestKeyword = keyword;
+    // Iterar por el texto buscando matches
+    while (remaining.length > 0) {
+      let earliestMatch = null;
+      let earliestKeyword = null;
+
+      for (const keyword of KEYWORDS_MAP) {
+        if (usedHrefs.has(keyword.href)) continue;
+
+        keyword.pattern.lastIndex = 0;
+        const match = keyword.pattern.exec(remaining);
+        if (match && (!earliestMatch || match.index < earliestMatch.index)) {
+          earliestMatch = match;
+          earliestKeyword = keyword;
+        }
       }
+
+      if (!earliestMatch || !earliestKeyword) {
+        // No más matches, agregar el texto restante
+        parts.push(remaining);
+        break;
+      }
+
+      // Agregar texto antes del match
+      if (earliestMatch.index > 0) {
+        parts.push(remaining.slice(0, earliestMatch.index));
+      }
+
+      // Agregar el enlace
+      usedHrefs.add(earliestKeyword.href);
+      parts.push(
+        <Link
+          key={`link-${keyIndex++}`}
+          href={earliestKeyword.href}
+          style={{
+            color: 'var(--imperial-primary, #667eea)',
+            textDecoration: 'none',
+            borderBottom: '1px dotted var(--imperial-primary, #667eea)',
+            transition: 'opacity 0.2s',
+          }}
+          title={`Ver manhwas de ${earliestKeyword.label}`}
+        >
+          {earliestMatch[0]}
+        </Link>
+      );
+
+      // Continuar con el texto después del match
+      remaining = remaining.slice(earliestMatch.index + earliestMatch[0].length);
     }
 
-    if (!earliestMatch || !earliestKeyword) {
-      // No más matches, agregar el texto restante
-      parts.push(remaining);
-      break;
-    }
-
-    // Agregar texto antes del match
-    if (earliestMatch.index > 0) {
-      parts.push(remaining.slice(0, earliestMatch.index));
-    }
-
-    // Agregar el enlace
-    usedHrefs.add(earliestKeyword.href);
-    parts.push(
-      <Link
-        key={`link-${keyIndex++}`}
-        href={earliestKeyword.href}
-        style={{
-          color: 'var(--imperial-primary, #667eea)',
-          textDecoration: 'none',
-          borderBottom: '1px dotted var(--imperial-primary, #667eea)',
-          transition: 'opacity 0.2s',
-        }}
-        title={`Ver manhwas de ${earliestKeyword.label}`}
-      >
-        {earliestMatch[0]}
-      </Link>
+    return (
+      <p key={paragraphIndex} style={{ whiteSpace: 'pre-line', margin: paragraphIndex === 0 ? 0 : '1em 0 0' }}>
+        {parts}
+      </p>
     );
+  };
 
-    // Continuar con el texto después del match
-    remaining = remaining.slice(earliestMatch.index + earliestMatch[0].length);
-  }
+  const contentClassName = [className, expandable && !expanded ? collapsedClassName : '']
+    .filter(Boolean)
+    .join(' ');
 
-  return <p id={id} className={className}>{parts}</p>;
+  return (
+    <>
+      <div id={id} ref={contentRef} className={contentClassName}>{nonEmptyParagraphs.map(renderParagraph)}</div>
+      {expandable && isTruncated && (
+        <button
+          type="button"
+          className={toggleClassName}
+          aria-expanded={expanded}
+          aria-controls={id}
+          onClick={() => setExpanded((value) => !value)}
+        >
+          {expanded ? 'Ver menos' : 'Ver más'}
+        </button>
+      )}
+    </>
+  );
 }

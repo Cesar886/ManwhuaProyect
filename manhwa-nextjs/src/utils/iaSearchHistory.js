@@ -2,6 +2,9 @@ const CACHE_PREFIX = 'ia_cache_v3_'
 const CACHE_INDEX_KEY = 'ia_cache_index'
 const STORAGE_PROBE_KEY = '__ia_storage_probe__'
 
+export const historyNamespace = (user, authLoading = false) =>
+  authLoading ? 'pending' : user?.id ? `user_${String(user.id).toLowerCase().replace(/[^a-z0-9_-]/g, '')}` : 'guest'
+
 export function slugifyQuery(text) {
   return String(text || '')
     .toLowerCase()
@@ -15,10 +18,10 @@ export function slugifyQuery(text) {
     .slice(0, 300)
 }
 
-function getHistoryStorage() {
+function getHistoryStorage(namespace = 'default') {
   if (typeof window === 'undefined') return null
 
-  for (const storageType of ['sessionStorage', 'localStorage']) {
+  for (const storageType of (namespace === 'default' ? ['sessionStorage', 'localStorage'] : ['localStorage'])) {
     try {
       const storage = window[storageType]
       if (!storage) continue
@@ -44,7 +47,7 @@ export function getSearchHistory(limit = 5, options = {}) {
   const safeLimit = Number.isFinite(limit) ? Math.max(0, Math.min(50, limit)) : 5
 
   try {
-    const storage = getHistoryStorage()
+    const storage = getHistoryStorage(namespace)
     if (!storage) return []
 
     const rawIndex = storage.getItem(cacheIndexKey)

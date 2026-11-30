@@ -143,11 +143,12 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
     doLogout = async () => { },
   } = auth;
   const user = authUser || null;
+  const userId = user?.id;
 
   useEffect(() => {
     let isActive = true;
 
-    if (!user) {
+    if (!userId) {
       setStreakDays(null);
       return undefined;
     }
@@ -170,7 +171,7 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
     return () => {
       isActive = false;
     };
-  }, [user?.id]);
+  }, [userId]);
 
   // Normalize user shape for UI
   const uiUser = useMemo(() => user ? {

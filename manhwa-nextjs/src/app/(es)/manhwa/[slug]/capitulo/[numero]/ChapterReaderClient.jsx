@@ -663,11 +663,7 @@ export default function ChapterReader({ initialPages = [], initialSeries = null,
   const fetchChapterPagesFromSpaces = useCallback(async (targetChapterNum) => {
     if (!slug || targetChapterNum == null) return [];
 
-    const spacesUrl = process.env.NEXT_PUBLIC_DO_SPACES_URL;
-    if (!spacesUrl) return [];
-
-    const paddedChapter = String(targetChapterNum).padStart(4, '0');
-    const imagesJsonUrl = `${spacesUrl}/${slug}/cap-${paddedChapter}/images.json`;
+    const imagesJsonUrl = `/chapter-manifest?slug=${encodeURIComponent(slug)}&chapter=${encodeURIComponent(targetChapterNum)}`;
 
     try {
       const res = await fetch(imagesJsonUrl);
@@ -857,6 +853,8 @@ export default function ChapterReader({ initialPages = [], initialSeries = null,
           onToggleInfinite={() => {
             setIsInfiniteScrollEnabled((prev) => !prev);
           }}
+          pages={pages}
+          seriesTitle={series?.title || slug.replace(/-/g, ' ')}
         />
       )}
 

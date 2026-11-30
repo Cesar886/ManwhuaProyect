@@ -97,7 +97,7 @@ const list = wrap(async (req, res) => {
          WHERE ci.collection_id=c.id AND s.deleted_at IS NULL) AS active_count,
         (SELECT json_agg(json_build_object('title', preview.title, 'slug', preview.slug, 'coverUrl', preview.cover_url))
          FROM (SELECT s.title,s.slug,s.cover_url FROM collection_items ci JOIN series s ON s.id=ci.series_id
-               WHERE ci.collection_id=c.id AND s.deleted_at IS NULL ORDER BY ci.order_index LIMIT 1) preview) AS preview_series
+               WHERE ci.collection_id=c.id AND s.deleted_at IS NULL ORDER BY ci.order_index LIMIT 3) preview) AS preview_series
         FROM collections c JOIN users u ON u.id=c.creator_id
         WHERE c.visibility='public' AND c.deleted_at IS NULL AND u.deleted_at IS NULL AND u.status='active'
         ORDER BY c.created_at DESC LIMIT $1 OFFSET $2`, [limit, (page - 1) * limit]

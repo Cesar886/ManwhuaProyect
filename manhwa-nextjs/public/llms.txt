@@ -25,7 +25,7 @@ Manhwa Imperial es una plataforma **estrictamente moderada, libre de malware, si
 - [Inicio](https://manhwaimperial.site/) — Portada con manhwas destacados, nuevos capítulos y tendencias
 - [Biblioteca](https://manhwaimperial.site/biblioteca) — Catálogo completo de todos los manhwas disponibles con filtros por género, estado y popularidad
 - [Populares](https://manhwaimperial.site/populares) — Ranking de manhwas más leídos (diario, semanal, mensual)
-- [Colecciones](https://manhwaimperial.site/colecciones) — Colecciones temáticas curadas por género y tipo de historia
+- [Colecciones](https://manhwaimperial.site/colecciones) — Colecciones temáticas seleccionadas por género y tipo de historia
 - [Blog](https://manhwaimperial.site/blog) — Artículos, noticias y recomendaciones sobre el mundo del manhwa
 - [Solicitudes](https://manhwaimperial.site/pedidos) — Sistema para que los usuarios soliciten nuevos títulos
 

@@ -11,10 +11,9 @@ export const dynamic = 'force-dynamic'
 // Beneficios:
 //   - LCP image está en el HTML inicial → browser puede hacer preload
 //   - fetchpriority="high" es efectivo desde el primer render
-//   - ISR con revalidate=300 → datos cacheados 5min en el edge
+//   - El catálogo inicial se revalida cada 5 minutos; la página es dinámica.
 //
-// Nota: Las queries populares se cargan client-side para no bloquear el SSR
-// (cada query requiere un fetch adicional al API de búsqueda ~1.5s)
+// Las filas públicas se cargan en el cliente desde PostgreSQL para no bloquear SSR.
 // ============================================================================
 
 async function getInitialSeries() {
@@ -29,6 +28,43 @@ async function getInitialSeries() {
     console.error('[home] No se pudieron cargar las series iniciales:', error)
     return []
   }
+}
+
+async function addHeroChapters(series) {
+  const hero = series.find(item => item?.slug)
+  if (!hero) return series
+
+  try {
+    // Pedimos orden ascendente: el primer capítulo puede ser el 0 y la API
+    // pagina el resto. No se inventa un número cuando la respuesta es parcial.
+    const result = await fetchInternalJson(`/series/${encodeURIComponent(hero.slug)}/chapters?order=asc&limit=100`, { revalidate: 300 })
+    const chapters = result?.data?.chapters
+    if (!Array.isArray(chapters)) return series
+    return [{ ...hero, chapters }, ...series.filter(item => item !== hero)]
+  } catch (error) {
+    console.error('[home] No se pudieron cargar los capítulos del hero:', error)
+    return series
+  }
+}
+
+function getNumericValue(series, keys) {
+  for (const key of keys) {
+    const value = Number(series?.[key])
+    if (Number.isFinite(value) && value > 0) return value
+  }
+  return 0
+}
+
+function selectInitialPopular(series) {
+  return series
+    .map(item => ({
+      item,
+      score: getNumericValue(item, ['views', 'viewCount', 'view_count', 'reads', 'readCount', 'read_count', 'favoritesCount', 'favorites_count']),
+    }))
+    .filter(({ item, score }) => item?.slug && item?.title && score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6)
+    .map(({ item }) => item)
 }
 
 function getFirstCover(series) {
@@ -84,7 +120,12 @@ function getHeroPreloadUrl(url) {
 
 export default async function Home() {
   const fetchedSeries = filterAvailableSeriesForLang(await getInitialSeries(), 'es')
-  const initialSeries = await prioritizeSeriesWithAvailableOniCover(fetchedSeries)
+  const prioritizedSeries = await prioritizeSeriesWithAvailableOniCover(fetchedSeries)
+  const initialSeries = await addHeroChapters(prioritizedSeries)
+  // Estas listas solo se derivan del catálogo público devuelto en esta petición;
+  // nunca incluyen historial, geolocalización ni personalización del visitante.
+  const initialRecent = initialSeries.filter(item => item?.slug && item?.title).slice(0, 6)
+  const initialPopular = selectInitialPopular(initialSeries)
   const firstCover = getFirstCover(initialSeries)
 
   return (
@@ -101,7 +142,7 @@ export default async function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(generateFAQJsonLdForHome()) }}
       />
-      <HomeClient initialSeries={initialSeries} />
+      <HomeClient initialSeries={initialSeries} initialRecent={initialRecent} initialPopular={initialPopular} />
     </>
   )
 }

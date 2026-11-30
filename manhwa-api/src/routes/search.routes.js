@@ -8,7 +8,7 @@ const router = express.Router();
 const searchController = require('../controllers/search.controller');
 const { optionalAuth } = require('../middleware/auth');
 const { validate } = require('../middleware/validate');
-const { requireApiKeyOrAuth } = require('../middleware/apiKey');
+const { allowPublicRead } = require('../middleware/apiKey');
 const { paginationValidation, searchQueryValidation } = require('../middleware/validators');
 const { getClientIp } = require('../utils/clientIp');
 
@@ -27,22 +27,21 @@ const aiTrackLimiter = rateLimit({
 router.post('/ai/read', optionalAuth, searchController.aiRead);
 router.post('/ai/track', aiTrackLimiter, searchController.trackAiSearch);
 router.get('/ai/quota', optionalAuth, searchController.getAiQuota);
-router.use(requireApiKeyOrAuth);
 router.use(optionalAuth);
 
 // Búsqueda general
-router.get('/', validate([...searchQueryValidation, ...paginationValidation]), searchController.search);
+router.get('/', allowPublicRead, validate([...searchQueryValidation, ...paginationValidation]), searchController.search);
 
 // Búsquedas específicas
-router.get('/series', validate([...searchQueryValidation, ...paginationValidation]), searchController.searchSeries);
-router.get('/users', validate([...searchQueryValidation, ...paginationValidation]), searchController.searchUsers);
-router.get('/collections', validate([...searchQueryValidation, ...paginationValidation]), searchController.searchCollections);
+router.get('/series', allowPublicRead, validate([...searchQueryValidation, ...paginationValidation]), searchController.searchSeries);
+router.get('/users', allowPublicRead, validate([...searchQueryValidation, ...paginationValidation]), searchController.searchUsers);
+router.get('/collections', allowPublicRead, validate([...searchQueryValidation, ...paginationValidation]), searchController.searchCollections);
 
 // Autocompletado
-router.get('/autocomplete', validate(searchQueryValidation), searchController.autocomplete);
+router.get('/autocomplete', allowPublicRead, validate(searchQueryValidation), searchController.autocomplete);
 
 // Búsqueda avanzada
-router.get('/advanced', validate([...searchQueryValidation, ...paginationValidation]), searchController.advancedSearch);
+router.get('/advanced', allowPublicRead, validate([...searchQueryValidation, ...paginationValidation]), searchController.advancedSearch);
 
 // IA search proxy con límite diario para invitados
 
