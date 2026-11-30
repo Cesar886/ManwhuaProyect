@@ -20,6 +20,7 @@ const {
     inferLangFromText: inferLangFromTextHelper,
 } = require('./i18n-helpers');
 const { SpamTracker, isGibberishQuery, extractIp } = require('./spam-detector');
+const { createSavedAiSearches } = require('./savedAiSearches');
 
 // Detector de spam/bot. No bloquea al cliente (no queremos alertar al bot);
 // solo marca las queries como suspicious para excluirlas de /popular, trending
@@ -318,7 +319,7 @@ const corsOptions = {
         return callback(new Error('No permitido por CORS'));
     },
     methods: ['GET', 'POST', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Skip-History', 'X-Search-Context', 'X-Device-Id', 'X-Lang', 'X-Language'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Skip-History', 'X-Device-Id', 'X-Lang', 'X-Language'],
     optionsSuccessStatus: 200
 };
 // Aplicar CORS con las opciones configuradas
@@ -352,6 +353,14 @@ try {
         error: (msg, err) => console.error(JSON.stringify({ ts: new Date().toISOString(), level: 'error', msg, error: err && (err.message || err), stack: err && err.stack })),
         perf: (label, start) => console.log(JSON.stringify({ ts: new Date().toISOString(), level: 'perf', msg: label, duration_ms: Date.now() - start }))
     };
+}
+
+let savedAiSearches = null;
+try {
+    savedAiSearches = createSavedAiSearches(__dirname);
+} catch (error) {
+    // Un archivo dañado no debe sobrescribirse ni impedir las búsquedas normales.
+    logger.error('No se pudo cargar el archivo de búsquedas IA guardadas', error);
 }
 
 // Validar API key ahora que logger ya está definido
@@ -538,8 +547,8 @@ const NSFW_SERVER_PATTERNS = [
     /\+\s*18\b|\b18\s*\+/,
 ];
 const NSFW_REDIRECT_BY_LANG = {
-    es: 'Este tipo de búsqueda pertenece a la sección +18. Usa el buscador en /nsfw para encontrar contenido adulto.',
-    en: 'This type of search belongs to the +18 section. Use the /nsfw search to find adult content.'
+    es: 'No hay contenido adulto disponible en este sitio.',
+    en: 'Adult content is not available on this site.'
 };
 function getNsfwRedirectResponse(lang) {
     const L = normalizeLang(lang);
@@ -2528,7 +2537,7 @@ const PERSONALIZED_TOPIC_RULES = [
         ],
         subtitleVariants: [
             'Buscamos obras con sensacion similar para mantenerte en ese mood.',
-            'Curado para ese vacio post-ORV que todos conocemos.',
+            'Seleccionado para ese vacio post-ORV que todos conocemos.',
             'Misma adrenalina, nuevas historias para engancharte.'
         ],
         query: 'manhwas similares a omniscient reader supervivencia y escenarios'
@@ -2549,7 +2558,7 @@ const GENRE_CAROUSEL_RULES = [
         ],
         subtitleVariants: [
             'Detectamos que disfrutas la acción — aquí lo más destacado.',
-            'Curado según tu perfil: combate, poder y adrenalina.',
+            'Elegido según tu perfil: combate, poder y adrenalina.',
             'Para cuando quieres acción sin rodeos ni relleno.'
         ]
     },
@@ -2559,7 +2568,7 @@ const GENRE_CAROUSEL_RULES = [
         terms: ['romance', 'amor', 'pareja', 'matrimon', 'enamorad', 'espos', 'contrat', 'boda', 'celo', 'novio'],
         query: 'manhwas de romance y amor',
         titleVariants: [
-            'Romance para tu mood: curado para ti',
+            'Romance para tu mood: seleccionado para ti',
             'Historias de amor que enganchan de verdad',
             'Lo mejor del romance manhwa para tu perfil'
         ],
@@ -2580,7 +2589,7 @@ const GENRE_CAROUSEL_RULES = [
             'Magia, reinos y aventura — tu nueva línea'
         ],
         subtitleVariants: [
-            'Tu historial muestra gusto por la fantasía — aquí lo curado.',
+            'Tu historial muestra gusto por la fantasía — aquí tienes una selección.',
             'Mundos construidos con detalle, magia y lore profundo.',
             'Para escapar a otro mundo completamente diferente.'
         ]
@@ -2592,7 +2601,7 @@ const GENRE_CAROUSEL_RULES = [
         query: 'manhwas murim artes marciales cultivo y poder',
         titleVariants: [
             'Murim puro: lo mejor del subgénero para ti',
-            'Artes marciales y poder: curado según tu perfil',
+            'Artes marciales y poder: elegido según tu perfil',
             'El camino del guerrero: selección murim top'
         ],
         subtitleVariants: [
@@ -2608,7 +2617,7 @@ const GENRE_CAROUSEL_RULES = [
         query: 'manhwas de apocalipsis supervivencia y monstruos',
         titleVariants: [
             'El mundo colapsó: supervivencia al límite',
-            'Apocalipsis y caos: curado para tu perfil',
+            'Apocalipsis y caos: seleccionado para tu perfil',
             'Cuando todo se rompe: lo mejor del género'
         ],
         subtitleVariants: [
@@ -3059,7 +3068,7 @@ Rules:
 3. exclude_terms: Array of concepts to exclude based on negations ("sin", "no", "excepto", "cero", "without", "except", "no", "not", "avoid", "exclude").
 4. sort: Map purely to "views", "rating", or "year" if requested. Else empty.
 5. "Similar to [Title]" / "Parecido a [Title]": Do NOT search the title. Instead, extract its core tropes/themes into search_semantic.
-6. Flags: If user asks for "nuevos"/"new"/"recent" add "nuevo" to search_semantic. If they ask for "+18"/"adult", add "adulto".
+6. Flags: If user asks for "nuevos"/"new"/"recent" add "nuevo" to search_semantic. Do not recommend adult content.
 
 7. reason: Write a SHORT friendly explanation (1 sentence) IN SPANISH telling the user WHY these results were chosen. Example: "Busqué manhwas de acción donde el protagonista busca venganza y empieza siendo débil." Do NOT be technical, write as if talking to a friend.
 
@@ -3076,7 +3085,7 @@ Rules:
 3. exclude_terms: Array of concepts to exclude based on negations ("without", "except", "no", "not", "avoid", "exclude", "sin", "no", "excepto"). Output the terms in Spanish.
 4. sort: Map purely to "views", "rating", or "year" if requested. Else empty.
 5. "Similar to [Title]" / "Like [Title]": Do NOT search the title. Instead, extract its core tropes/themes into search_semantic (in Spanish).
-6. Flags: If user asks for "new"/"recent"/"nuevos" add "nuevo" to search_semantic. If they ask for "+18"/"adult"/"mature", add "adulto".
+6. Flags: If user asks for "new"/"recent"/"nuevos" add "nuevo" to search_semantic. Do not recommend adult content.
 
 7. reason: Write a SHORT friendly explanation (1 sentence) IN ENGLISH telling the user WHY these results were chosen. Example: "I looked for action manhwas where the protagonist seeks revenge and starts out weak." Do NOT be technical, write as if talking to a friend.
 
@@ -3916,6 +3925,12 @@ function recordQuery(rawQuery, key, payload, req, options = {}) {
         langMetrics[lang].recorded++;
         langMetrics[lang].lastRecordedAt = new Date().toISOString();
 
+        try {
+            savedAiSearches?.record({ lang, key: qKey, source, series: payload?.series, suspicious });
+        } catch (error) {
+            logger.error('No se pudo guardar un resultado IA para filas públicas', error);
+        }
+
         // Persistir historial con debounce (un timer por idioma)
         scheduleHistorySave(lang);
         saveCacheAsync().catch(err => logger.warn('saveCacheAsync falló tras recordQuery', { error: err && err.message }));
@@ -4387,10 +4402,8 @@ app.post('/api/read', aiLimiter, async (req, res) => {
             });
         }
 
-        // 0a. Detectar consultas NSFW y redirigir a /nsfw
-        // Si la petición viene del contexto /nsfw (header X-Search-Context), permitir
-        const searchContext = (req.headers['x-search-context'] || '').toLowerCase();
-        if (searchContext !== 'nsfw' && isNsfwContent(cleanMsg)) {
+        // No ofrecer contenido adulto en las búsquedas.
+        if (isNsfwContent(cleanMsg)) {
             return safeJson(200, getNsfwRedirectResponse(reqLang));
         }
 

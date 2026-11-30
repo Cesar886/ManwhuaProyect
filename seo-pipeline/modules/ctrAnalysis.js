@@ -25,9 +25,7 @@ function classifyUrl(url) {
 
     // Orden importa: patrones más específicos primero
     if (/\/manhwa\/[^/]+\/capitulo\//.test(pathname)) return 'capítulo'
-    if (/\/nsfw\/[^/]+\/capitulo\//.test(pathname)) return 'capítulo'
     if (/\/manhwa\/[^/]+$/.test(pathname)) return 'obra individual'
-    if (/\/nsfw\/[^/]+$/.test(pathname)) return 'obra individual'
     if (/\/genero\//.test(pathname)) return 'taxonomía'
     if (/\/blog\//.test(pathname)) return 'listado'
     if (/\/populares/.test(pathname)) return 'listado'
