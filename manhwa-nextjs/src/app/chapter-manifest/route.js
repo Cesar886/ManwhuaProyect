@@ -20,7 +20,10 @@ export async function GET(request) {
       next: { revalidate: 3600 },
     })
     if (!response.ok) {
-      return NextResponse.json({ error: 'Capítulo no encontrado' }, { status: response.status === 404 ? 404 : 502 })
+      // Spaces may answer 403 for a missing key when bucket listing is disabled.
+      // Treat inaccessible/missing manifests as absent content, not a server failure.
+      const status = response.status === 403 || response.status === 404 ? 404 : 502
+      return NextResponse.json({ error: 'Capítulo no encontrado' }, { status })
     }
     const images = await response.json()
     if (!Array.isArray(images) || !images.every(image => typeof image === 'string')) {

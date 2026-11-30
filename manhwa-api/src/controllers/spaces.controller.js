@@ -163,9 +163,7 @@ const parseSpacesStructure = (objects) => {
     return seriesMap;
 };
 
-const syncSeriesToDevelopmentDatabase = async (seriesMap) => {
-    if (!isDev) return [];
-
+const syncSeriesToDatabase = async (seriesMap) => {
     const series = Array.from(seriesMap.values())
         .filter(item => item.chapters.size > 0);
 
@@ -941,7 +939,11 @@ const getManhwaFromSpaces = async (req, res, next) => {
             });
         }
 
-        await syncSeriesToDevelopmentDatabase(seriesMap);
+        // Las páginas de Spaces pueden existir antes de que el catálogo de
+        // PostgreSQL tenga su fila. Los votos y otras interacciones usan esa
+        // fila como referencia, así que sincronizamos el registro mínimo al
+        // cargar una serie válida en cualquier entorno.
+        await syncSeriesToDatabase(seriesMap);
 
         // 🔧 CORRECIÓN: Consultar BD para obtener cover_url, autor y géneros actualizados
         let coverUrl = series.cover;
@@ -1617,7 +1619,7 @@ const preloadCache = async () => {
                 dbSeriesMap.set(row.slug, row);
             }
             if (isDev) {
-                await syncSeriesToDevelopmentDatabase(seriesMap);
+                await syncSeriesToDatabase(seriesMap);
             }
             logger.debug(`  📊 BD lista: ${dbResult.rows.length} series (${Date.now() - t1}ms espera)`);
 
@@ -2148,7 +2150,7 @@ const getUpdateClientsMap = () => updateClients;
 
 module.exports = {
     parseSpacesStructure,
-    syncSeriesToDevelopmentDatabase,
+    syncSeriesToDatabase,
     listManhwasFromDatabase,  // ✅ NUEVO: Lectura rápida desde BD
     listManhwasFromSpaces,    // LEGACY: Solo para sincronización
     getManhwaFromSpaces,

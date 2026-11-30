@@ -1030,7 +1030,6 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
 
             <div className={styles.heroDetailsRow}>
             {/* Año de lanzamiento + vistas en una sola fila */}
-            {(hasReleaseYear || hasViews) && (
               <div className={styles.heroMeta}>
                 {hasReleaseYear && (
                   <span className={`${styles.heroMetaItem} ${styles.heroMetaYear}`}>
@@ -1049,26 +1048,14 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
                     })()}
                   </span>
                 )}
-                {/* Puntuación inline — visual only, structured data is in JSON-LD */}
-                {(parseFloat(series?.rating || series?.stats?.rating || 0) > 0) && (
-                  <span
-                    className={`${styles.heroMetaItem} ${styles.heroRating}`}
-                  >
-                    <IconStar size={13} className={styles.starIconHero} />
-                    <span>
-                      {(parseFloat(series?.rating || series?.stats?.rating || 0) / 2).toFixed(1)}
-                    </span>
-                    <span className={styles.heroRatingSub}>
-                      / <span>5</span>{' '}
-                      (<span>{parseInt(series?.ratingCount || series?.stats?.ratingCount || 0, 10)}</span>{' '}
-                      {parseInt(series?.ratingCount || series?.stats?.ratingCount || 0, 10) === 1
-                        ? t.vote
-                        : t.votes})
-                    </span>
-                  </span>
-                )}
+                <SeriesRating
+                  slug={slug}
+                  initialRating={series?.userInteraction?.userRating || 0}
+                  averageRating={parseFloat(series?.rating || series?.stats?.rating || 0)}
+                  totalRatings={parseInt(series?.ratingCount || series?.stats?.ratingCount || 0, 10)}
+                  compact
+                />
               </div>
-            )}
 
             {(() => {
               const author = effectiveSeries?.author ?? series?.author;
@@ -1112,15 +1099,6 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
               </div>
             )}
             </div>
-
-            {/* Calificación de la serie */}
-            <SeriesRating
-              slug={slug}
-              initialRating={series?.userInteraction?.userRating || 0}
-              averageRating={parseFloat(series?.rating || series?.stats?.rating || 0)}
-              totalRatings={parseInt(series?.ratingCount || series?.stats?.ratingCount || 0, 10)}
-              compact
-            />
 
           </div>
 

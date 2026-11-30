@@ -9,7 +9,7 @@ export function languageOf(series) {
 
 export function validSeries(series, lang = 'es') {
   if (!series?.slug || !series?.title || languageOf(series) !== lang) return false;
-  if (Number(series.chapterCount ?? series.chapter_count ?? series.chapters_count ?? 0) < 1) return false;
+  if (Number(series.chapterCount ?? series.chapter_count ?? series.chaptersCount ?? series.chapters_count ?? series.totalChapters ?? series.total_chapters ?? 0) < 1) return false;
   if ([series.isAdult, series.is_adult, series.flags?.isAdult, series.flags?.is_adult].some((flag) => [true, 1, '1', 'true'].includes(flag))) return false;
   return !(Array.isArray(series.genres) ? series.genres : []).some((genre) => {
     const name = String(typeof genre === 'string' ? genre : genre?.name || '').toLowerCase();
@@ -43,8 +43,36 @@ export function selectValidRows(candidates, lang, limit = 8, usedSlugs = new Set
 export function buildCatalogFallback(catalog, lang, usedSlugs = new Set(), limit = 8) {
   const valid = (Array.isArray(catalog) ? catalog : []).filter((item) => validSeries(item, lang));
   const title = (es, en) => lang === 'en' ? en : es;
+  const chapterCount = (series) => Number(
+    series.chapterCount ?? series.chapter_count ?? series.chaptersCount ??
+    series.chapters_count ?? series.totalChapters ?? series.total_chapters ?? 0
+  );
+  const normalizeGenre = (genre) => String(typeof genre === 'string' ? genre : genre?.name || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const genreGroups = lang === 'en'
+    ? [
+      ['Action', ['action', 'accion']], ['Fantasy', ['fantasy', 'fantasia']],
+      ['Martial Arts', ['martial arts', 'martial-art', 'artes marciales']],
+      ['Romance', ['romance']], ['Adventure', ['adventure', 'aventura']],
+      ['Drama', ['drama']], ['Comedy', ['comedy', 'comedia']], ['Isekai', ['isekai']],
+    ]
+    : [
+      ['Acción', ['accion', 'action']], ['Fantasía', ['fantasia', 'fantasy']],
+      ['Artes marciales', ['artes marciales', 'martial arts', 'martial-art']],
+      ['Romance', ['romance']], ['Aventura', ['aventura', 'adventure']],
+      ['Drama', ['drama']], ['Comedia', ['comedia', 'comedy']], ['Isekai', ['isekai']],
+    ];
   const groups = [
-    { title: title('Manhwas de 200 capítulos o más', 'Manhwas with 200 or more chapters'), list: valid.filter((s) => Number(s.chapterCount) >= 200) },
+    { title: title('Manhwas de 200 capítulos o más', 'Manhwas with 200 or more chapters'), list: valid.filter((s) => chapterCount(s) >= 200) },
+    { title: title('Manhwas de 50 a 199 capítulos', 'Manhwas with 50 to 199 chapters'), list: valid.filter((s) => chapterCount(s) >= 50 && chapterCount(s) < 200) },
+    { title: title('Manhwas de menos de 50 capítulos', 'Manhwas with fewer than 50 chapters'), list: valid.filter((s) => chapterCount(s) < 50) },
+    ...genreGroups.map(([name, aliases]) => ({
+      title: title(`Manhwas de ${name.toLowerCase()}`, `${name} manhwa`),
+      list: valid.filter((series) => (Array.isArray(series.genres) ? series.genres : []).some((genre) => {
+        const normalized = normalizeGenre(genre);
+        return aliases.some((alias) => normalized === alias || normalized.includes(alias));
+      })),
+    })),
   ];
   const rows = [];
   for (const group of groups) {

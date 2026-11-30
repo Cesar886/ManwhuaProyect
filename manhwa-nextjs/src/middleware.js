@@ -9,8 +9,8 @@ const BOT_PATTERNS = /googlebot|bingbot|yandex|duckduckbot|slurp|baiduspider/i
 // IMPORTANTE: solo listar rutas que TIENEN equivalente real en el otro idioma.
 // Si aparece aquí una ruta sin equivalente (ej. /genero, /tag), el banner de
 // idioma llevaría al usuario a un 404.
-const ES_PATHS = ['/home', '/manhwa', '/populares', '/biblioteca', '/mangas']
-const EN_PATHS = ['/en/home', '/en/manhwa', '/en/popular', '/en/library', '/en/manga']
+const ES_PATHS = ['/home', '/manhwa', '/populares', '/biblioteca', '/mangas', '/genero']
+const EN_PATHS = ['/en/home', '/en/manhwa', '/en/popular', '/en/library', '/en/manga', '/en/genre']
 
 const LANG_COOKIE = 'preferred_lang'
 const internalApiBase = () => {
@@ -40,8 +40,7 @@ function redirectUrl(request, pathname) {
 
 // Segmentos ES que tienen página EN equivalente (para redirect por cookie)
 // IMPORTANTE: solo incluir segmentos donde la ruta /en/<en-segment> existe
-// realmente en src/app/en/. No agregar aquí 'genero' ni 'colecciones' porque
-// /en/genre y /en/collections NO existen aún → causarían 404 en redirect.
+// realmente en src/app/en/.
 const ES_TO_EN_SEGMENT = {
   '': 'home',        // / → /en/home
   'home': 'home',
@@ -54,6 +53,7 @@ const ES_TO_EN_SEGMENT = {
   'politica-de-privacidad': 'privacy-policy',
   'aviso-legal': 'legal-notice',
   'mangas': 'manga',
+  'genero': 'genre',
 }
 
 // Segmentos EN que tienen equivalente ES (para redirect ES-cookie → ES)
@@ -68,6 +68,7 @@ const EN_SEGMENT_TO_ES = {
   'privacy-policy': 'politica-de-privacidad',
   'legal-notice': 'aviso-legal',
   'manga': 'mangas',
+  'genre': 'genero',
 }
 
 function getEnEquivalent(pathname) {

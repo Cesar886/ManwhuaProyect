@@ -199,7 +199,7 @@ export default function ChapterRating({ slug, chapterNum, onRated, lang = 'es' }
         <p style={{
           fontSize: '14px',
           fontWeight: '600',
-          color: 'var(--imperial-gold, #f4c542)',
+          color: 'var(--imperial-gold,#f4c542',
           margin: 0,
         }}>
           {displayRating} ({ratingCount} {lang === 'en' ? (ratingCount === 1 ? 'vote' : 'votes') : (ratingCount === 1 ? 'voto' : 'votos')})

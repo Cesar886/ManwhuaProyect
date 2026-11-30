@@ -42,7 +42,7 @@ describe('parseSpacesStructure', () => {
     });
 });
 
-test('registers Spaces series in the development database without importing chapter rows', async () => {
+test('registers valid Spaces series in the catalog without importing chapter rows', async () => {
     const seriesMap = spacesController.parseSpacesStructure([
         { Key: 'serie-local/cap-0001/images.json', LastModified: new Date('2026-11-20T23:51:00Z') },
         { Key: 'serie-local/cap-0002/images.json', LastModified: new Date('2026-11-20T23:51:00Z') },
@@ -50,7 +50,7 @@ test('registers Spaces series in the development database without importing chap
     ]);
     query.mockResolvedValueOnce({ rows: [{ id: 'local-series-id', slug: 'serie-local' }] });
 
-    const result = await spacesController.syncSeriesToDevelopmentDatabase(seriesMap);
+    const result = await spacesController.syncSeriesToDatabase(seriesMap);
 
     expect(result).toEqual([{ id: 'local-series-id', slug: 'serie-local' }]);
     expect(query).toHaveBeenCalledTimes(1);
@@ -92,7 +92,7 @@ describe('getManhwaFromSpaces metadata response', () => {
 
     test('includes artist and alternative titles when PostgreSQL has them', async () => {
         query
-            .mockResolvedValueOnce({ rows: [] }) // sync de desarrollo
+            .mockResolvedValueOnce({ rows: [] }) // sincronización mínima de catálogo
             .mockResolvedValueOnce({ rows: [{
                 title: 'Serie de prueba', alternative_titles: ['Test Series', 'Serie Test'],
                 author_name: 'Autor', artist_name: 'Artista', genres: [],
