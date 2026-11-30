@@ -846,6 +846,14 @@
   margin: 4px 0 8px;
 }
 
+.seoBottomContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding-top: var(--spacing-xl);
+  border-top: 1px solid var(--border-subtle);
+}
+
 .initialCatalogSection {
   display: flex;
   align-items: baseline;

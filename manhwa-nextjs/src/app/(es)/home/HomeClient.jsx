@@ -1054,24 +1054,6 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
       <main className={styles.content}>
         <Header title={t.common.home} lang={lang} />
 
-        {/* El tema principal debe aparecer antes de cualquier subtítulo visual. */}
-        <header className={styles.seoHeader}>
-          <h1 className={styles.seoH1}>{t.home.h1}</h1>
-          <p className={styles.seoIntro}>
-            Lee manhwa en español y explora el catálogo por títulos, géneros y selecciones de lectura.
-          </p>
-          <nav aria-label="Explorar Manhwa Imperial" className={styles.seoLinks}>
-            <Link href="/biblioteca">Biblioteca</Link>
-            <Link href="/ranking/series">Populares</Link>
-            <Link href="/genero/accion">Géneros</Link>
-          </nav>
-        </header>
-
-        <div className={styles.initialCatalogSections}>
-          <InitialSeriesLinks title="Populares" series={initialPopular} className={styles.initialCatalogSection} />
-          <InitialSeriesLinks title="Actualizaciones recientes" series={initialRecent} className={styles.initialCatalogSection} />
-        </div>
-
         {/* ================================================================== */}
         {/* HERO BANNER — Slides + Sorpréndeme integrado, swipe + flechas    */}
         {/* ================================================================== */}
@@ -1710,6 +1692,25 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
             <p className={styles.iaTipText}>
               {t.home.aiTip.text}
             </p>
+          </div>
+        </section>
+
+        <section className={styles.seoBottomContent} aria-label="Explorar el catálogo de manhwa">
+          <header className={styles.seoHeader}>
+            <h1 className={styles.seoH1}>{t.home.h1}</h1>
+            <p className={styles.seoIntro}>
+              Lee manhwa en español y explora el catálogo por títulos, géneros y selecciones de lectura.
+            </p>
+            <nav aria-label="Explorar Manhwa Imperial" className={styles.seoLinks}>
+              <Link href="/biblioteca">Biblioteca</Link>
+              <Link href="/ranking/series">Populares</Link>
+              <Link href="/genero/accion">Géneros</Link>
+            </nav>
+          </header>
+
+          <div className={styles.initialCatalogSections}>
+            <InitialSeriesLinks title="Populares" series={initialPopular} className={styles.initialCatalogSection} />
+            <InitialSeriesLinks title="Actualizaciones recientes" series={initialRecent} className={styles.initialCatalogSection} />
           </div>
         </section>
 
