@@ -17,9 +17,10 @@ const migrations = [
     '009_add_scraper_series_fields.sql',
     '010_add_genre_display_fields.sql',
     '011_add_requests_tables.sql',
+    // The base schema omits comments. Restore them before extending their constraint.
+    '014_restore_comment_tables.sql',
     '012_allow_request_comments.sql',
     '013_add_active_reader_privacy.sql',
-    '014_restore_comment_tables.sql',
     '015_create_user_follows.sql',
     '016_create_series_ratings.sql',
     '017_repair_runtime_schema.sql',
@@ -39,9 +40,24 @@ const migrations = [
     '030_add_bookmark_favorite_flag.sql',
     '031_create_collections.sql',
     '032_shareable_collections.sql',
+    '033_add_bookmark_read_position.sql',
+    '034_recover_bookmark_read_position.sql',
+    '035_home_public_rows.sql',
+    '036_add_comment_emoji_reactions.sql',
+    '037_add_profile_comment_reactions.sql',
+    '038_add_profile_comment_showcase_settings.sql',
+    '039_add_user_banner_type.sql',
+    '040_create_user_xp_tracking.sql',
 ];
 
 function loadMigrations() {
+    const migrationDir = path.join(__dirname, '..', 'migrations');
+    const listed = new Set(migrations.filter((name) => /^\d{3}_.+\.sql$/.test(name)));
+    const onDisk = fs.readdirSync(migrationDir).filter((name) => /^\d{3}_.+\.sql$/.test(name));
+    const omitted = onDisk.filter((name) => !listed.has(name));
+    if (omitted.length) {
+        throw new Error(`Unlisted migrations: ${omitted.join(', ')}`);
+    }
     return migrations.map((migration) => {
         let sqlPath;
         if (migration.startsWith('../')) {

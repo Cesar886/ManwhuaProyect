@@ -11,8 +11,9 @@ const logger = require('../utils/logger');
 const INDEXNOW_KEY  = 'f2cdd862b4624457846d2d3e59f308a8';
 const INDEXNOW_API  = 'https://api.indexnow.org/IndexNow';
 const SITE_URL      = process.env.NEXT_PUBLIC_SITE_URL || 'https://manhwaimperial.site';
-const API_BASE      = process.env.NEXT_PUBLIC_API_URL_PROD || process.env.NEXT_PUBLIC_API_URL_LOCAL || 'http://localhost:3000/api';
-const API_KEY       = process.env.INTERNAL_API_KEY || '';
+// This daemon runs inside the API process, never from a visitor request.
+// Use the loopback API instead of sending its catalog fetch through Cloudflare.
+const API_BASE      = 'http://127.0.0.1:3000/api';
 
 const DAEMON_INTERVAL = 6 * 60 * 60 * 1000;   // 6 horas
 const INITIAL_DELAY   = 60 * 1000;             // 60s tras arrancar (offset con Google que usa 30s)
@@ -78,10 +79,8 @@ function markUrlsSubmitted(urls) {
 
 async function fetchRecentUrls() {
     const res = await fetch(`${API_BASE}/spaces/manhwas`, {
-        headers: {
-            'Accept': 'application/json',
-            ...(API_KEY ? { 'x-api-key': API_KEY } : {})
-        }
+        headers: { 'Accept': 'application/json', 'Origin': new URL(SITE_URL).origin },
+        signal: AbortSignal.timeout(10_000)
     });
 
     if (!res.ok) throw new Error(`API ${res.status}`);

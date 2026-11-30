@@ -267,10 +267,6 @@ const optionalAuth = async (req, res, next) => {
  * Generar tokens JWT
  */
 const generateTokens = (userId) => {
-    if (!process.env.JWT_REFRESH_SECRET) {
-        logger.warn('JWT_REFRESH_SECRET no definido. Defínelo en .env para máxima seguridad.');
-    }
-
     const accessToken = jwt.sign(
         { userId },
         process.env.JWT_SECRET,
@@ -279,7 +275,7 @@ const generateTokens = (userId) => {
 
     const refreshToken = jwt.sign(
         { userId, type: 'refresh' },
-        process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET,
+        process.env.JWT_REFRESH_SECRET,
         { expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '30d' }
     );
 
@@ -293,7 +289,7 @@ const verifyRefreshToken = (token) => {
     try {
         const decoded = jwt.verify(
             token,
-            process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET
+            process.env.JWT_REFRESH_SECRET
         );
         
         if (decoded.type !== 'refresh') {

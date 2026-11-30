@@ -70,3 +70,70 @@ test('does not access Spaces or the database during development preload', async 
     expect(S3Client.mock.results[0].value.send).not.toHaveBeenCalled();
     expect(query).not.toHaveBeenCalled();
 });
+
+describe('getManhwaFromSpaces metadata response', () => {
+    const spacesObject = {
+        Key: 'serie-prueba/cap-0001/images.json',
+        LastModified: new Date('2026-11-20T23:51:00Z'),
+    };
+
+    const makeResponse = () => {
+        const res = { set: jest.fn(), json: jest.fn() };
+        res.set.mockReturnValue(res);
+        res.json.mockReturnValue(res);
+        return res;
+    };
+
+    beforeEach(() => {
+        query.mockReset();
+        S3Client.mock.results[0].value.send.mockReset();
+        S3Client.mock.results[0].value.send.mockResolvedValue({ Contents: [spacesObject], IsTruncated: false });
+    });
+
+    test('includes artist and alternative titles when PostgreSQL has them', async () => {
+        query
+            .mockResolvedValueOnce({ rows: [] }) // sync de desarrollo
+            .mockResolvedValueOnce({ rows: [{
+                title: 'Serie de prueba', alternative_titles: ['Test Series', 'Serie Test'],
+                author_name: 'Autor', artist_name: 'Artista', genres: [],
+                is_adult: false, language: 'es',
+            }] });
+        const res = makeResponse();
+
+        await spacesController.getManhwaFromSpaces({ params: { slug: 'serie-prueba' } }, res, jest.fn());
+
+        const data = res.json.mock.calls[0][0].data;
+        expect(data.alternativeTitles).toEqual(['Test Series', 'Serie Test']);
+        expect(data.artist).toBe('Artista');
+    });
+
+    test('uses empty/null defaults when artist and alternative titles are absent', async () => {
+        query
+            .mockResolvedValueOnce({ rows: [] }) // sync de desarrollo
+            .mockResolvedValueOnce({ rows: [{ title: 'Serie de prueba', genres: [], is_adult: false, language: 'es' }] });
+        const res = makeResponse();
+
+        await spacesController.getManhwaFromSpaces({ params: { slug: 'serie-prueba' } }, res, jest.fn());
+
+        const data = res.json.mock.calls[0][0].data;
+        expect(data.alternativeTitles).toEqual([]);
+        expect(data.artist).toBeNull();
+    });
+
+    test('returns description when it is the only synopsis text in PostgreSQL', async () => {
+        query
+            .mockResolvedValueOnce({ rows: [] }) // sync de desarrollo
+            .mockResolvedValueOnce({ rows: [{
+                title: 'Serie de prueba', synopsis: null,
+                description: 'Texto disponible solo en description.',
+                genres: [], is_adult: false, language: 'es',
+            }] });
+        const res = makeResponse();
+
+        await spacesController.getManhwaFromSpaces({ params: { slug: 'serie-prueba' } }, res, jest.fn());
+
+        const data = res.json.mock.calls[0][0].data;
+        expect(data.synopsis).toBeNull();
+        expect(data.description).toBe('Texto disponible solo en description.');
+    });
+});

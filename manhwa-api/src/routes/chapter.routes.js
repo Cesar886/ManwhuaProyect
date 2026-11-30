@@ -9,7 +9,7 @@ const { validate } = require('../middleware/validate');
 const chapterController = require('../controllers/chapter.controller');
 const { authenticate, optionalAuth } = require('../middleware/auth');
 const { requirePermission, requirePremium } = require('../middleware/authorize');
-const { requireApiKeyOrAuth } = require('../middleware/apiKey');
+const { allowPublicRead } = require('../middleware/apiKey');
 const { paginationValidation, idParam } = require('../middleware/validators');
 const { voteLimiter } = require('../middleware/rateLimit');
 
@@ -61,10 +61,10 @@ router.get('/:seriesSlug/:chapterNum/rating', validate([
 ]), chapterController.getChapterRating);
 
 // Rutas públicas (protegidas con API key)
-router.get('/', requireApiKeyOrAuth, validate(paginationValidation), chapterController.getAllChapters);
-router.get('/:seriesSlug/:chapterSlug', requireApiKeyOrAuth, optionalAuth, validate(chapterSlugParams), chapterController.getChapter);
-router.get('/:seriesSlug/:chapterSlug/pages', requireApiKeyOrAuth, optionalAuth, validate(chapterSlugParams), chapterController.getChapterPages);
-router.get('/:seriesSlug/:chapterSlug/comments', requireApiKeyOrAuth, optionalAuth, validate([...chapterSlugParams, ...paginationValidation]), chapterController.getChapterComments);
+router.get('/', allowPublicRead, validate(paginationValidation), chapterController.getAllChapters);
+router.get('/:seriesSlug/:chapterSlug', allowPublicRead, optionalAuth, validate(chapterSlugParams), chapterController.getChapter);
+router.get('/:seriesSlug/:chapterSlug/pages', allowPublicRead, optionalAuth, validate(chapterSlugParams), chapterController.getChapterPages);
+router.get('/:seriesSlug/:chapterSlug/comments', allowPublicRead, optionalAuth, validate([...chapterSlugParams, ...paginationValidation]), chapterController.getChapterComments);
 
 // Rutas protegidas
 router.use(authenticate);

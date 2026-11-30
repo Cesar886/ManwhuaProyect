@@ -175,6 +175,15 @@ const login = async (req, res, next) => {
 
         const user = result.rows[0];
 
+        // Las cuentas creadas solo con OAuth no tienen contraseña local.
+        // Responder igual que ante credenciales incorrectas, sin llamar a bcrypt con null.
+        if (typeof user.password_hash !== 'string' || !user.password_hash) {
+            return res.status(401).json({
+                success: false,
+                message: 'Credenciales inválidas'
+            });
+        }
+
         // Verificar contraseña
         const isValidPassword = await bcrypt.compare(password, user.password_hash);
 
@@ -341,6 +350,7 @@ const getCurrentUser = async (req, res, next) => {
         }
         const result = await query(
             `SELECT u.id, u.username, u.email, u.display_name, u.avatar_url, u.banner_url,
+                    u.banner_type, u.banner_preset_id,
                     u.banner_position_x, u.banner_position_y,
                     u.bio, u.location, u.website, u.role, u.status, u.is_premium,
                     u.premium_until, u.level, u.experience, u.email_verified_at,
@@ -374,6 +384,8 @@ const getCurrentUser = async (req, res, next) => {
                     displayName: user.display_name,
                     avatarUrl: user.avatar_url,
                     bannerUrl: user.banner_url,
+                    bannerType: user.banner_type,
+                    bannerPresetId: user.banner_preset_id,
                     bannerPositionX: user.banner_position_x,
                     bannerPositionY: user.banner_position_y,
                     bio: user.bio,
@@ -581,6 +593,13 @@ const changePassword = async (req, res, next) => {
         );
 
         const user = result.rows[0];
+
+        if (!user || typeof user.password_hash !== 'string' || !user.password_hash) {
+            return res.status(400).json({
+                success: false,
+                message: 'Tu cuenta no tiene una contraseña configurada'
+            });
+        }
 
         // Verificar contraseña actual
         const isValid = await bcrypt.compare(currentPassword, user.password_hash);

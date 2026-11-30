@@ -4,6 +4,7 @@
 
 const { query, transaction } = require('../config/database');
 const { canModifyUser, getAssignableRoles } = require('../config/roles');
+const { invalidateUserCache } = require('../middleware/auth');
 const usernameValidator = require('../utils/usernameValidator');
 const { normalizeSocialLinks } = require('../utils/socialLinks');
 const { getLevelInfo, getXpConfig, LEVEL_CONFIG } = require('../utils/xpSystem');
@@ -135,13 +136,15 @@ const getProfile = async (req, res, next) => {
 
         const result = await query(
             `SELECT u.id, u.username, u.display_name, u.avatar_url, u.banner_url,
+                    u.banner_type, u.banner_preset_id,
                     u.banner_position_x, u.banner_position_y,
                     u.bio, u.location, u.website, u.social_links, u.role, u.is_premium,
                     u.level, u.experience, u.followers_count, u.following_count,
                     CASE WHEN u.id = $2 THEN u.collections_count ELSE
                         (SELECT COUNT(*) FROM collections c WHERE c.creator_id=u.id AND c.visibility='public' AND c.deleted_at IS NULL)
                     END AS collections_count, u.theme_primary_color, u.theme_accent_color,
-                    u.show_active_reader, u.profile_background, u.profile_texture, u.profile_text_color, u.created_at,
+                    u.show_active_reader, u.profile_background, u.profile_texture, u.profile_text_color,
+                    u.profile_comment_reactions, u.profile_comment_showcase_settings, u.created_at,
                     COALESCE((
                         SELECT json_agg(
                             json_build_object(
@@ -199,6 +202,8 @@ const getProfile = async (req, res, next) => {
                     displayName: user.display_name,
                     avatarUrl: user.avatar_url,
                     bannerUrl: user.banner_url,
+                    bannerType: user.banner_type,
+                    bannerPresetId: user.banner_preset_id,
                     bannerPositionX: user.banner_position_x,
                     bannerPositionY: user.banner_position_y,
                     bio: user.bio,
@@ -221,6 +226,8 @@ const getProfile = async (req, res, next) => {
                     },
                     showActiveReader: user.show_active_reader,
                     show_active_reader: user.show_active_reader,
+                    profileCommentReactions: user.profile_comment_reactions || {},
+                    profileCommentShowcaseSettings: user.profile_comment_showcase_settings || {},
                     profileBackground: user.profile_background,
                     profile_background: user.profile_background,
                     profileTexture: user.profile_texture,
@@ -490,17 +497,21 @@ const updateAvatar = async (req, res, next) => {
  */
 const updateBanner = async (req, res, next) => {
     try {
-        const { bannerUrl, positionX, positionY } = req.body;
+        const { bannerUrl, bannerType, bannerPresetId, positionX, positionY } = req.body;
+        const resolvedBannerType = bannerType || (bannerUrl !== undefined ? 'image' : undefined);
+        const updatePresetId = bannerPresetId !== undefined || resolvedBannerType === 'image';
 
         const result = await query(
             `UPDATE users
              SET banner_url = COALESCE($1, banner_url),
                  banner_position_x = COALESCE($2, banner_position_x),
                  banner_position_y = COALESCE($3, banner_position_y),
+                 banner_type = COALESCE($4, banner_type),
+                 banner_preset_id = CASE WHEN $5 THEN $6 ELSE banner_preset_id END,
                  updated_at = NOW()
-             WHERE id = $4
-             RETURNING banner_url, banner_position_x, banner_position_y`,
-            [bannerUrl ?? null, positionX ?? null, positionY ?? null, req.user.id]
+             WHERE id = $7
+             RETURNING banner_url, banner_type, banner_preset_id, banner_position_x, banner_position_y`,
+            [bannerUrl ?? null, positionX ?? null, positionY ?? null, resolvedBannerType ?? null, updatePresetId, bannerPresetId ?? null, req.user.id]
         );
 
         res.json({
@@ -508,6 +519,8 @@ const updateBanner = async (req, res, next) => {
             message: 'Banner actualizado',
             data: {
                 bannerUrl: result.rows[0].banner_url,
+                bannerType: result.rows[0].banner_type,
+                bannerPresetId: result.rows[0].banner_preset_id,
                 bannerPositionX: result.rows[0].banner_position_x,
                 bannerPositionY: result.rows[0].banner_position_y
             }
@@ -1311,6 +1324,7 @@ const updateUserRole = async (req, res, next) => {
             'UPDATE users SET role = $1, updated_at = NOW() WHERE id = $2',
             [role, targetUser.id]
         );
+        invalidateUserCache(targetUser.id);
 
         // Registrar en audit log
         await query(
@@ -1373,6 +1387,7 @@ const updateUserStatus = async (req, res, next) => {
             'UPDATE users SET status = $1, updated_at = NOW() WHERE id = $2',
             [status, targetUser.id]
         );
+        invalidateUserCache(targetUser.id);
 
         // Registrar en audit log
         await query(
@@ -1415,7 +1430,7 @@ const updateUserStatus = async (req, res, next) => {
 const updatePartialUser = async (req, res, next) => {
     try {
         const { id } = req.params;
-        const { theme_mode, show_active_reader } = req.body;
+        const { theme_mode, show_active_reader, profile_comment_reactions, profile_comment_showcase_settings } = req.body;
 
         // Profile updates are owner-only, including requests from administrators.
         if (String(req.user.id) !== String(id)) {
@@ -1442,12 +1457,57 @@ const updatePartialUser = async (req, res, next) => {
             values.push(Boolean(show_active_reader));
         }
 
+        if (typeof profile_comment_reactions !== 'undefined') {
+            const allowedReactions = new Set(['like', 'dislike', '❤️', '😂', '🤯', '🫶', '🙃', '🫪']);
+            if (!profile_comment_reactions || typeof profile_comment_reactions !== 'object' || Array.isArray(profile_comment_reactions)) {
+                return res.status(400).json({ success: false, message: 'Reacciones del perfil inválidas' });
+            }
+            const normalizedReactions = {};
+            for (const [reaction, count] of Object.entries(profile_comment_reactions)) {
+                if (!allowedReactions.has(reaction) || !Number.isInteger(count) || count < 0 || count > 99) {
+                    return res.status(400).json({ success: false, message: 'Cada reacción debe tener un valor entre 0 y 99' });
+                }
+                if (count > 0) normalizedReactions[reaction] = count;
+            }
+            paramCount++;
+            updates.push(`profile_comment_reactions = $${paramCount}::jsonb`);
+            values.push(JSON.stringify(normalizedReactions));
+        }
+
+        if (typeof profile_comment_showcase_settings !== 'undefined') {
+            const allowedKeys = new Set(['backgroundColor', 'borderColor', 'textColor', 'hiddenBadgeIds']);
+            const settings = profile_comment_showcase_settings;
+            const colorPattern = /^#[\da-f]{3}(?:[\da-f]{3})?$/i;
+            if (!settings || typeof settings !== 'object' || Array.isArray(settings)
+                || Object.keys(settings).some(key => !allowedKeys.has(key))) {
+                return res.status(400).json({ success: false, message: 'Personalización del showcase inválida' });
+            }
+            for (const key of ['backgroundColor', 'borderColor', 'textColor']) {
+                if (typeof settings[key] !== 'string' || (settings[key] !== '' && !colorPattern.test(settings[key]))) {
+                    return res.status(400).json({ success: false, message: 'Los colores deben usar formato hexadecimal' });
+                }
+            }
+            if (!Array.isArray(settings.hiddenBadgeIds) || settings.hiddenBadgeIds.length > 100
+                || settings.hiddenBadgeIds.some(id => typeof id !== 'string' || id.length > 60)) {
+                return res.status(400).json({ success: false, message: 'Opciones del showcase inválidas' });
+            }
+            const normalizedSettings = {
+                backgroundColor: settings.backgroundColor,
+                borderColor: settings.borderColor,
+                textColor: settings.textColor,
+                hiddenBadgeIds: [...new Set(settings.hiddenBadgeIds)],
+            };
+            paramCount++;
+            updates.push(`profile_comment_showcase_settings = $${paramCount}::jsonb`);
+            values.push(JSON.stringify(normalizedSettings));
+        }
+
         if (updates.length === 0) {
             return res.json({ success: true, message: 'Nada que actualizar' });
         }
 
         values.push(id);
-        const queryText = `UPDATE users SET ${updates.join(', ')}, updated_at = NOW() WHERE id = $${paramCount + 1} RETURNING theme_mode, show_active_reader`;
+        const queryText = `UPDATE users SET ${updates.join(', ')}, updated_at = NOW() WHERE id = $${paramCount + 1} RETURNING theme_mode, show_active_reader, profile_comment_reactions, profile_comment_showcase_settings`;
 
         const result = await query(queryText, values);
 
@@ -1463,7 +1523,9 @@ const updatePartialUser = async (req, res, next) => {
                     theme: {
                         colorScheme: result.rows[0].theme_mode
                     },
-                    showActiveReader: result.rows[0].show_active_reader
+                    showActiveReader: result.rows[0].show_active_reader,
+                    profileCommentReactions: result.rows[0].profile_comment_reactions || {},
+                    profileCommentShowcaseSettings: result.rows[0].profile_comment_showcase_settings || {}
                 }
             }
         });

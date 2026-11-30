@@ -1002,6 +1002,72 @@ const removeVote = async (req, res, next) => {
     }
 };
 
+const VALID_COMMENT_EMOJIS = ['❤️', '😂', '🤯', '🫶', '🙃', '🫪'];
+
+/** Get emoji reaction counts and the viewer's selection for a set of comments. */
+const getEmojiReactions = async (req, res, next) => {
+    try {
+        const commentIds = String(req.query.commentIds || '').split(',').filter(Boolean).slice(0, 100);
+        if (!commentIds.length) return res.json({ success: true, data: { reactions: {} } });
+        if (commentIds.some(id => !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))) {
+            return res.status(400).json({ success: false, message: 'ID de comentario inválido' });
+        }
+
+        const result = await query(
+            `SELECT comment_id, emoji, COUNT(*)::int AS count,
+                    bool_or(user_id = $2) AS mine
+             FROM comment_emoji_reactions
+             WHERE comment_id = ANY($1::uuid[])
+             GROUP BY comment_id, emoji`,
+            [commentIds, req.user?.id || null]
+        );
+        const reactions = {};
+        for (const row of result.rows) {
+            const id = String(row.comment_id);
+            reactions[id] ||= { counts: {}, mine: null };
+            reactions[id].counts[row.emoji] = row.count;
+            if (row.mine) reactions[id].mine = row.emoji;
+        }
+        res.json({ success: true, data: { reactions } });
+    } catch (error) { next(error); }
+};
+
+/** Set or remove a comment emoji reaction. */
+const setEmojiReaction = async (req, res, next) => {
+    try {
+        const { id } = req.params;
+        const { emoji } = req.body || {};
+        if (emoji !== null && !VALID_COMMENT_EMOJIS.includes(emoji)) {
+            return res.status(400).json({ success: false, message: 'Emoji inválido' });
+        }
+        const comment = await query('SELECT id FROM comments WHERE id = $1 AND status = \'visible\'', [id]);
+        if (!comment.rowCount) return res.status(404).json({ success: false, message: 'Comentario no encontrado' });
+
+        if (emoji === null) {
+            await query('DELETE FROM comment_emoji_reactions WHERE user_id = $1 AND comment_id = $2', [req.user.id, id]);
+        } else {
+            await query(
+                `INSERT INTO comment_emoji_reactions (user_id, comment_id, emoji)
+                 VALUES ($1, $2, $3)
+                 ON CONFLICT (user_id, comment_id) DO UPDATE SET emoji = EXCLUDED.emoji, created_at = NOW()`,
+                [req.user.id, id, emoji]
+            );
+        }
+
+        const result = await query(
+            'SELECT emoji, COUNT(*)::int AS count FROM comment_emoji_reactions WHERE comment_id = $1 GROUP BY emoji',
+            [id]
+        );
+        const counts = Object.fromEntries(result.rows.map(row => [row.emoji, row.count]));
+        try {
+            const clients = req.app?.locals?.sseClients || [];
+            const payload = JSON.stringify({ commentId: id, emojiCounts: counts, userId: req.user.id, myEmoji: emoji });
+            clients.forEach(client => { try { client.res.write(`event: comment.reaction\ndata: ${payload}\n\n`); } catch (_) { /* noop */ } });
+        } catch (_) { /* noop */ }
+        res.json({ success: true, data: { counts, myEmoji: emoji } });
+    } catch (error) { next(error); }
+};
+
 /**
  * Obtener reacciones del usuario para los comentarios de un target
  * GET /api/comments/my-reactions?targetType=request&targetId=<id>
@@ -1479,6 +1545,8 @@ module.exports = {
     likeComment,
     dislikeComment,
     removeVote,
+    getEmojiReactions,
+    setEmojiReaction,
     getMyReactions,
     pinComment,
     unpinComment,

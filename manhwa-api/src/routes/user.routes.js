@@ -11,7 +11,7 @@ const progressController = require('../controllers/progress.controller');
 const achievementController = require('../controllers/achievement.controller');
 const { authenticate, optionalAuth } = require('../middleware/auth');
 const { requirePermission, requireRole } = require('../middleware/authorize');
-const { requireApiKeyOrAuth } = require('../middleware/apiKey');
+const { allowPublicRead } = require('../middleware/apiKey');
 const { paginationValidation } = require('../middleware/validators');
 const { normalizeSocialLinks } = require('../utils/socialLinks');
 const { validateFavoriteCharacters } = require('../utils/favoriteCharacters');
@@ -91,7 +91,7 @@ const usernameParam = [
 
 // Rutas públicas
 // Endpoint para chequear disponibilidad de username
-router.get('/check-username', requireApiKeyOrAuth, validate([
+router.get('/check-username', allowPublicRead, validate([
     queryValidator('username').trim().notEmpty().withMessage('Username requerido').isLength({ max: 50 }),
 ]), userController.checkUsername);
 // Endpoint para top usuarios por racha
@@ -99,7 +99,7 @@ router.get('/top-streak', userController.getTopUsersByStreak);
 // Endpoint para top usuarios por experiencia (XP)
 router.get('/top-xp', userController.getTopUsersByXP);
 // Endpoint para validar username (sin consultar DB) usando usernameValidator
-router.get('/validate-username', requireApiKeyOrAuth, validate([
+router.get('/validate-username', allowPublicRead, validate([
     queryValidator('username').trim().notEmpty().withMessage('Username requerido').isLength({ max: 50 }),
 ]), userController.validateUsername);
 
@@ -124,6 +124,8 @@ router.put('/profile', validate(updateProfileValidation), userController.updateP
 router.put('/avatar', userController.updateAvatar);
 router.put('/banner', validate([
     body('bannerUrl').optional().isString().withMessage('URL del banner inválida'),
+    body('bannerType').optional().isIn(['image', 'animated_preset']).withMessage('Tipo de banner inválido'),
+    body('bannerPresetId').optional({ nullable: true }).isIn(['premium-1', 'premium-2', 'premium-3']).withMessage('Preset de banner inválido'),
     body('positionX').optional().isInt({ min: 0, max: 100 }).withMessage('La posición horizontal debe estar entre 0 y 100').toInt(),
     body('positionY').optional().isInt({ min: 0, max: 100 }).withMessage('La posición vertical debe estar entre 0 y 100').toInt(),
 ]), userController.updateBanner);

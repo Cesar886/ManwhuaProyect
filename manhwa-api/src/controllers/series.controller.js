@@ -28,8 +28,7 @@ const listSeries = async (req, res, next) => {
             genre,
             sort = 'updated_at',
             order = 'desc',
-            search,
-            adult = 'false'
+            search
         } = req.query;
 
         let whereClause = 'WHERE s.deleted_at IS NULL AND s.chapter_count > 0';
@@ -37,11 +36,7 @@ const listSeries = async (req, res, next) => {
         let paramCount = 0;
 
         // Filtrar contenido adulto
-        if (adult === 'only') {
-            whereClause += ' AND s.is_adult = true';
-        } else if (adult !== 'true') {
-            whereClause += ' AND s.is_adult = false';
-        }
+        whereClause += ' AND s.is_adult = false';
 
         if (status) {
             paramCount++;
@@ -254,8 +249,8 @@ const getSeriesDetail = async (req, res, next) => {
                     (SELECT score FROM ratings WHERE user_id = $2 AND series_id = s.id) as user_rating
              FROM series s
              LEFT JOIN authors a ON s.author_id = a.id
-             LEFT JOIN authors ar ON s.artist_id = ar.id
-             WHERE s.slug = $1 AND s.deleted_at IS NULL`,
+             LEFT JOIN artists ar ON s.artist_id = ar.id
+             WHERE s.slug = $1 AND s.deleted_at IS NULL AND s.is_adult = false`,
             [slug, req.user?.id || null]
         );
 
@@ -1574,6 +1569,27 @@ const updateSeries = async (req, res, next) => {
             delete updates.author;
         }
 
+        // El artista usa su propia tabla (artists), a diferencia del autor.
+        let artistId = null;
+        if (updates.artist && typeof updates.artist === 'string' && updates.artist.trim()) {
+            const artistName = updates.artist.trim();
+            const artistSlug = artistName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+
+            try {
+                const artistResult = await query(
+                    `INSERT INTO artists (name, slug) VALUES ($1, $2)
+                     ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name
+                     RETURNING id`,
+                    [artistName, artistSlug]
+                );
+                artistId = artistResult.rows[0].id;
+                logger.debug(`   Artista procesado: ${artistName} (ID: ${artistId})`);
+            } catch (artistError) {
+                logger.warn(`⚠️ Error procesando artista "${artistName}":`, artistError.message);
+            }
+            delete updates.artist;
+        }
+
         // Construir query de actualización
         // NOTA: NO incluir 'slug' ni 'author' en campos permitidos
         // author se maneja mediante author_id
@@ -1607,6 +1623,12 @@ const updateSeries = async (req, res, next) => {
             paramCount++;
             updateFields.push(`author_id = $${paramCount}`);
             values.push(authorId);
+        }
+
+        if (artistId) {
+            paramCount++;
+            updateFields.push(`artist_id = $${paramCount}`);
+            values.push(artistId);
         }
 
         for (const [key, value] of Object.entries(updates)) {
@@ -1679,6 +1701,7 @@ const updateSeries = async (req, res, next) => {
         const updatedSeriesResult = await query(
             `SELECT s.*, 
                     a.name as author_name,
+                    ar.name as artist_name,
                     COALESCE(
                         (SELECT json_agg(json_build_object('id', g.id, 'name', g.name, 'slug', g.slug))
                          FROM series_genres sg JOIN genres g ON sg.genre_id = g.id
@@ -1687,6 +1710,7 @@ const updateSeries = async (req, res, next) => {
                     ) as genres
              FROM series s 
              LEFT JOIN authors a ON s.author_id = a.id
+             LEFT JOIN artists ar ON s.artist_id = ar.id
              WHERE s.id = $1`,
             [seriesId]
         );
@@ -1708,6 +1732,7 @@ const updateSeries = async (req, res, next) => {
                 contentType: updatedSeries.content_type,
                 releaseYear: updatedSeries.release_year,
                 author: updatedSeries.author_name || null,
+                artist: updatedSeries.artist_name || null,
                 genres: updatedSeries.genres,
                 coverUrlTmo: updatedSeries.cover_url_tmo,
                 source: updatedSeries.source,
@@ -2399,7 +2424,7 @@ const getTop10ByCountry = async (req, res, next) => {
         const lang = (req.query.lang === 'en' || req.query.lang === 'es')
             ? req.query.lang
             : null;
-        const includeAdult = req.query.adult === 'true';
+        const includeAdult = false;
 
         const resolvedFrom = validOverride ? 'query' : (detected ? 'header-or-geoip' : 'none');
         const cacheKey = top10CacheKey(country, lang, includeAdult);
