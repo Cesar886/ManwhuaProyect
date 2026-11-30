@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { buildCatalogFallback, selectValidRows, validSeries } from '@/lib/homeRowValidation.mjs';
-import { SERVER_API_BASE } from '@/config';
+import { SERVER_API_BASE, SITE_URL } from '@/config';
 import { visitorApiHeaders } from '@/lib/visitorApiHeaders';
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +28,7 @@ function historyFrom(body) {
 
 async function fetchCatalog(request) {
   const res = await fetch(CATALOG_URL, {
-    headers: { Accept: 'application/json', ...visitorApiHeaders(request) },
+    headers: { Accept: 'application/json', Origin: SITE_URL, ...visitorApiHeaders(request) },
     cache: 'no-store',
     signal: AbortSignal.timeout(5000),
   });

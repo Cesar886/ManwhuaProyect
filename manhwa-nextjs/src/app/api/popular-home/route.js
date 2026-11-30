@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { SERVER_API_BASE } from '@/config';
+import { SERVER_API_BASE, SITE_URL } from '@/config';
 import { selectValidRows } from '@/lib/homeRowValidation.mjs';
 import { createHash } from 'node:crypto';
 import { visitorApiHeaders } from '@/lib/visitorApiHeaders';
@@ -15,7 +15,7 @@ export async function GET(request) {
   const started = Date.now();
   try {
     const response = await fetch(`${HOME_ROWS_URL}?lang=${lang}&adult=false`, {
-      headers: { Accept: 'application/json', ...visitorApiHeaders(request) },
+      headers: { Accept: 'application/json', Origin: SITE_URL, ...visitorApiHeaders(request) },
       cache: 'no-store',
       signal: AbortSignal.timeout(5000),
     });

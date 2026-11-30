@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { visitorApiHeaders } from '@/lib/visitorApiHeaders';
+import { SITE_URL } from '@/config';
 
 const AI_BASE_URL = (process.env.NEXT_PUBLIC_AI_API_URL || 'https://ai.manhwaimperial.site/api/read')
   .replace('/api/read', '');
@@ -78,6 +79,7 @@ async function getCatalogMaps(request) {
     const res = await fetch(SPACES_URL, {
       headers: {
         Accept: 'application/json',
+        Origin: SITE_URL,
         ...visitorApiHeaders(request),
       },
       next: { revalidate: 0 },
