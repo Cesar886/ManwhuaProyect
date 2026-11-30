@@ -518,6 +518,7 @@
 .heroDetailsRow .heroAuthor {
   min-width: 0;
   margin: 0;
+  flex: 0 0 100%;
 }
 
 .heroDetailsRow .desktopSecondaryActions {

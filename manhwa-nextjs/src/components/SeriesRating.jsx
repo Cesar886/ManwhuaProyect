@@ -232,8 +232,8 @@ export default function SeriesRating({
       )}
 
       <p style={{
-        fontSize: '0.85rem',
-        fontWeight: compact ? 400 : 600,
+        fontSize: compact ? '0.78rem' : '0.85rem',
+        fontWeight: 400,
         color: '#FBBF24',
         margin: 0,
         whiteSpace: 'nowrap',
