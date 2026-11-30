@@ -108,7 +108,7 @@ NODE
 
 # Snapshot and verify before migration. A code rollback cannot undo schema changes.
 backup="$shared/backups/$release_id.dump"
-(cd "$release_root/api/releases/$release_id" && node scripts/backup-db.js "$backup")
+(cd "$release_root/api/releases/$release_id" && runuser -u "$service_user" -- node scripts/backup-db.js "$backup")
 (cd "$release_root/api/releases/$release_id" && runuser -u "$service_user" -- npm run migrate:all)
 
 for component in "${components[@]}"; do
