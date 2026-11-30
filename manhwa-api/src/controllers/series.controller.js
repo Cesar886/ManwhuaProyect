@@ -285,7 +285,11 @@ const getSeriesDetail = async (req, res, next) => {
             views: c.view_count,
             isPremium: c.is_premium
         }));
-        const chapterCount = Number(series.chapter_count) || 0;
+        // When chapter rows exist, use their published count as the source of
+        // truth; chapter_count can lag behind imports and overstate the list.
+        const chapterCount = storedChapters.length > 0
+            ? storedChapters.length
+            : Number(series.chapter_count) || 0;
         const chapters = storedChapters.length > 0
             ? storedChapters
             : Array.from({ length: chapterCount }, (_, itemIndex) => ({
@@ -341,7 +345,7 @@ const getSeriesDetail = async (req, res, next) => {
                         likes: series.likes_count,
                         rating: parseFloat(series.rating_average),
                         ratingCount: series.rating_count,
-                        chapterCount: series.chapter_count,
+                        chapterCount,
                         commentCount: series.comment_count
                     },
                     metaTitle: series.meta_title,

@@ -19,11 +19,13 @@ function validSeries(series, lang, adultMode = false) {
 async function loadSeriesBySlugs(slugs) {
     if (!slugs.length) return new Map();
     const result = await query(`
-        SELECT s.id, s.slug, s.title, s.language, s.is_adult, s.chapter_count,
+        SELECT s.id, s.slug, s.title, s.language, s.is_adult,
+               COALESCE(NULLIF(COUNT(c.id), 0), s.chapter_count) AS chapter_count,
                s.deleted_at, s.content_type, s.cover_url, s.cover_url_web,
                s.cover_url_tmo, s.cover_url_oni, s.status,
                COALESCE(array_agg(g.name) FILTER (WHERE g.name IS NOT NULL), '{}') AS genres
         FROM series s
+        LEFT JOIN chapters c ON c.series_id = s.id AND c.is_published = true
         LEFT JOIN series_genres sg ON sg.series_id = s.id
         LEFT JOIN genres g ON g.id = sg.genre_id
         WHERE s.slug = ANY($1::text[])

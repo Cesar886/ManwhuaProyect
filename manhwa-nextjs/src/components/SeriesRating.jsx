@@ -212,8 +212,8 @@ export default function SeriesRating({
     <div
       style={{
         display: 'flex',
-        flexDirection: compact ? 'row' : 'column',
-        alignItems: 'center',
+        flexDirection: 'column',
+        alignItems: compact ? 'flex-start' : 'center',
         padding: compact ? '0 0.7rem' : '24px 0',
         gap: '4px',
       }}
@@ -233,7 +233,7 @@ export default function SeriesRating({
 
       <p style={{
         fontSize: '0.85rem',
-        fontWeight: 600,
+        fontWeight: compact ? 400 : 600,
         color: '#FBBF24',
         margin: 0,
         whiteSpace: 'nowrap',
