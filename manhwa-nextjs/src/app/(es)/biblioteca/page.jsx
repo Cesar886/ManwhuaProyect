@@ -56,8 +56,15 @@ export const metadata = {
 export const revalidate = 300
 
 async function getInitialSeries() {
-  const result = await fetchInternalJson('/spaces/manhwas', { revalidate: 300, requireNonEmpty: true })
-  return extractSeries(result)
+  try {
+    const result = await fetchInternalJson('/spaces/manhwas', { revalidate: 300, requireNonEmpty: true })
+    return extractSeries(result)
+  } catch (error) {
+    // Keep the route usable when the catalog API is temporarily unavailable.
+    // BibliotecaClient will load the catalog in the browser when SSR has no data.
+    console.error('[biblioteca] Initial catalog unavailable; rendering client fallback', error)
+    return []
+  }
 }
 
 export default async function BibliotecaPage() {

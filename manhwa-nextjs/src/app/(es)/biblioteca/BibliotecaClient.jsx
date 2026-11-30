@@ -202,7 +202,7 @@ export default function BibliotecaClient({ initialSeries = [], lang = 'es' }) {
         error: spacesError,
         refresh,
         isFromCache
-    } = useSpaces();
+    } = useSpaces({ enabled: initialSeries.length === 0 });
 
     // 2. Memoización de Datos Base
     // Preferir datos SSR sobre datos del hook (más rápido y más fresh para SEO)
