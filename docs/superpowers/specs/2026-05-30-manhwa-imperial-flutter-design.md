@@ -23,7 +23,7 @@ The existing codebase lives at `~/ManwhuasProyect/`:
 
 | Decision | Choice | Rationale |
 |---|---|---|
-| API key handling | Embed in app (same as web `NEXT_PUBLIC_INTERNAL_API_KEY`) | Known risk, accepted. Same as web frontend. |
+| API key handling | Do not embed an internal API key in the app | Public reads use rate limits; protected writes require JWT. |
 | Authentication | JWT in `flutter_secure_storage` | Cookies (httpOnly) don't work natively in mobile HTTP clients |
 | Offline support | Basic — cache last 20 series + all local progress | Balance between complexity and usefulness |
 | State management | Riverpod | Modern, low boilerplate, great async support |
@@ -41,7 +41,7 @@ manhwa-flutter/
         api_client.dart          # Dio instance + base config
         interceptors/
           auth_interceptor.dart  # Attaches Bearer token
-          api_key_interceptor.dart # Attaches x-api-key
+          api_key_interceptor.dart # Attaches timezone and origin headers only
           error_interceptor.dart   # 401 → logout, retry with refresh
       auth/
         auth_provider.dart       # AsyncNotifier<User?>
@@ -128,12 +128,11 @@ manhwa-flutter/
 ### Base config
 - **Production URL**: `https://manhwaimperial.site/api`
 - **Headers on every request**:
-  - `x-api-key: <INTERNAL_API_KEY>` — read value from `manhwa-nextjs/.env` → `NEXT_PUBLIC_INTERNAL_API_KEY`. Store in `core/api/api_constants.dart` as a compile-time constant.
   - `Authorization: Bearer <jwt>` (if authenticated)
   - `x-timezone: <device_timezone>`
 
 ### Dio interceptors (order matters)
-1. `ApiKeyInterceptor` — adds `x-api-key` header
+1. `ApiKeyInterceptor` — adds timezone and origin headers only (legacy name; no internal key)
 2. `AuthInterceptor` — adds `Authorization` if token exists in SecureStorage
 3. `ErrorInterceptor` — on 401: try refresh token → on fail: clear storage + redirect to login
 
