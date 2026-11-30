@@ -1,13 +1,12 @@
 import { SERVER_API_BASE, SITE_URL } from '@/config'
 import { fetchInternalJson } from './serverFetch'
+import { visitorApiHeaders, currentVisitorApiHeaders } from '@/lib/visitorApiHeaders'
 
-const API_KEY = process.env.INTERNAL_API_KEY || process.env.NEXT_PUBLIC_INTERNAL_API_KEY || ''
 
 /** Headers comunes para todos los fetches SSR internos */
 const sseHeaders = () => ({
   'Accept': 'application/json',
   'Origin': SITE_URL,
-  ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
 })
 
 export async function fetchSeriesForSEO(slug) {
@@ -21,7 +20,9 @@ export async function fetchSeriesForSEO(slug) {
 
     const databaseSeries = databaseResult?.data?.series || databaseResult?.data || databaseResult || null
     const spacesSeries = spacesResult?.data || spacesResult || null
-    if (!databaseSeries && !spacesSeries) throw new Error('Series not found in internal API')
+    // Both backends returning 404 is a real missing slug, not an upstream
+    // failure. Callers already use notFound() for a null series.
+    if (!databaseSeries && !spacesSeries) return null
 
     const chapters = Array.isArray(spacesSeries?.chapters)
       ? spacesSeries.chapters
@@ -64,7 +65,7 @@ export async function fetchChapterRatingForSEO(slug, chapterNum) {
     const url = `${SERVER_API_BASE}/chapters/${slug}/${chapterNum}/rating`
     const res = await fetch(url, {
       next: { revalidate: 600 },
-      headers: sseHeaders(),
+      headers: { ...sseHeaders(), ...await currentVisitorApiHeaders() },
     })
 
     if (!res.ok) return null
@@ -81,12 +82,12 @@ export async function fetchChapterRatingForSEO(slug, chapterNum) {
   }
 }
 
-export async function fetchAllSeriesForSitemap() {
+export async function fetchAllSeriesForSitemap(request) {
   try {
     const url = `${SERVER_API_BASE}/spaces/manhwas`
     const res = await fetch(url, {
       cache: 'no-store',
-      headers: sseHeaders(),
+      headers: { ...sseHeaders(), ...visitorApiHeaders(request) },
     })
 
     if (!res.ok) {

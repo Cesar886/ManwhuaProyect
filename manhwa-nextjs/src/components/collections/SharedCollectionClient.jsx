@@ -238,7 +238,6 @@ export default function SharedCollectionClient({ collection: initial, lang = 'es
             onPointerUp={endLongPress}
             onPointerCancel={endLongPress}
             onPointerLeave={endLongPress}
-            onContextMenu={(event) => { if (activeMoveId === item.id) event.preventDefault(); }}
             onClickCapture={(event) => {
               if (suppressCardClickRef.current === item.id) {
                 event.preventDefault();

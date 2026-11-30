@@ -10,21 +10,22 @@ import {
 } from '@tabler/icons-react';
 import { PremiumSkeletonGrid } from '@/components/PremiumSkeleton';
 import ManhwaCover from '@/components/ManhwaCover';
-import { isAdultSeries } from '@/utils/adultContent';
 import styles from './Home.module.css';
 import { getCoverUrls, normalizeImageUrl } from '@/utils/imageUtils';
 import { endpoint } from '@/config';
 import Header from '@/components/Header';
 import { getImageAlt, getAnchorText } from '@/lib/seo/constants';
-import { slugifyQuery, getSearchHistory } from '@/utils/iaSearchHistory';
-import { filterAvailableSeries, filterAvailableSeriesForLang, filterByLanguage, hasAvailableChapters } from '@/utils/adultContent';
+import { slugifyQuery, getSearchHistory, historyNamespace } from '@/utils/iaSearchHistory';
+import { filterAvailableSeries, filterAvailableSeriesForLang, filterByLanguage } from '@/utils/adultContent';
 import { useAuth } from '@/contexts/AuthContext';
 import { getRecentProgress } from '@/api/progress';
 import { getLastViewedSeries } from '@/utils/lastViewed';
 import { useLang } from '@/hooks/useLang';
+import { buildCatalogFallback, selectValidRows } from '@/lib/homeRowValidation.mjs';
+import { readHomeRows, writeHomeRows, readPublicHomeRows, writePublicHomeRows } from '@/lib/homeStorage.mjs';
 import { getLocalizedPath } from '@/utils/i18nRoutes';
+import { getFirstReadableChapterPath } from '@/lib/home/chapterLink.mjs';
 
-const API_KEY = process.env.NEXT_PUBLIC_INTERNAL_API_KEY || ''
 // Portadas verificadas para registros locales que no tienen URL en ninguna
 // columna ni en las recomendaciones cargadas por la home.
 const HOME_COVER_FALLBACKS = {
@@ -37,13 +38,6 @@ const PERSONALIZED_ALGO_NAME = 'home_personalized_carousel_v2'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const isUuid = (value) => UUID_RE.test(String(value || '').trim())
-
-// Module-level cache to avoid hitting the AI endpoint on every mount/re-render.
-// Keyed by sourceSlug, stores { items, sourceTitle, aiQuery, sourceMode, expiresAt }.
-const SMART_RECO_CACHE = new Map()
-const SMART_RECO_TTL_MS = 30 * 60 * 1000 // 30 min
-// Tracks in-flight slugs so concurrent invocations (React StrictMode) don't double-fetch
-const SMART_RECO_INFLIGHT = new Set()
 
 const TRACK_RECO_IMPRESSION_URL = endpoint('track', 'recommendation-impression')
 const TRACK_RECO_CLICK_URL = endpoint('track', 'recommendation-click')
@@ -223,7 +217,7 @@ async function fetchPersistentFeedbackByQuery(queries = []) {
     const res = await fetch(url, {
       method: 'GET',
       credentials: 'include',
-      headers: { 'Accept': 'application/json', ...(API_KEY ? { 'x-api-key': API_KEY } : {}) },
+      headers: { 'Accept': 'application/json' },
     })
 
     if (!res.ok) return {}
@@ -253,7 +247,7 @@ function sendPersistentRecommendationImpression({ impressionId, seriesId, query,
   fetch(TRACK_RECO_IMPRESSION_URL, {
     method: 'POST',
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...(API_KEY ? { 'x-api-key': API_KEY } : {}) },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
     keepalive: true,
   }).catch(() => {})
@@ -272,7 +266,7 @@ function sendPersistentRecommendationClick({ impressionId, seriesId }) {
   fetch(TRACK_RECO_CLICK_URL, {
     method: 'POST',
     credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...(API_KEY ? { 'x-api-key': API_KEY } : {}) },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
     keepalive: true,
   }).catch(() => {})
@@ -331,9 +325,27 @@ function RatingBadge({ value, className }) {
 // Si no hay datos iniciales, los carga client-side como fallback
 // ============================================================================
 
-export default function HomeClient({ initialSeries = [], lang: propLang }) {
+function InitialSeriesLinks({ title, series, className }) {
+  if (!Array.isArray(series) || series.length === 0) return null
+  return (
+    <section className={className} aria-label={title}>
+      <h2 className={styles.initialSectionTitle}>{title}</h2>
+      <div className={styles.initialSeriesLinks}>
+        {series.map(item => (
+          <Link key={item.slug} href={`/manhwa/${item.slug}`} className={styles.initialSeriesLink}>
+            {item.title}
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export default function HomeClient({ initialSeries = [], initialRecent = [], initialPopular = [], lang: propLang }) {
   const { lang: detectedLang, t } = useLang();
   const lang = propLang || detectedLang;
+  const { user, loading: authLoading } = useAuth()
+  const homeScope = authLoading ? '' : `${user?.id ? `user:${user.id}` : 'guest'}:${lang}`
   
   const [series, setSeries] = useState(initialSeries)
   const availableSeries = useMemo(() => filterAvailableSeries(series), [series])
@@ -345,18 +357,18 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
     () => availableSeries.filter((item) => item?.slug),
     [availableSeries],
   )
-  const dailySourceCandidates = useMemo(
-    () => heroCandidateSeries.slice().sort((a, b) => String(a.slug || '').localeCompare(String(b.slug || ''))),
-    [heroCandidateSeries],
-  )
   const [loading, setLoading] = useState(initialSeries.length === 0)
   const [error, setError] = useState(null)
   const [isFromCache, setIsFromCache] = useState(false)
-  const [popularCategories, setPopularCategories] = useState([])
+  const [popularState, setPopularState] = useState({ scope: '', rows: [] })
+  const popularCategories = useMemo(
+    () => popularState.scope === homeScope ? popularState.rows : [],
+    [popularState, homeScope],
+  )
   const [popularLoading, setPopularLoading] = useState(true)
   const [recentReads, setRecentReads] = useState([])
   const [recentLoading, setRecentLoading] = useState(true)
-  const [smartRecommendation, setSmartRecommendation] = useState({
+  const [smartRecommendationState, setSmartRecommendation] = useState({
     loading: false,
     sourceTitle: '',
     sourceSlug: '',
@@ -364,13 +376,19 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
     sourceMode: 'daily',
     items: [],
   })
-  const [personalizedRows, setPersonalizedRows] = useState([])
+  const [personalizedState, setPersonalizedState] = useState({ scope: '', rows: [] })
   const [personalizedLoading, setPersonalizedLoading] = useState(true)
   const [persistentFeedbackByQuery, setPersistentFeedbackByQuery] = useState({})
   const [top10, setTop10] = useState({ loading: true, country: null, series: [] })
   const [heroIndex, setHeroIndex] = useState(0)
   const [heroDir, setHeroDir] = useState(1)
-  const { user } = useAuth()
+  const smartRecommendation = smartRecommendationState.scope === homeScope
+    ? smartRecommendationState
+    : { loading: false, sourceTitle: '', sourceSlug: '', aiQuery: '', sourceMode: 'daily', items: [] }
+  const personalizedRows = useMemo(
+    () => personalizedState.scope === homeScope ? personalizedState.rows : [],
+    [personalizedState, homeScope],
+  )
   // Las recomendaciones a veces traen una portada para una serie que el
   // catálogo inicial y el Top 10 recibieron sin ninguna URL.
   const homeCoversBySlug = useMemo(() => {
@@ -393,33 +411,7 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
   const seenCarouselImpressionsRef = useRef(new Set())
   const seenCarouselItemImpressionsRef = useRef(new Set())
   const impressionIdByItemRef = useRef({})
-
-  const getFeaturedSourceSeries = (seriesList = []) => {
-    return availableSeries.find((item) => item?.slug && item?.title) || seriesList.find((item) => item?.slug && item?.title) || null
-  }
-
-  const getHistorySourceSeries = (recentList = []) => {
-    return recentList.find((item) => item?.series?.slug && item?.series?.title)?.series || null
-  }
-
-  // Fallback behavioral: última serie que el usuario visitó (localStorage, anon o logueado)
-  const getLastViewedSourceSeries = () => {
-    const stored = getLastViewedSeries()
-    if (!stored?.slug || !stored?.title) return null
-    // Intentar resolver contra el catálogo disponible para obtener datos completos
-    const matched = availableSeries.find((item) => item?.slug && String(item.slug) === String(stored.slug))
-    if (matched) return matched
-    // Si no está en el catálogo cargado, devolver un stub mínimo (slug + title)
-    return { slug: stored.slug, title: stored.title, coverUrl: stored.cover || null }
-  }
-
-  const getDailyRotatingSourceSeries = (date = new Date()) => {
-    if (dailySourceCandidates.length === 0) return null
-
-    const dayKey = date.toISOString().slice(0, 10)
-    const seed = dayKey.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0)
-    return dailySourceCandidates[seed % dailySourceCandidates.length]
-  }
+  const lastPersonalizedRequestRef = useRef('')
 
   // Solo carga client-side si el server no pudo proveer datos (fallback)
   useEffect(() => {
@@ -434,7 +426,6 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
           headers: {
             'Accept': 'application/json',
             'Cache-Control': 'max-age=300',
-            ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
           },
         })
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -474,34 +465,46 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
     return () => { cancelled = true }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Cargar queries populares via API route del servidor (caché compartido server-side)
-  // El servidor gestiona las llamadas a la IA — el cliente solo hace 1 request
+  // Leer filas públicas ya validadas por la API contra PostgreSQL.
   useEffect(() => {
     let cancelled = false
     const loadPopular = async () => {
+      if (!homeScope) return
+      const saved = readPublicHomeRows(window.localStorage, homeScope, lang)
+      if (saved.length) setPopularState({ scope: homeScope, rows: saved })
       try {
         setPopularLoading(true)
         const res = await fetch(`/api/popular-home?lang=${lang}`, {
           headers: { 'Accept': 'application/json', 'X-Lang': lang },
+          cache: 'no-store',
         })
         if (!res.ok || cancelled) return
         let data
         try {
           const json = await res.json()
           data = json?.data
+          if (!cancelled && Array.isArray(data)) {
+            const rows = selectValidRows(data, lang, 10)
+            const complete = Boolean(json?.complete && rows.length === 10
+              && rows.filter((row) => row.type === 'popular').length === 5
+              && rows.filter((row) => row.type === 'similar').length === 5)
+            if (complete) {
+              writePublicHomeRows(window.localStorage, homeScope, lang, rows)
+              setPopularState({ scope: homeScope, rows })
+            } else if (!saved.length) {
+              setPopularState({ scope: homeScope, rows })
+            }
+          }
         } catch { return }
-        if (!cancelled && Array.isArray(data) && data.length > 0) {
-          setPopularCategories(data)
-        }
       } catch {
-        // Silencioso — la sección simplemente no aparece
+        // Un fallo transitorio conserva la última respuesta completa del ámbito actual.
       } finally {
         if (!cancelled) setPopularLoading(false)
       }
     }
     loadPopular()
     return () => { cancelled = true }
-  }, [lang])
+  }, [lang, homeScope])
 
   useEffect(() => {
     let cancelled = false
@@ -536,169 +539,50 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
     return () => { cancelled = true }
   }, [user, user?.id])
 
+  // Una fila de respaldo del catálogo: disponible sin historial, IA ni cuota diaria.
   useEffect(() => {
-    let cancelled = false
-
-    const loadSmartRecommendation = async () => {
-      const historySourceSeries = user ? getHistorySourceSeries(recentReads) : null
-      const lastViewedSourceSeries = getLastViewedSourceSeries()
-      const dailySourceSeries = getDailyRotatingSourceSeries()
-      // Prioridad: progreso autenticado → última vista (localStorage) → rotativa diaria → featured
-      const sourceSeries = historySourceSeries || lastViewedSourceSeries || dailySourceSeries || getFeaturedSourceSeries(series)
-
-      if (user && recentLoading) {
-        setSmartRecommendation((prev) => ({ ...prev, loading: true }))
-        return
-      }
-
-      if (!sourceSeries?.slug || !sourceSeries?.title) {
-        if (!cancelled) {
-          setSmartRecommendation({ loading: false, sourceTitle: '', sourceSlug: '', aiQuery: '', sourceMode: 'daily', items: [] })
-        }
-        return
-      }
-
-      const sourceTitle = String(sourceSeries.title || '').trim()
-      const sourceSlug = String(sourceSeries.slug || '').trim()
-      const sourceMode = historySourceSeries
-        ? 'history'
-        : (lastViewedSourceSeries && sourceSeries === lastViewedSourceSeries ? 'lastViewed' : 'daily')
-      const aiQuery = sourceTitle ? (lang === 'en' ? `manhwas similar to ${sourceTitle}` : `manhwas similares a ${sourceTitle}`) : ''
-      const availableFallback = availableSeries
-        .filter((item) => item?.slug && item.slug !== sourceSlug)
-        .slice(0, 8)
-
-      // Serve from module-level cache to avoid rate-limiting the AI endpoint
-      const cached = SMART_RECO_CACHE.get(sourceSlug)
-      if (cached && cached.expiresAt > Date.now()) {
-        if (!cancelled) {
-          setSmartRecommendation({
-            loading: false,
-            sourceTitle: cached.sourceTitle,
-            sourceSlug,
-            aiQuery: cached.aiQuery,
-            sourceMode: cached.sourceMode,
-            items: cached.items,
-          })
-        }
-        return
-      }
-
-      // Prevent duplicate concurrent fetches (React StrictMode double-invokes effects)
-      if (SMART_RECO_INFLIGHT.has(sourceSlug)) return
-      SMART_RECO_INFLIGHT.add(sourceSlug)
-
-      setSmartRecommendation(prev => ({ ...prev, loading: true }))
-
-      try {
-        const aiRes = await fetch(endpoint('search', 'ai/read'), {
-          method: 'POST',
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
-          },
-          body: JSON.stringify({
-            messages: [{ role: 'user', content: aiQuery }],
-          }),
-        })
-
-        let relatedRaw = []
-
-        if (aiRes.ok) {
-          try {
-            const aiJson = await aiRes.json()
-            const aiSeries = Array.isArray(aiJson?.series)
-              ? aiJson.series
-              : Array.isArray(aiJson?.data?.series)
-                ? aiJson.data.series
-                : []
-
-            const catalogBySlug = new Map(
-              availableSeries
-                .filter((item) => item?.slug)
-                .map((item) => [String(item.slug), item])
-            )
-
-            relatedRaw = aiSeries.map((item) => {
-              const slug = String(item?.slug || '').trim()
-              const fallback = slug ? catalogBySlug.get(slug) : null
-
-              return {
-                ...item,
-                slug: slug || fallback?.slug,
-                title: String(item?.title || fallback?.title || '').trim(),
-                cover_url: item?.cover_url || fallback?.cover_url || null,
-                cover_url_web: item?.cover_url_web || fallback?.cover_url_web || null,
-                cover_url_tmo: item?.cover_url_tmo || fallback?.cover_url_tmo || null,
-                cover_url_oni: item?.cover_url_oni || fallback?.cover_url_oni || null,
-                coverUrlWeb: item?.coverUrlWeb || fallback?.coverUrlWeb || null,
-                coverUrlTmo: item?.coverUrlTmo || fallback?.coverUrlTmo || null,
-                coverUrlOni: item?.coverUrlOni || fallback?.coverUrlOni || null,
-                cover: item?.cover || item?.coverUrl || item?.cover_url || fallback?.cover || fallback?.coverUrl || fallback?.cover_url || '',
-                chapterCount:
-                  item?.chapterCount ??
-                  item?.chaptersCount ??
-                  item?.chapters_count ??
-                  fallback?.chapterCount ??
-                  fallback?.chaptersCount ??
-                  fallback?.chapters_count ??
-                  0,
-              }
-            })
-          } catch {
-            relatedRaw = []
-          }
-        }
-
-        const cleaned = filterByLanguage(
-          filterAvailableSeries(Array.isArray(relatedRaw) ? relatedRaw : []),
-          lang,
-        )
-          .filter((item) => item?.slug && item.slug !== sourceSlug)
-          .slice(0, 8)
-
-        const items = cleaned.length > 0 ? cleaned : availableFallback
-
-        SMART_RECO_CACHE.set(sourceSlug, { sourceTitle, aiQuery, sourceMode, items, expiresAt: Date.now() + SMART_RECO_TTL_MS })
-        SMART_RECO_INFLIGHT.delete(sourceSlug)
-
-        if (!cancelled) {
-          setSmartRecommendation({
-            loading: false,
-            sourceTitle,
-            sourceSlug,
-            aiQuery,
-            sourceMode,
-            items,
-          })
-        }
-      } catch {
-        SMART_RECO_INFLIGHT.delete(sourceSlug)
-        if (!cancelled) {
-          setSmartRecommendation({
-            loading: false,
-            sourceTitle,
-            sourceSlug,
-            aiQuery,
-            sourceMode,
-            items: availableFallback,
-          })
-        }
-      }
-    }
-
-    loadSmartRecommendation()
-
-    return () => { cancelled = true }
-  }, [availableSeries, recentReads, recentLoading, user])
+    if (!homeScope || (user && recentLoading)) return
+    const catalog = filterAvailableSeriesForLang(availableSeries, lang)
+    const recentSlug = user ? String(recentReads[0]?.series?.slug || recentReads[0]?.slug || '') : ''
+    const viewedSlug = !user ? String(getLastViewedSeries()?.slug || '') : ''
+    const source = catalog.find((item) => item.slug === (recentSlug || viewedSlug))
+    const genreNames = (item) => new Set((Array.isArray(item?.genres) ? item.genres : [])
+      .map((genre) => String(typeof genre === 'string' ? genre : genre?.name || '').trim().toLowerCase())
+      .filter(Boolean))
+    const sourceGenres = genreNames(source)
+    const related = sourceGenres.size >= 2 ? catalog
+      .filter((item) => item.slug !== source.slug
+        && [...genreNames(item)].filter((genre) => sourceGenres.has(genre)).length >= 2)
+      .sort((a, b) => {
+        const overlap = (item) => [...genreNames(item)].filter((genre) => sourceGenres.has(genre)).length
+        return overlap(b) - overlap(a) || Number(b.chapterCount || 0) - Number(a.chapterCount || 0)
+      }).slice(0, 8) : []
+    const isRelated = related.length >= 3
+    const items = isRelated ? related : []
+    setSmartRecommendation({
+      scope: homeScope,
+      loading: false,
+      sourceTitle: isRelated ? source.title : '',
+      sourceSlug: isRelated ? source.slug : '',
+      aiQuery: '',
+      sourceMode: isRelated ? 'history' : '',
+      items: items.length >= 3 ? items : [],
+    })
+  }, [availableSeries, homeScope, lang, user, recentReads, recentLoading])
 
   useEffect(() => {
     let cancelled = false
 
     const loadPersonalizedRows = async () => {
-      const recentHistory = getSearchHistory(8, { lang })
+      if (!homeScope || (user && recentLoading)) return
+      const immediate = buildCatalogFallback(availableSeries, lang, new Set(), 8)
+
+      const storedHistory = getSearchHistory(8, { lang, namespace: historyNamespace(user, authLoading) })
+      const recentHistory = storedHistory.length > 0
+        ? storedHistory
+        : user
+          ? recentReads.map((entry) => ({ query: `${lang === 'en' ? 'manhwas similar to' : 'manhwas similares a'} ${entry?.series?.title || entry?.title || ''}`, ts: Date.now() }))
+          : []
       const historyQueries = Array.isArray(recentHistory)
         ? recentHistory
           .map((entry) => ({
@@ -708,19 +592,20 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
           .filter((entry) => entry.query)
         : []
 
-      if (historyQueries.length === 0) {
-        if (!cancelled) {
-          setPersonalizedRows([])
-          setPersonalizedLoading(false)
-        }
+      const requestSignature = JSON.stringify([homeScope, historyQueries.map((entry) => entry.query)])
+      if (lastPersonalizedRequestRef.current === requestSignature) {
+        setPersonalizedState((previous) => previous.scope === homeScope && previous.rows.length > 0
+          ? previous : { scope: homeScope, rows: buildCatalogFallback(availableSeries, lang, new Set(), 8) })
         return
       }
+      lastPersonalizedRequestRef.current = requestSignature
+      let saved = []
+      try { saved = readHomeRows(localStorage, homeScope, lang) }
+      catch { /* almacenamiento bloqueado */ }
+      setPersonalizedState({ scope: homeScope, rows: saved.length ? saved : immediate })
+      setPersonalizedLoading(false)
 
-      // Track seen query keys to deduplicate across individual fetches
-      const seenQueryKeys = new Set()
-
-      // One request per history query — rows appear as each resolves
-      const fetchOne = async (entry) => {
+      const fetchRows = async (attempt = 0) => {
         try {
           const res = await fetch(`/api/personalized-home?lang=${lang}`, {
             method: 'POST',
@@ -729,39 +614,37 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
               Accept: 'application/json',
               'X-Lang': lang,
             },
-            body: JSON.stringify({ history: [entry], lang }),
+            credentials: 'same-origin',
+            cache: 'no-store',
+            body: JSON.stringify({ history: historyQueries, lang }),
           })
-
-          if (!res.ok || cancelled) return
-
+          if (!res.ok) throw new Error(`HTTP ${res.status}`)
           const json = await res.json().catch(() => ({}))
-          const rows = Array.isArray(json?.data) ? json.data : []
-
-          const newRows = rows.filter((r) => {
-            const key = String(r?.query || '').toLowerCase().trim()
-            if (!key || seenQueryKeys.has(key)) return false
-            seenQueryKeys.add(key)
-            return true
-          })
-
-          if (newRows.length === 0 || cancelled) return
-
-          const queryList = newRows.map((r) => String(r?.query || '').trim().toLowerCase()).filter(Boolean)
+          const rows = selectValidRows(json?.data, lang, 8)
+          if (cancelled || rows.length === 0) return
+          const queryList = rows.map((r) => String(r?.query || '').trim().toLowerCase()).filter(Boolean)
           const feedback = await fetchPersistentFeedbackByQuery(queryList)
-          const ranked = rankRowsWithFeedback(newRows, feedback)
+          const ranked = rankRowsWithFeedback(rows, feedback)
 
           if (!cancelled) {
             setPersistentFeedbackByQuery((prev) => ({ ...prev, ...feedback }))
-            setPersonalizedRows((prev) => [...prev, ...ranked])
-            setPersonalizedLoading(false)
+            const hasSavedSearches = ranked.some((row) => row.source !== 'postgresql')
+            if ((hasSavedSearches && ranked.length >= saved.length) || saved.length === 0) {
+              setPersonalizedState({ scope: homeScope, rows: ranked })
+            }
+            if (hasSavedSearches) {
+              try { writeHomeRows(localStorage, homeScope, lang, ranked) }
+              catch { /* cuota llena o almacenamiento bloqueado */ }
+            }
           }
         } catch {
-          // individual failure doesn't block other rows
+          if (attempt < 1 && !cancelled) {
+            await new Promise((resolve) => setTimeout(resolve, 700))
+            return fetchRows(attempt + 1)
+          }
         }
       }
-
-      // Fire all concurrently; state updates arrive as each request resolves
-      await Promise.allSettled(historyQueries.map(fetchOne))
+      await fetchRows()
       if (!cancelled) setPersonalizedLoading(false)
     }
 
@@ -770,7 +653,7 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
     return () => {
       cancelled = true
     }
-  }, [lang])
+  }, [lang, homeScope, user, authLoading, recentReads, recentLoading, availableSeries])
 
   // ── Top 10 por país (estilo Netflix) ────────────────────────────────
   // Robustez:
@@ -802,7 +685,6 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
             headers: {
               'Accept': 'application/json',
               'X-Lang': lang,
-              ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
             },
           })
 
@@ -1018,7 +900,6 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
         credentials: 'include',
         headers: {
           'Cache-Control': 'no-cache',
-          ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
         },
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -1073,7 +954,7 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
     if (pool.length === 0) return
     const pick = pool[Math.floor(Math.random() * pool.length)]
     router.push(getLocalizedPath(`/manhwa/${pick.slug}`, lang))
-  }, [availableSeries, lang, router])
+  }, [surpriseCandidateSeries, lang, router])
 
   useEffect(() => {
     if (heroTotal < 2) return
@@ -1122,21 +1003,21 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
 
   const aiDailySeed = new Date().toISOString().slice(0, 10)
 
-  const smartRecommendationQuerySlug = slugifyQuery(
-    smartRecommendation.aiQuery || (lang === 'en' ? `manhwas similar to ${smartRecommendation.sourceTitle}` : `manhwas similares a ${smartRecommendation.sourceTitle}`)
-  )
-  const smartRecommendationCardCover = pickAiCardCover(
-    smartRecommendation.items,
-    `${aiDailySeed}-${smartRecommendationQuerySlug || smartRecommendation.sourceTitle}`
-  )
-
   // Mostrar skeleton mientras se cargan los datos (solo si no hubo datos SSR)
   if (loading && series.length === 0) {
     return (
       <div className={styles.pageWrapper}>
         <main className={styles.content}>
-          {/* H1 SEO incluso durante la carga */}
-          <h1 className={styles.seoH1}>{t.home.h1}</h1>
+          <Header title={t.common.home} lang={lang} />
+          <header className={styles.seoHeader}>
+            <h1 className={styles.seoH1}>Leer manhwa en español</h1>
+            <p className={styles.seoIntro}>Explora el catálogo por títulos, géneros y selecciones de lectura.</p>
+            <nav aria-label="Explorar Manhwa Imperial" className={styles.seoLinks}>
+              <Link href="/biblioteca">Biblioteca</Link>
+              <Link href="/ranking/series">Populares</Link>
+              <Link href="/genero/accion">Géneros</Link>
+            </nav>
+          </header>
 
           <section>
             <div className={styles.sectionHeader}>
@@ -1170,6 +1051,24 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
     <div className={styles.pageWrapper}>
       <main className={styles.content}>
         <Header title={t.common.home} lang={lang} />
+
+        {/* El tema principal debe aparecer antes de cualquier subtítulo visual. */}
+        <header className={styles.seoHeader}>
+          <h1 className={styles.seoH1}>{t.home.h1}</h1>
+          <p className={styles.seoIntro}>
+            Lee manhwa en español y explora el catálogo por títulos, géneros y selecciones de lectura.
+          </p>
+          <nav aria-label="Explorar Manhwa Imperial" className={styles.seoLinks}>
+            <Link href="/biblioteca">Biblioteca</Link>
+            <Link href="/ranking/series">Populares</Link>
+            <Link href="/genero/accion">Géneros</Link>
+          </nav>
+        </header>
+
+        <div className={styles.initialCatalogSections}>
+          <InitialSeriesLinks title="Populares" series={initialPopular} className={styles.initialCatalogSection} />
+          <InitialSeriesLinks title="Actualizaciones recientes" series={initialRecent} className={styles.initialCatalogSection} />
+        </div>
 
         {/* ================================================================== */}
         {/* HERO BANNER — Slides + Sorpréndeme integrado, swipe + flechas    */}
@@ -1290,12 +1189,14 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
                       </span>
                     )}
                     <div className={styles.heroActions}>
-                      <Link href={getLocalizedPath(`/manhwa/${heroSeries.slug}`, lang)} className={styles.heroBtn}>
-                        <svg width="14" height="14" viewBox="0 0 10 10" fill="currentColor">
-                          <polygon points="0,0 10,5 0,10" />
-                        </svg>
-                        <span className={styles.heroButtonMobileLabel}>Leer ahora</span>
-                        <span className={styles.heroButtonDesktopLabel}>Leer capítulo →</span>
+                      {getFirstReadableChapterPath(heroSeries.slug, heroSeries, lang) && (
+                        <Link href={getLocalizedPath(getFirstReadableChapterPath(heroSeries.slug, heroSeries, lang), lang)} className={styles.heroBtn}>
+                          <svg width="14" height="14" viewBox="0 0 10 10" fill="currentColor"><polygon points="0,0 10,5 0,10" /></svg>
+                          <span>Empezar a leer</span>
+                        </Link>
+                      )}
+                      <Link href={getLocalizedPath(`/manhwa/${heroSeries.slug}`, lang)} className={styles.heroBtnSecondary}>
+                        Ver ficha
                       </Link>
                     </div>
                   </div>
@@ -1371,7 +1272,7 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
           </div>
         )}
 
-        {error && (
+        {error && lang !== 'en' && (
           <div className={styles.errorMessage}>
             <p>{error}</p>
           </div>
@@ -1559,7 +1460,7 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
                 `${aiDailySeed}-${querySlug || rowQuery || String(rowIdx)}`
               )
 
-              if (!rowTitle || rowSeries.length === 0) return null
+              if (!rowTitle || rowSeries.length < 3) return null
 
               return (
                 <div key={`${row.type || 'row'}-${rowIdx}-${querySlug || rowIdx}`} className={styles.queryRow}>
@@ -1570,7 +1471,7 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
                         <p style={{ margin: '0.15rem 0 0', color: 'var(--text-muted)', fontSize: '0.85rem' }}>{rowSubtitle}</p>
                       )}
                     </div>
-                    {querySlug && (
+                    {querySlug && row.source !== 'postgresql' && (
                       <Link href={getLocalizedPath(`/busqueda-ia/${querySlug}`, lang)} className={styles.queryLink}>
                         {t.home.seeFullAiList} →
                       </Link>
@@ -1592,7 +1493,7 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
                             slug={item.slug}
                             alt={getImageAlt.cover(item.title, lang)}
                             className={styles.popularImg}
-                            priority={rowIdx === 0 && i < 4}
+                            priority={false}
                             sizes="(max-width: 480px) 105px, (max-width: 768px) 120px, 140px"
                           />
                           {item.chapterCount > 0 && (
@@ -1608,7 +1509,7 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
                         </div>
                       </Link>
                     ))}
-                    {querySlug && (
+                    {querySlug && row.source !== 'postgresql' && (
                       <Link
                         href={getLocalizedPath(`/busqueda-ia/${querySlug}`, lang)}
                         className={`${styles.queryItem} ${styles.aiMoreItem}`}
@@ -1638,16 +1539,9 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
           <section className={styles.querySection}>
             <div className={styles.queryRow}>
               <div className={styles.queryHeader}>
-                <h2 className={styles.queryName}>
-                  {smartRecommendation.sourceMode === 'history'
-                    ? t.home.becauseYouRead.replace('{title}', smartRecommendation.sourceTitle)
-                    : smartRecommendation.sourceMode === 'lastViewed'
-                      ? (t.home.similarTo || 'Similar a {title}').replace('{title}', smartRecommendation.sourceTitle)
-                      : t.home.todayYouMayLike}
-                </h2>
-                <Link href={getLocalizedPath(`/busqueda-ia/${slugifyQuery(smartRecommendation.aiQuery || `manhwas similares a ${smartRecommendation.sourceTitle}`)}`, lang)} className={styles.queryLink}>
-                  {t.home.viewAiResults} →
-                </Link>
+                <h2 className={styles.queryName}>{smartRecommendation.sourceTitle
+                  ? (lang === 'en' ? `Similar to ${smartRecommendation.sourceTitle}` : `Similares a ${smartRecommendation.sourceTitle}`)
+                  : (lang === 'en' ? 'Manhwas with available chapters' : 'Manhwas con capítulos disponibles')}</h2>
               </div>
 
               <div className={styles.queryScroll}>
@@ -1664,7 +1558,7 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
                         slug={item.slug}
                         alt={getImageAlt.cover(item.title, lang)}
                         className={styles.popularImg}
-                        priority={i < 4}
+                        priority={false}
                         sizes="(max-width: 480px) 105px, (max-width: 768px) 120px, 140px"
                       />
                       {item.chapterCount > 0 && (
@@ -1680,23 +1574,6 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
                     </div>
                   </Link>
                 ))}
-                <Link
-                  href={getLocalizedPath(`/busqueda-ia/${smartRecommendationQuerySlug}`, lang)}
-                  className={`${styles.queryItem} ${styles.aiMoreItem}`}
-                >
-                  <div
-                    className={`${styles.popularCard} ${styles.aiMoreCard}`}
-                    style={smartRecommendationCardCover ? { '--ai-more-bg': `url(${smartRecommendationCardCover})` } : undefined}
-                  >
-                    <span className={styles.aiMoreIconWrap} aria-hidden="true">
-                      <svg className={styles.aiMoreIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M12 3l1.9 5.8a2 2 0 001.3 1.3L21 12l-5.8 1.9a2 2 0 00-1.3 1.3L12 21l-1.9-5.8a2 2 0 00-1.3-1.3L3 12l5.8-1.9a2 2 0 001.3-1.3L12 3z" />
-                      </svg>
-                    </span>
-                    <span className={styles.aiMoreBadge}>IA Imperial</span>
-                    <p className={styles.aiMoreMicro}>Ver todo</p>
-                  </div>
-                </Link>
               </div>
             </div>
           </section>
@@ -1732,7 +1609,13 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
 
             {popularCategories.map((cat, catIdx) => {
               const slug = slugifyQuery(cat.query);
-              const catSeries = (cat.series || []).filter(s => !isAdultSeries(s) && hasAvailableChapters(s));
+              const safeTitle = cat.type === 'similar' && cat.originTitleVerified && cat.originTitle
+                ? (lang === 'en' ? `Similar to ${cat.originTitle}` : `Similares a ${cat.originTitle}`)
+                : cat.type === 'popular' && cat.title
+                  ? cat.title
+                  : (lang === 'en' ? 'Popular recommendations' : 'Recomendaciones populares');
+              const catSeries = filterAvailableSeriesForLang(cat.series || [], lang);
+              if (catSeries.length < 3) return null;
               const catCardCover = pickAiCardCover(
                 catSeries,
                 `${aiDailySeed}-${slug || cat.query || String(catIdx)}`
@@ -1740,10 +1623,10 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
               return (
                 <div key={cat.query} className={styles.queryRow}>
                   <div className={styles.queryHeader}>
-                    <h2 className={styles.queryName}>{cat.query}</h2>
+                    <h2 className={styles.queryName}>{safeTitle}</h2>
                     {/* SEO: Anchor text descriptivo — nunca "Ver más" solo */}
                     <Link href={getLocalizedPath(`/busqueda-ia/${slug}`, lang)} className={styles.queryLink}>
-                      {t.home.exploreManhwa.replace('{query}', cat.query.toLowerCase())} →
+                      {lang === 'en' ? 'Explore recommendations' : 'Explorar recomendaciones'} →
                     </Link>
                   </div>
                   <div className={styles.queryScroll}>
@@ -1760,7 +1643,7 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
                             slug={item.slug}
                             alt={getImageAlt.cover(item.title, lang)}
                             className={styles.popularImg}
-                            priority={catIdx === 0 && i < 4}
+                            priority={false}
                             sizes="(max-width: 480px) 105px, (max-width: 768px) 120px, 140px"
                           />
                           {item.chapterCount > 0 && (
@@ -1800,20 +1683,16 @@ export default function HomeClient({ initialSeries = [], lang: propLang }) {
           </section>
         )}
 
+        {lang === 'en' && !popularLoading && !personalizedLoading && popularCategories.length === 0 && personalizedRows.length === 0 && smartRecommendation.items.length === 0 && (
+          <section className={styles.querySection} role="status">
+            <div className={styles.queryRow}>
+              <h2 className={styles.queryName}>English recommendations are not available yet</h2>
+              <p>Please try again later. Only series with available English chapters will appear here.</p>
+            </div>
+          </section>
+        )}
+
         </div>
-
-        {/* ================================================================== */}
-        {/* SEO: H1 PRINCIPAL - Keyword "Leer Manhwa en Español Online Gratis" */}
-        {/* Se mueve al final, justo antes de "¿Qué es un manhwa?" */}
-        {/* ================================================================== */}
-        <h1 className={styles.seoH1}>{t.home.h1}</h1>
-
-        {/* ================================================================== */}
-        {/* SEO: PÁRRAFO INTRODUCTORIO CON KEYWORDS NATURALES */}
-        {/* ================================================================== */}
-        <p className={styles.seoIntro}>
-          {t.home.introText}
-        </p>
 
         {/* ================================================================== */}
         {/* TIP IA - Banner informativo sobre el buscador inteligente          */}

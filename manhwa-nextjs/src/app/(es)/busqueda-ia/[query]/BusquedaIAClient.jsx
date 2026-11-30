@@ -18,6 +18,8 @@ import ManhwaCover from '@/components/ManhwaCover';
 import { PremiumSkeletonGrid } from '@/components/PremiumSkeleton';
 import { filterAvailableSeries, filterByLanguage } from '@/utils/adultContent';
 import { useLang } from '@/hooks/useLang';
+import { useAuth } from '@/contexts/AuthContext';
+import { historyNamespace } from '@/utils/iaSearchHistory';
 import { getLocalizedPath } from '@/utils/i18nRoutes';
 import classes from '../../biblioteca/Biblioteca.module.css';
 import homeStyles from '../../home/Home.module.css';
@@ -151,6 +153,8 @@ function CustomPagination({ value, onChange, total, color = "cyan" }) {
 export default function BusquedaIAClient({ querySlug }) {
     const router = useRouter();
     const { lang } = useLang();
+    const { user, loading: authLoading } = useAuth();
+    const cacheNamespace = historyNamespace(user, authLoading);
     const slugDecoded = decodeURIComponent(querySlug || '');
 
     // Restaurar página del paginador desde history.state si existe (navegación atrás)
@@ -181,10 +185,10 @@ export default function BusquedaIAClient({ querySlug }) {
     // Derivar query: intentar recuperar original del caché, sino humanizar el slug.
     // Pasamos lang para que el lookup use el bucket correcto (evita que EN caiga en ES).
     const searchQuery = useMemo(() => {
-        const original = getOriginalQuery(slugDecoded, { lang });
+        const original = getOriginalQuery(slugDecoded, { lang, namespace: cacheNamespace });
         if (original) return original;
         return slugDecoded.replace(/-/g, ' ');
-    }, [slugDecoded, lang]);
+    }, [slugDecoded, lang, cacheNamespace]);
 
     // Buscar cuando cambia el slug (incluye mount inicial y navegación SPA sin desmontaje)
     useEffect(() => {
@@ -306,7 +310,7 @@ export default function BusquedaIAClient({ querySlug }) {
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         } catch {}
-    }, []);
+    }, [lang]);
 
     // --- Preload covers de primeros 4 resultados ---
     useEffect(() => {
@@ -507,25 +511,17 @@ export default function BusquedaIAClient({ querySlug }) {
                             )}
                         </Stack>
                     ) : !iaLoading ? (
-                        <Card p="xl" radius="lg" bg="rgba(255,255,255,0.02)" style={{ textAlign: 'center', border: nsfwRedirect ? '1px solid rgba(255,80,80,0.4)' : '1px dashed var(--border-subtle)' }}>
+                        <Card p="xl" radius="lg" bg="rgba(255,255,255,0.02)" style={{ textAlign: 'center', border: '1px dashed var(--border-subtle)' }}>
                             <Stack align="center" gap="sm">
                                 <Text fw={600}>
                                     {nsfwRedirect
-                                        ? iaError || (lang === 'en' ? 'This type of search belongs to the +18 section.' : 'Este tipo de búsqueda pertenece a la sección +18.')
+                                        ? iaError || (lang === 'en' ? 'Adult content is not available on this site.' : 'No hay contenido adulto disponible en este sitio.')
                                         : iaError
                                             ? iaError
                                             : (lang === 'en' ? 'No results for your search' : 'No hay resultados para tu búsqueda')}
                                 </Text>
-                                {nsfwRedirect ? (
-                                    <Link href="/nsfw">
-                                        <Button variant="light" color="red" radius="md">
-                                            {lang === 'en' ? 'Go to +18 section' : 'Ir a la sección +18'}
-                                        </Button>
-                                    </Link>
-                                ) : (
-                                    !iaError && (
+                                {!iaError && !nsfwRedirect && (
                                     <Text size="sm" c="dimmed">{lang === 'en' ? 'Try different genres or a broader description.' : 'Prueba con géneros diferentes o una descripción más amplia.'}</Text>
-                                    )
                                 )}
 
                                 {!iaError && !nsfwRedirect && (
@@ -569,6 +565,9 @@ export default function BusquedaIAClient({ querySlug }) {
                                     )}
                                     <Button variant="light" color="cyan" radius="md" onClick={handleClearFilters}>
                                         {lang === 'en' ? 'Back to catalog' : 'Volver al catálogo'}
+                                    </Button>
+                                    <Button component={Link} href={getLocalizedPath('/biblioteca', lang)} variant="outline" color="cyan" radius="md">
+                                        {lang === 'en' ? 'Browse library' : 'Explorar biblioteca'}
                                     </Button>
                                 </Group>
                             </Stack>

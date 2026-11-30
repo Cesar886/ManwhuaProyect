@@ -20,23 +20,36 @@ export default function MainLayout({ children, lang }) {
   const activeLang = lang || (pathname.startsWith('/en') ? 'en' : 'es');
 
   useEffect(() => {
-    if (process.env.NODE_ENV !== 'development' || !('serviceWorker' in navigator)) return;
+    if (!('serviceWorker' in navigator)) return;
 
-    // A worker installed by a previous local production run remains active
-    // after switching to `next dev` and can serve obsolete JS chunks.
+    // Existing production clients must receive sw.js updates even though new
+    // visits no longer register a worker. Older versions can replay stale HTML.
     let active = true;
+    const onControllerChange = () => {
+      if (active && process.env.NODE_ENV === 'production') window.location.reload();
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
     (async () => {
       const registrations = await navigator.serviceWorker.getRegistrations();
       const ours = registrations.filter(registration =>
         registration.active?.scriptURL === `${window.location.origin}/sw.js`
       );
       if (!ours.length || !active) return;
+      if (process.env.NODE_ENV === 'production') {
+        await Promise.all(ours.map(registration => registration.update()));
+        return;
+      }
+      // A worker installed by a previous local production run remains active
+      // after switching to `next dev` and can serve obsolete JS chunks.
       await Promise.all(ours.map(registration => registration.unregister()));
       const names = await caches.keys();
       await Promise.all(names.filter(name => name.startsWith('mi-static-')).map(name => caches.delete(name)));
       if (active && navigator.serviceWorker.controller) window.location.reload();
-    })().catch(error => console.warn('No se pudo limpiar el service worker de desarrollo.', error));
-    return () => { active = false; };
+    })().catch(error => console.warn('No se pudo actualizar el service worker.', error));
+    return () => {
+      active = false;
+      navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+    };
   }, []);
 
   // Comprueba si la ruta actual debe ocultar los breadcrumbs y el footer

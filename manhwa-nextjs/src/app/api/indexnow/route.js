@@ -1,9 +1,8 @@
-import { endpoint, SITE_URL } from '@/config'
+import { SERVER_API_BASE, SITE_URL } from '@/config'
 
 const INDEXNOW_KEY = 'f2cdd862b4624457846d2d3e59f308a8'
 const INDEXNOW_API = 'https://api.indexnow.org/IndexNow'
 const BATCH_SIZE = 10000
-const API_KEY = process.env.INTERNAL_API_KEY || ''
 
 const STATIC_PAGES = [
   '/',
@@ -16,13 +15,13 @@ const STATIC_PAGES = [
 
 // Siempre obtiene datos frescos (sin caché de Next.js)
 async function fetchFreshSeries() {
-  const url = endpoint('spaces', 'manhwas')
+  const base = SERVER_API_BASE.replace(/\/$/, '')
+  const url = `${base}${base.endsWith('/api') ? '' : '/api'}/spaces/manhwas`
   const res = await fetch(url, {
     cache: 'no-store',
     headers: {
       'Accept': 'application/json',
       'Origin': SITE_URL,
-      ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
     },
   })
 

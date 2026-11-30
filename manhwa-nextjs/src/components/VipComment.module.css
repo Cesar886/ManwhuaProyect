@@ -6,6 +6,45 @@
     fadeInUp 0.4s ease var(--vip-entry-delay, 0s) both;
 }
 
+.showcaseCommentCard {
+  border-color: var(--showcase-border-color, var(--border-color-subtle)) !important;
+}
+
+.showcaseCommentCard .commentText {
+  color: var(--showcase-text-color, var(--text-color)) !important;
+}
+
+.showcaseEditorCrown {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: #7c3aed;
+  background: linear-gradient(135deg, rgba(196, 181, 253, .35), rgba(103, 232, 249, .28));
+}
+
+.showcaseEditorSection {
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--border-color-subtle) 75%, transparent);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--subtle-bg) 42%, transparent);
+}
+
+.showcaseReactionControl {
+  min-height: 42px;
+  padding: 5px 8px;
+  border: 1px solid var(--border-color-subtle);
+  border-radius: 11px;
+  background: var(--card-bg-solid);
+}
+
+.showcaseEditorSave {
+  background: linear-gradient(110deg, #7c3aed, #0891b2);
+  box-shadow: 0 5px 16px rgba(124, 58, 237, .2);
+}
+
 @keyframes vipBackgroundShift {
   from {
     background-position: 0% 50%;

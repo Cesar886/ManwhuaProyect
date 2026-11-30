@@ -14,13 +14,9 @@ const handleResponse = async (res) => {
   return data
 }
 
-// Build headers. Using cookie-based auth (httpOnly) — do not read token from localStorage.
-// Include internal API key for backend access control (defense-in-depth).
-const API_KEY = process.env.INTERNAL_API_KEY || process.env.NEXT_PUBLIC_INTERNAL_API_KEY || ''
-const getAuthHeaders = (extra = {}) => ({
-  ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
-  ...extra,
-})
+// This module is also imported by Client Components. Browser requests must use
+// their httpOnly session cookie and must never receive an internal API key.
+const getAuthHeaders = (extra = {}) => ({ ...extra })
 // Default timeout: 15s for normal requests. Chapter images and uploads may need more.
 const DEFAULT_TIMEOUT_MS = 15000
 

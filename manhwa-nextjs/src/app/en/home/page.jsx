@@ -3,12 +3,10 @@ import { endpoint, SITE_URL } from '../../../config'
 import { generateFAQJsonLdForHome } from '@/lib/seo/jsonld'
 import { filterAvailableSeriesForLang } from '@/utils/adultContent'
 
-const API_KEY = process.env.INTERNAL_API_KEY || ''
 
 const defaultHeaders = {
   'Accept': 'application/json',
   'Origin': SITE_URL,
-  ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
 }
 
 async function getInitialSeries() {
@@ -27,7 +25,7 @@ async function getInitialSeries() {
 
 export const metadata = {
   title: 'Home - Read Manhwa Online Free',
-  description: 'Discover the best manhwa and webtoons in English. AI-powered search, daily updates, and thousands of titles available for free.',
+  description: 'English recommendations will appear when series with available English chapters are added to the catalog.',
   alternates: {
     canonical: '/en/home',
     languages: {

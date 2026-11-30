@@ -34,50 +34,17 @@ export default function useNextChapterPrefetch({ slug, nextChapterNum, networkCo
       ? Math.max(1, networkConfig.prefetchImageCount)
       : 3;
 
-    const spacesUrl = process.env.NEXT_PUBLIC_DO_SPACES_URL;
-    if (!spacesUrl) return;
-
     const controller = new AbortController();
     abortRef.current = controller;
 
     timerRef.current = setTimeout(async () => {
       try {
-        const chapterRaw = String(nextChapterNum);
-        const paddedCandidates = [
-          chapterRaw.padStart(4, '0'),
-          chapterRaw.padStart(2, '0'),
-          chapterRaw,
-        ];
-
-        let images = null;
-
-        for (const paddedChapter of paddedCandidates) {
-          if (controller.signal.aborted) return;
-
-          const baseUrl = `${spacesUrl}/${slug}/cap-${paddedChapter}`;
-
-          // Preferir meta (cuando existe) y fallback a images.json
-          const attempts = [`${baseUrl}/images-meta.json`, `${baseUrl}/images.json`];
-
-          for (const url of attempts) {
-            if (controller.signal.aborted) return;
-
-            const res = await fetch(url, {
-              signal: controller.signal,
-              priority: 'low',
-            });
-
-            if (!res.ok) continue;
-
-            const data = await res.json();
-            if (!Array.isArray(data) || data.length === 0) continue;
-
-            images = data;
-            break;
-          }
-
-          if (Array.isArray(images) && images.length > 0) break;
-        }
+        const res = await fetch(`/chapter-manifest?slug=${encodeURIComponent(slug)}&chapter=${encodeURIComponent(nextChapterNum)}`, {
+          signal: controller.signal,
+          priority: 'low',
+        });
+        if (!res.ok) return;
+        const images = await res.json();
 
         if (!Array.isArray(images) || images.length === 0 || controller.signal.aborted) return;
 

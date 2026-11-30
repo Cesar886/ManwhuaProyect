@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import classes from './OptimizedImage.module.css';
 
+const DEFAULT_NETWORK_CONFIG = {};
+
 /**
  * OptimizedImage - Componente de imagen ultra-optimizado para manhwa
  * 
@@ -32,7 +34,7 @@ export default function OptimizedImage({
   height,
   priority = 999,
   preloadOffset = 2,
-  networkConfig = {},
+  networkConfig = DEFAULT_NETWORK_CONFIG,
   onLoad,
   onError,
   className,
@@ -46,16 +48,17 @@ export default function OptimizedImage({
   const imgRef = useRef(null);
   const containerRef = useRef(null);
   const observerRef = useRef(null);
+  const loadImageRef = useRef(null);
 
   // Configuración por defecto
-  const config = {
+  const config = useMemo(() => ({
     quality: 85,
     maxWidth: 1600,
     format: 'webp',
     preloadCount: 2,
     enableBlur: true,
     ...networkConfig
-  };
+  }), [networkConfig]);
 
   // Calcular aspect ratio
   const aspectRatio = useMemo(() => {
@@ -75,8 +78,6 @@ export default function OptimizedImage({
     
     // Generar srcset para diferentes tamaños
     const sizes = [400, 800, 1200, 1600];
-    const dpr = typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1;
-
     // URL de baja calidad para progressive loading
     const lowQuality = `${src}${separator}w=600&q=30&f=${config.format}`;
 
@@ -148,23 +149,23 @@ export default function OptimizedImage({
 
     // Si la conexión es lenta, cargar directamente low quality
     if (config.quality < 70) {
-      loadImage(imageUrls.highQuality, false);
+      loadImageRef.current?.(imageUrls.highQuality, false);
       return;
     }
 
     // Progressive loading: low → high quality
     if (config.enableBlur && priority > 2) {
-      loadImage(imageUrls.lowQuality, true);
+      loadImageRef.current?.(imageUrls.lowQuality, true);
       
       // Después de 300ms, cargar versión de alta calidad
       const timer = setTimeout(() => {
-        loadImage(imageUrls.highQuality, false);
+        loadImageRef.current?.(imageUrls.highQuality, false);
       }, 300);
 
       return () => clearTimeout(timer);
     } else {
       // Cargar directamente alta calidad para imágenes prioritarias
-      loadImage(imageUrls.highQuality, false);
+      loadImageRef.current?.(imageUrls.highQuality, false);
     }
   }, [isInView, imageUrls, loadState, config, priority]);
 
@@ -202,6 +203,7 @@ export default function OptimizedImage({
 
     img.src = url;
   };
+  loadImageRef.current = loadImage;
 
   // Placeholder color basado en blurhash o generado
   const placeholderStyle = useMemo(() => {

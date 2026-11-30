@@ -1,21 +1,34 @@
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { SITE_URL } from '@/config';
-import { collectionApi, collectionPath, minimumTitles } from '@/lib/collections/server';
+import { collectionApi, CollectionApiError, collectionPath, minimumTitles } from '@/lib/collections/server';
 import SharedCollectionClient from '@/components/collections/SharedCollectionClient';
+import CollectionRouteError from '@/components/collections/CollectionRouteError';
 
 export const dynamic = 'force-dynamic';
 
-async function load(params) {
-  const { publicIdSlug } = await params;
+const publicRedirect = (path) => process.env.NODE_ENV === 'production' ? new URL(path, SITE_URL).href : path;
+
+async function load(publicIdSlug) {
   const match = /^([A-Za-z0-9]{8})-(.+)$/.exec(publicIdSlug);
   if (!match) return null;
   return { collection: (await collectionApi(`collections/${match[1]}`))?.collection, requested: publicIdSlug };
 }
 
 export async function generateMetadata({ params }) {
-  const loaded = await load(params);
+  const { publicIdSlug } = await params;
+  let loaded;
+  try { loaded = await load(publicIdSlug); }
+  catch (error) {
+    if (!(error instanceof CollectionApiError)) throw error;
+    return { title: 'Colección no disponible | Manhwa Imperial', robots: { index: false, follow: false } };
+  }
   const c = loaded?.collection;
-  if (!c) return { robots: { index: false, follow: false } };
+  if (!c) notFound();
+  if (loaded.requested !== `${c.publicId}-${c.slug}`) {
+    if (c.visibility === 'public') permanentRedirect(publicRedirect(collectionPath(c)));
+    redirect(publicRedirect(collectionPath(c)));
+  }
+  if (c.type === 'favorites') redirect(publicRedirect(`/u/${encodeURIComponent(c.creator.username)}/favoritos`));
   const indexable = c.visibility === 'public' && c.manhwasCount >= minimumTitles;
   const canonical = `${SITE_URL}${collectionPath(c)}`;
   return {
@@ -31,13 +44,19 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function CollectionPage({ params }) {
-  const loaded = await load(params);
+  const { publicIdSlug } = await params;
+  let loaded;
+  try { loaded = await load(publicIdSlug); }
+  catch (error) {
+    if (!(error instanceof CollectionApiError)) throw error;
+    return <CollectionRouteError lang="es" />;
+  }
   if (!loaded?.collection) notFound();
   const c = loaded.collection;
   if (loaded.requested !== `${c.publicId}-${c.slug}`) {
-    if (c.visibility === 'public') permanentRedirect(collectionPath(c));
-    redirect(collectionPath(c));
+    if (c.visibility === 'public') permanentRedirect(publicRedirect(collectionPath(c)));
+    redirect(publicRedirect(collectionPath(c)));
   }
-  if (c.type === 'favorites') redirect(`/u/${encodeURIComponent(c.creator.username)}/favoritos`);
+  if (c.type === 'favorites') redirect(publicRedirect(`/u/${encodeURIComponent(c.creator.username)}/favoritos`));
   return <SharedCollectionClient collection={c} lang="es" />;
 }

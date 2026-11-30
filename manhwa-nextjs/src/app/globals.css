@@ -43,6 +43,32 @@ body {
   transition: background-color var(--transition-base), color var(--transition-base);
 }
 
+/* El callout nativo también se bloquea si el navegador no anuncia un puntero coarse. */
+html body,
+html body * {
+  -webkit-touch-callout: none;
+}
+
+html body :is(input, textarea, [contenteditable]:not([contenteditable="false"]), [contenteditable]:not([contenteditable="false"]) *) {
+  -webkit-touch-callout: default;
+}
+
+/* La selección y el arrastre solo se desactivan mientras se usa el tacto. */
+html.touch-pointer-active body,
+html.touch-pointer-active body * {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html.touch-pointer-active :is(input, textarea, [contenteditable]:not([contenteditable="false"]), [contenteditable]:not([contenteditable="false"]) *) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+html.touch-pointer-active :is(img, a) {
+  -webkit-user-drag: none;
+}
+
 /* ============================================================================
    SCROLLBAR IMPERIAL
    ============================================================================ */

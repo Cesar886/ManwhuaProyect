@@ -8,11 +8,11 @@ import {
 } from '@/lib/seo/jsonld'
 import styles from './RankingSeries.module.css'
 import ManhwaCover from '@/components/ManhwaCover'
+import { currentVisitorApiHeaders } from '@/lib/visitorApiHeaders'
 
 export const revalidate = 3600
 export const dynamic = 'force-dynamic'
 
-const API_KEY = process.env.INTERNAL_API_KEY || process.env.NEXT_PUBLIC_INTERNAL_API_KEY || ''
 
 export const metadata = {
   title: 'Los Mejores Manhwas en Español 2025 | Manhwa Imperial',
@@ -70,7 +70,7 @@ async function getTopSeries() {
       headers: {
         Accept: 'application/json',
         Origin: SITE_URL,
-        ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
+        ...await currentVisitorApiHeaders(),
       },
       next: { revalidate: 3600 },
     })

@@ -10,7 +10,7 @@ export default function useRequests(params = {}) {
 
   const paramsKey = JSON.stringify(params || {})
 
-  const fetch = useCallback(async (p = params) => {
+  const fetch = useCallback(async (p = JSON.parse(paramsKey)) => {
     setLoading(true)
     setError(null)
     try {
@@ -39,7 +39,7 @@ export default function useRequests(params = {}) {
 
   useEffect(() => {
     // Use the stable paramsKey to avoid re-running when a new object reference is passed
-    fetch(params)
+    fetch()
   }, [fetch, paramsKey])
 
   return { data, stats, pagination, loading, error, refetch: fetch }

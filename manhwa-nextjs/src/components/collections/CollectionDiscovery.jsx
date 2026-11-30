@@ -70,11 +70,12 @@ export default function CollectionDiscovery({ lang = 'es', collections = [], pag
                 return (
                   <article className={styles.card} key={collection.publicId}>
                     <Link href={href} className={styles.cardLink}>
-                      <div className={styles.artwork}>
+                      <div className={`${styles.artwork} ${preview.length >= 3 ? styles.threeCovers : ''}`}>
                         <span className={styles.artworkIndex}>{String(index + 1 + ((pagination?.page || 1) - 1) * (pagination?.limit || 12)).padStart(2, '0')}</span>
                         <div className={styles.coverBack} aria-hidden="true">
-                          {preview[1] && <ManhwaCover src={preview[1]} alt="" />}
+                          {(preview[2] || preview[1]) && <ManhwaCover src={preview[2] || preview[1]} alt="" />}
                         </div>
+                        {preview[2] && <div className={styles.coverMiddle} aria-hidden="true"><ManhwaCover src={preview[1]} alt="" /></div>}
                         <div className={styles.coverFront}>
                           <ManhwaCover src={collection.coverUrl || preview[0]} alt={collection.name} />
                         </div>
@@ -85,7 +86,7 @@ export default function CollectionDiscovery({ lang = 'es', collections = [], pag
                         <h3>{collection.name}</h3>
                         <div className={styles.cardMeta}>
                           <span><BookOpen size={14} strokeWidth={1.8} aria-hidden="true" />{collection.manhwasCount} {t.works}</span>
-                          <span><Heart size={14} strokeWidth={1.8} aria-hidden="true" />{collection.likesCount} {t.likes}</span>
+                          <span><Heart size={14} strokeWidth={1.8} aria-hidden="true" />{collection.likesCount}</span>
                         </div>
                       </div>
                     </Link>

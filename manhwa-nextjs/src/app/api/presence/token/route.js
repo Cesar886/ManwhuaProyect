@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import jwt from 'jsonwebtoken';
+import { visitorApiHeaders } from '@/lib/visitorApiHeaders';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,13 +22,12 @@ export async function GET(request) {
   }
 
   try {
-    const apiKey = process.env.INTERNAL_API_KEY || process.env.NEXT_PUBLIC_INTERNAL_API_KEY || '';
     const response = await fetch(authMeUrl, {
       method: 'GET',
       cache: 'no-store',
       headers: {
         cookie: request.headers.get('cookie') || '',
-        ...(apiKey ? { 'x-api-key': apiKey } : {}),
+        ...visitorApiHeaders(request),
       },
     });
 

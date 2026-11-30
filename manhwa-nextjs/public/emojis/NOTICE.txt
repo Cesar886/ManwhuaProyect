@@ -1,0 +1,3 @@
+The distorted-face.svg emoji artwork is from Google Noto Emoji, v2.051.
+Copyright 2013 Google LLC. The SVG image resource is distributed under the Apache License 2.0; see LICENSE-2.0.txt.
+Source: https://github.com/googlefonts/noto-emoji/blob/v2.051/svg/emoji_u1faea.svg

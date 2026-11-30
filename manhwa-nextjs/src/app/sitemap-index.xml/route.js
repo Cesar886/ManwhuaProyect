@@ -5,8 +5,8 @@ import { buildSitemapIndex, xmlResponse, xmlServiceUnavailable } from '@/lib/seo
 export const revalidate = 1800 // 30 minutos — permite ISR y fetch-level revalidation
 export const dynamic = 'force-dynamic'
 
-export async function GET() {
-  const { available, totalChapters } = await fetchAllChaptersFromSpaces()
+export async function GET(request) {
+  const { available, totalChapters } = await fetchAllChaptersFromSpaces(request)
   if (!available) return xmlServiceUnavailable('Sitemap index data temporarily unavailable')
   const totalPages = Math.ceil(totalChapters / CHAPTERS_PER_SITEMAP) || 1
   const now = new Date().toISOString()

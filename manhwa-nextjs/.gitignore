@@ -9,6 +9,7 @@
 # Next.js
 /.next/
 /.next-cover-final/
+/.next-cover-review/
 /out/
 
 # Production

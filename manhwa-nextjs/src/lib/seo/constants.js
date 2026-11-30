@@ -222,6 +222,7 @@ export const GENRE_SEO = {
 // Contenido visible optimizado para SEO
 // ============================================================================
 import { getTranslations } from '@/i18n/translations'
+import { getSeriesSynopsisBlocks } from '@/utils/seriesSynopsis.mjs'
 
 export const getSEOContent = (lang = 'es') => {
   const t = getTranslations(lang)
@@ -327,10 +328,11 @@ export const META_TEMPLATES = {
     // Fallback a plantilla generada si la BD no tiene valor.
     const dbMetaTitle = series?.metaTitle || series?.meta_title || null
     const dbMetaDescription = series?.metaDescription || series?.meta_description || null
+    const seriesDescription = getSeriesSynopsisBlocks(series?.synopsis, series?.description)[0]
 
     return {
       title: dbMetaTitle || `Leer ${title} Manhwa Online Gratis en Español | ${SITE_NAME}`,
-      description: dbMetaDescription || `Lee ${title} manhwa completo en español gratis. ${chapterCount} capítulos disponibles. Géneros: ${genres.join(', ') || 'Manhwa'}. Estado: ${status}. El mejor sitio para leer manhwas.`,
+      description: dbMetaDescription || seriesDescription || `Lee ${title} manhwa completo en español gratis. ${chapterCount} capítulos disponibles. Géneros: ${genres.join(', ') || 'Manhwa'}. Estado: ${status}. El mejor sitio para leer manhwas.`,
       keywords: [
         `leer ${title}`,
         `${title} manhwa`,

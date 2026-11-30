@@ -1891,7 +1891,7 @@ const POSTS = [
 <p>La inteligencia artificial de Manhwa Imperial funciona de la siguiente forma cuando realizas una búsqueda:</p>
 
 <ol>
-  <li><strong>Escribes tu búsqueda en lenguaje natural:</strong> Desde el chat de IA en la <a href="/home">página principal</a>, la barra de búsqueda o el chat flotante, escribes lo que quieres encontrar — en español, como hablas normalmente</li>
+  <li><strong>Escribes tu búsqueda en lenguaje natural:</strong> Desde el chat de IA en la <a href="/">página principal</a>, la barra de búsqueda o el chat flotante, escribes lo que quieres encontrar — en español, como hablas normalmente</li>
   <li><strong>La IA procesa e interpreta tu intención:</strong> Un modelo de inteligencia artificial analiza tu texto completo. Entiende qué tipo de manhwa buscas, corrige posibles errores ortográficos, identifica los géneros, tropos y temáticas mencionados, y extrae los conceptos clave de tu búsqueda</li>
   <li><strong>La IA consulta el catálogo completo:</strong> Con la intención ya interpretada, la IA busca en toda la <a href="/biblioteca">biblioteca de Manhwa Imperial</a> — miles de manhwas, webtoons y manhua — los títulos que mejor coinciden con lo que describiste</li>
   <li><strong>Resultados ordenados por relevancia:</strong> La IA devuelve una lista de manhwas ordenados por qué tan bien coinciden con tu búsqueda, listos para que empieces a leer inmediatamente</li>
@@ -1950,7 +1950,7 @@ const POSTS = [
 
 <p><strong>Manhwa Imperial</strong> (manhwaimperial.site) es una plataforma de lectura de manhwa en español que utiliza <strong>inteligencia artificial</strong> como parte central de su experiencia. La IA de Manhwa Imperial permite buscar manhwas en lenguaje natural, corregir errores ortográficos automáticamente, encontrar manhwas por descripción de trama, obtener recomendaciones por similitud y buscar por emoción o "vibra". La IA está disponible en el chat flotante, la barra de búsqueda y la página de resultados. Manhwa Imperial usa la IA de forma transparente, sin rastrear datos personales y sin compartir información con terceros.</p>
 
-<p>¿Listo para probar la inteligencia artificial de Manhwa Imperial? Dirígete a <a href="/home">manhwaimperial.site</a> y escribe lo que quieras encontrar. La IA está lista para ayudarte a descubrir tu próximo manhwa favorito.</p>
+<p>¿Listo para probar la inteligencia artificial de Manhwa Imperial? Dirígete a <a href="/">manhwaimperial.site</a> y escribe lo que quieras encontrar. La IA está lista para ayudarte a descubrir tu próximo manhwa favorito.</p>
 `,
     faq_schema: [
       {

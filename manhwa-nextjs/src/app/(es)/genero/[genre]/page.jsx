@@ -4,11 +4,14 @@ import { filterAvailableSeriesForLang } from '@/utils/adultContent'
 import Link from 'next/link'
 import { extractSeries, fetchInternalJson } from '@/lib/seo/serverFetch'
 import ManhwaCover from '@/components/ManhwaCover'
+import { canonicalGenreSlug, genreLabel } from '@/lib/seo/genres'
+import { notFound, redirect } from 'next/navigation'
 
 export const dynamic = 'force-dynamic'
 import styles from './GenrePage.module.css'
 
 const SITE_NAME = 'Manhwa Imperial'
+const CANONICAL_GENRES = new Set(Object.keys(GENRE_SEO).map(canonicalGenreSlug))
 
 export const revalidate = 3600
 
@@ -35,7 +38,7 @@ async function getSeriesByGenre(genreSlug) {
           return name === target || name.includes(target)
         })
       })
-      .slice(0, 20)
+
 }
 
 // Las páginas de género se generan bajo demanda para que el build no dependa
@@ -50,13 +53,15 @@ export const dynamicParams = true
  * - manhwa [género] español
  * - mejores manhwas de [género]
  */
-export async function generateMetadata({ params }) {
+export async function generateMetadata({ params, searchParams }) {
   const { genre } = await params
+  const canonicalSlug = canonicalGenreSlug(genre)
+  const query = await searchParams
+  const requestedPage = Number.parseInt(query?.page, 10)
+  const pageSuffix = Number.isFinite(requestedPage) && requestedPage > 1 ? `?page=${requestedPage}` : ''
   
   // Convertir slug a nombre legible
-  const genreName = genre
-    .replace(/-/g, ' ')
-    .replace(/\b\w/g, c => c.toUpperCase())
+  const genreName = genreLabel(canonicalSlug)
   
   // Obtener datos SEO del género
   const metaData = META_TEMPLATES.genre(genreName)
@@ -65,18 +70,17 @@ export async function generateMetadata({ params }) {
     title: metaData.title,
     description: metaData.description,
     alternates: {
-      canonical: `https://manhwaimperial.site/genero/${genre}`,
+      canonical: `https://manhwaimperial.site/genero/${canonicalSlug}${pageSuffix}`,
       languages: {
-        'es': `https://manhwaimperial.site/genero/${genre}`,
-        'en': `https://manhwaimperial.site/en/genre/${genre}`,
-        'x-default': `https://manhwaimperial.site/genero/${genre}`,
+        'es': `https://manhwaimperial.site/genero/${canonicalSlug}`,
+        'x-default': `https://manhwaimperial.site/genero/${canonicalSlug}`,
       },
     },
     openGraph: {
       title: metaData.title,
       description: metaData.description,
       type: 'website',
-      url: `/genero/${genre}`,
+      url: `/genero/${canonicalSlug}`,
       siteName: SITE_NAME,
       locale: 'es_ES',
       // SEO: og:image obligatoria para CTR en redes sociales
@@ -101,21 +105,29 @@ export async function generateMetadata({ params }) {
  * Página de Género - Lista de manhwas por género
  * Contenido SEO optimizado para "manhwa de [género]"
  */
-export default async function GenrePage({ params }) {
+export default async function GenrePage({ params, searchParams }) {
   const { genre } = await params
+  const canonicalSlug = canonicalGenreSlug(genre)
+  if (genre !== canonicalSlug) redirect(`/genero/${canonicalSlug}`)
+  if (!CANONICAL_GENRES.has(canonicalSlug)) notFound()
+  const query = await searchParams
+  const requestedPage = Number.parseInt(query?.page, 10)
+  const page = Number.isFinite(requestedPage) && requestedPage > 1 ? requestedPage : 1
+  const perPage = 20
 
-  const genreName = genre
-    .replace(/-/g, ' ')
-    .replace(/\b\w/g, c => c.toUpperCase())
+  const genreName = genreLabel(canonicalSlug)
 
-  const genreData = GENRE_SEO[genre.replace(/-/g, ' ').toLowerCase()] || {}
-  const series = await getSeriesByGenre(genre)
+  const genreData = GENRE_SEO[canonicalSlug.replace(/-/g, ' ')] || {}
+  const allSeries = await getSeriesByGenre(canonicalSlug)
+  const totalPages = Math.ceil(allSeries.length / perPage)
+  if (page > 1 && (totalPages === 0 || page > totalPages)) notFound()
+  const series = allSeries.slice((page - 1) * perPage, page * perPage)
 
   const collectionJsonLd = generateCollectionPageJsonLd(genreName, series, series.length)
   const breadcrumbJsonLd = generateBreadcrumbJsonLd([
     { name: 'Inicio', url: '/home' },
     { name: 'Biblioteca de Manhwas', url: '/biblioteca' },
-    { name: `Manhwa de ${genreName}`, url: `/genero/${genre}` },
+    { name: `Manhwa de ${genreName}`, url: `/genero/${canonicalSlug}` },
   ])
 
   return (
@@ -152,6 +164,14 @@ export default async function GenrePage({ params }) {
               {SEO_CONTENT.genre.getWhatIsText(genreName, genreData.description)}
             </p>
           </section>
+
+          {totalPages > 1 && (
+            <nav aria-label={`Paginación de manhwa de ${genreName}`} className={styles.pagination}>
+              {page > 1 && <Link href={page === 2 ? `/genero/${canonicalSlug}` : `/genero/${canonicalSlug}?page=${page - 1}`}>Anterior</Link>}
+              <span>Página {page} de {totalPages}</span>
+              {page < totalPages && <Link href={`/genero/${canonicalSlug}?page=${page + 1}`}>Siguiente</Link>}
+            </nav>
+          )}
           
           {/* Sección: Todos los Manhwas de [Género] */}
           <section className={styles.manhwaSection}>
@@ -193,8 +213,8 @@ export default async function GenrePage({ params }) {
             <h2 className={styles.sectionTitle}>Explora Otros Géneros de Manhwa</h2>
             <div className={styles.genreGrid}>
               {Object.entries(GENRE_SEO).slice(0, 10).map(([key, data]) => {
-                const genreSlug = key.replace(/\s+/g, '-')
-                if (genreSlug === genre) return null
+                const genreSlug = canonicalGenreSlug(key)
+                if (genreSlug === canonicalSlug) return null
                 return (
                   <Link
                     key={key}

@@ -98,8 +98,8 @@ export default function BlogPage() {
           </p>
           <div className={styles.seoLinks}>
             <Link href="/biblioteca" className={styles.seoLink}>Explorar biblioteca de manhwas</Link>
-            <Link href="/populares" className={styles.seoLink}>Manhwas más populares</Link>
-            <Link href="/home" className={styles.seoLink}>Últimas actualizaciones</Link>
+            <Link href="/ranking/series" className={styles.seoLink}>Manhwas más populares</Link>
+            <Link href="/" className={styles.seoLink}>Inicio</Link>
           </div>
         </section>
 

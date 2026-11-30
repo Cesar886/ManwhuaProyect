@@ -31,6 +31,7 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
+    ".next-cover-final/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
     "src/app/biblioteca/page.jsx",
@@ -52,7 +53,7 @@
     "src/contexts/AuthContext.jsx",
     "src/lib/api/client.js",
     "src/lib/api/manhwa.js",
-    ".next-cover-final/types/**/*.ts"
+    ".next-cover-review/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

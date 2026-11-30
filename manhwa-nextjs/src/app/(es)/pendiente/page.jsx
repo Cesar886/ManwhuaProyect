@@ -71,7 +71,7 @@ export default function Pendiente() {
         <h2 id="featuresTitle" className={styles.sectionTitle}>Qué ofrecemos</h2>
         <div className={styles.featureGrid}>
           <article className={styles.feature}>
-            <h3>Catálogo curado</h3>
+            <h3>Catálogo seleccionado</h3>
             <p>Selecciones hechas por editores y fans para destacar historias únicas.</p>
           </article>
           <article className={styles.feature}>

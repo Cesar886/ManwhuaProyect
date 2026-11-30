@@ -1,6 +1,7 @@
 import { SITE_URL, SITE_NAME } from '@/config'
 import { ORGANIZATION_DATA, META_TEMPLATES } from './constants'
 import { getCoverUrl } from '@/utils/imageUtils'
+import { getSeriesSynopsisBlocks } from '@/utils/seriesSynopsis.mjs'
 
 /**
  * ============================================================================
@@ -32,9 +33,7 @@ export function generateOrganizationJsonLd() {
       height: 512,
       caption: SITE_NAME,
     },
-    description: 'Plataforma de lectura de manhwa en español potenciada por inteligencia artificial. Ofrece un buscador con IA que entiende lenguaje natural, corrige errores y encuentra manhwas por descripción de trama. Opera con cumplimiento DMCA activo, políticas legales transparentes y compromiso con la seguridad del usuario.',
-    foundingDate: '2024-01-01',
-    slogan: 'La biblioteca de manhwas más completa en español',
+    description: 'Sitio web de Manhwa Imperial para explorar y leer manhwa en español.',
     // GEO: señalar explícitamente a qué audiencia sirve la plataforma
     areaServed: [
       { '@type': 'Country', name: 'México' },
@@ -123,7 +122,7 @@ export function generateWebSiteJsonLd() {
     name: 'Manhwa Imperial · By AI Imperial',
     alternateName: ['ManhwaImperial', SITE_NAME],
     url: SITE_URL,
-    description: 'Plataforma líder para leer manhwas y webtoons en español, potenciada por inteligencia artificial. Buscador con IA, lectura gratuita, legal y segura con actualizaciones diarias.',
+    description: 'Sitio web para explorar y leer manhwa en español.',
     inLanguage: 'es',
     isAccessibleForFree: true,
     publisher: {
@@ -150,10 +149,10 @@ export function generateHomePageJsonLd() {
     '@type': 'WebPage',
     '@id': `${SITE_URL}/#webpage`,
     url: SITE_URL,
-    name: `${SITE_NAME} - Lee Manhwas y Webtoons en Español Gratis`,
+    name: `${SITE_NAME} — Leer manhwa en español`,
     isPartOf: { '@id': `${SITE_URL}/#website` },
     about: { '@id': `${SITE_URL}/#organization` },
-    description: 'Lee manhwas, webtoons y manhua en español gratis. Plataforma legal con cumplimiento DMCA, actualizaciones diarias y miles de títulos.',
+    description: 'Explora el catálogo de manhwa en español por títulos y géneros.',
     inLanguage: 'es',
     significantLink: [
       `${SITE_URL}/terminos-de-servicio`,
@@ -196,7 +195,8 @@ export function generateComicSeriesJsonLd(series) {
     alternateName: series.alternativeTitles || [],
     headline: `Leer ${title} Manhwa en Español`,
     url: seriesUrl,
-    description: series.synopsis || series.description || buildSeriesFallbackDesc(title, genres, chapterCount, series.status),
+    description: getSeriesSynopsisBlocks(series.synopsis, series.description)[0]
+      || buildSeriesFallbackDesc(title, genres, chapterCount, series.status),
     inLanguage: 'es',
     genre: genres,
     isAccessibleForFree: true,

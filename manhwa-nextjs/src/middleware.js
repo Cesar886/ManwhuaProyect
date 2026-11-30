@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { SITE_URL } from './config'
+import { CANONICAL_GENRE_SLUGS, canonicalGenrePathname, canonicalGenreSlug } from './lib/seo/genreRouting.mjs'
 
 const PROTECTED_ROUTES = ['/pedidos']
 const BOT_PATTERNS = /googlebot|bingbot|yandex|duckduckbot|slurp|baiduspider/i
@@ -16,6 +17,25 @@ const internalApiBase = () => {
   const rawBase = process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL_LOCAL || 'http://127.0.0.1:3000'
   const base = rawBase.replace(/(?:localhost|127\.0\.0\.1):5173\b/, '127.0.0.1:3000').replace(/\/$/, '')
   return base.endsWith('/api') ? base : `${base}/api`
+}
+
+const internalApiHeaders = (request) => ({
+  cookie: request.headers.get('cookie') || '',
+  origin: SITE_URL,
+  // The API trusts this header only when the socket is its local proxy. This
+  // keeps its rate limit scoped to the original Cloudflare visitor instead of
+  // giving browser-triggered SSR requests a privileged bypass.
+  ...(request.headers.get('cf-connecting-ip')
+    ? { 'cf-connecting-ip': request.headers.get('cf-connecting-ip') }
+    : {}),
+})
+
+function redirectUrl(request, pathname) {
+  const requestUrl = new URL(request.url)
+  // Standalone Next sees its loopback upstream as localhost:3001. Never put
+  // that internal address in a visitor-facing Location header.
+  const base = process.env.NODE_ENV === 'production' ? SITE_URL : requestUrl.origin
+  return new URL(`${pathname}${requestUrl.search}`, base)
 }
 
 // Segmentos ES que tienen página EN equivalente (para redirect por cookie)
@@ -82,10 +102,67 @@ export async function middleware(request) {
   const token = request.cookies.get('token')?.value
 
   const forward = () => NextResponse.next()
+
+  // Responder antes del streaming evita que una página de género inexistente
+  // termine como un falso 200 cuando el Server Component llama notFound().
+  // También cubre URLs percent-encoded; Next redirects no las normaliza de
+  // forma consistente antes de comparar su regla estática.
+  const canonicalGenrePath = canonicalGenrePathname(pathname)
+  if (canonicalGenrePath) {
+    return NextResponse.redirect(redirectUrl(request, canonicalGenrePath), 308)
+  }
+  const genreMatch = /^\/genero\/([^/]+)$/.exec(pathname)
+  if (genreMatch && !CANONICAL_GENRE_SLUGS.has(canonicalGenreSlug(decodeURIComponent(genreMatch[1])))) {
+    return new NextResponse('Género no encontrado', {
+      status: 404,
+      headers: { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' },
+    })
+  }
   const hiddenCollection = () => new NextResponse('Colección no encontrada', {
     status: 404,
     headers: { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' },
   })
+  const unavailableCollection = () => {
+    // Let the route's error.jsx render inside the normal layout. A streamed
+    // error may have HTTP 200, so explicitly keep temporary failures out of
+    // search indexes and shared caches.
+    const response = NextResponse.next()
+    response.headers.set('Cache-Control', 'private, no-store')
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    return response
+  }
+
+  // Resolve collection misses and old slugs before App Router starts streaming;
+  // otherwise Next sends HTTP 200 even when the page later calls notFound/redirect.
+  // A temporary API failure must reach the route error boundary, never become 404.
+  const collectionMatch = /^\/(?:en\/collection|coleccion)\/([^/]+)$/.exec(pathname)
+  if (collectionMatch) {
+    const match = /^([A-Za-z0-9]{8})-(.+)$/.exec(collectionMatch[1])
+    if (!match) return hiddenCollection()
+    try {
+      const response = await fetch(`${internalApiBase()}/collections/${match[1]}`, {
+        headers: internalApiHeaders(request), cache: 'no-store', signal: AbortSignal.timeout(8_000),
+      })
+      if ([401, 403, 404].includes(response.status)) return hiddenCollection()
+      if (!response.ok) return unavailableCollection()
+      if (response.ok) {
+        const collection = (await response.json())?.data?.collection
+        if (collection?.type === 'favorites' && collection.creator?.username) {
+          const en = pathname.startsWith('/en/')
+          const url = redirectUrl(request, `${en ? '/en' : ''}/u/${encodeURIComponent(collection.creator.username)}/${en ? 'favorites' : 'favoritos'}`)
+          const redirect = NextResponse.redirect(url, collection.visibility === 'public' ? 308 : 307)
+          redirect.headers.set('Cache-Control', 'private, no-store')
+          return redirect
+        }
+        if (collection && collectionMatch[1] !== `${collection.publicId}-${collection.slug}`) {
+          const url = redirectUrl(request, `${pathname.startsWith('/en/') ? '/en/collection' : '/coleccion'}/${collection.publicId}-${collection.slug}`)
+          const redirect = NextResponse.redirect(url, collection.visibility === 'public' ? 308 : 307)
+          redirect.headers.set('Cache-Control', 'private, no-store')
+          return redirect
+        }
+      }
+    } catch { return unavailableCollection() }
+  }
 
   if (/^\/(?:en\/my-collections|mis-colecciones)\/(?:__favorites__|favorites)$/.test(pathname)) {
     const en = pathname.startsWith('/en/')
@@ -93,15 +170,14 @@ export async function middleware(request) {
     if (token) {
       try {
         const response = await fetch(`${internalApiBase()}/auth/me`, {
-          headers: { cookie: headers.get('cookie') || '', origin: SITE_URL }, cache: 'no-store',
+          headers: internalApiHeaders(request), cache: 'no-store',
         })
         if (response.ok) username = (await response.json())?.data?.user?.username
       } catch { /* Send the visitor to their private collections panel. */ }
     }
-    const url = request.nextUrl.clone()
-    url.pathname = username
+    const url = redirectUrl(request, username
       ? `${en ? '/en' : ''}/u/${encodeURIComponent(username)}/${en ? 'favorites' : 'favoritos'}`
-      : en ? '/en/my-collections' : '/mis-colecciones'
+      : en ? '/en/my-collections' : '/mis-colecciones')
     const response = NextResponse.redirect(url, 307)
     response.headers.set('Cache-Control', 'private, no-store')
     return response
@@ -112,7 +188,7 @@ export async function middleware(request) {
     if (!token) return hiddenCollection()
     try {
       const response = await fetch(`${internalApiBase()}/collections/mine`, {
-        headers: { cookie: headers.get('cookie') || '', origin: SITE_URL }, cache: 'no-store',
+        headers: internalApiHeaders(request), cache: 'no-store',
       })
       if (response.status === 401 || response.status === 403) return hiddenCollection()
       if (response.ok) {
@@ -122,38 +198,11 @@ export async function middleware(request) {
     } catch { /* The page handles API errors. */ }
   }
 
-  // Server-side 301 for a public collection whose decorative slug changed.
-  const collectionMatch = /^\/(en\/collection|coleccion)\/([A-Za-z0-9]{8})-[^/]+$/.exec(pathname)
-  if (collectionMatch) {
-    try {
-      const response = await fetch(`${internalApiBase()}/collections/${collectionMatch[2]}`, {
-        headers: { cookie: headers.get('cookie') || '', origin: SITE_URL }, cache: 'no-store',
-      })
-      if (response.status === 404) return hiddenCollection()
-      if (response.ok) {
-        const c = (await response.json())?.data?.collection
-        if (c?.visibility === 'public') {
-          const en = collectionMatch[1].startsWith('en/')
-          const target = c.type === 'favorites'
-            ? `${en ? '/en' : ''}/u/${encodeURIComponent(c.creator.username)}/${en ? 'favorites' : 'favoritos'}`
-            : `${en ? '/en/collection' : '/coleccion'}/${c.publicId}-${c.slug}`
-          if (pathname !== target) {
-            const url = request.nextUrl.clone()
-            url.pathname = target
-            const redirect = NextResponse.redirect(url, 301)
-            redirect.headers.set('Cache-Control', 'no-store')
-            return redirect
-          }
-        }
-      }
-    } catch { /* The page handles API errors and access checks. */ }
-  }
-
   const favoritesMatch = /^\/(?:en\/)?u\/([^/]+)\/(?:favoritos|favorites)$/.exec(pathname)
   if (favoritesMatch) {
     try {
       const response = await fetch(`${internalApiBase()}/users/${encodeURIComponent(favoritesMatch[1])}/bookmarks?limit=1`, {
-        headers: { cookie: headers.get('cookie') || '', origin: SITE_URL }, cache: 'no-store',
+        headers: internalApiHeaders(request), cache: 'no-store',
       })
       if (response.status === 404) return hiddenCollection()
     } catch { /* The page handles API errors. */ }
@@ -165,8 +214,7 @@ export async function middleware(request) {
   )
 
   if (isProtected && !token) {
-    const url = request.nextUrl.clone()
-    url.pathname = pathname.startsWith('/en') ? '/en' : '/'
+    const url = redirectUrl(request, pathname.startsWith('/en') ? '/en' : '/')
     return NextResponse.redirect(url)
   }
 
@@ -185,8 +233,7 @@ export async function middleware(request) {
   if (langCookie === 'en' && !pathname.startsWith('/en') && isRootEs) {
     const target = getEnEquivalent(pathname)
     if (target) {
-      const url = request.nextUrl.clone()
-      url.pathname = target
+      const url = redirectUrl(request, target)
       return NextResponse.redirect(url)
     }
     return forward()
@@ -194,8 +241,7 @@ export async function middleware(request) {
   if (langCookie === 'es' && pathname.startsWith('/en') && isRootEn) {
     const target = getEsEquivalent(pathname)
     if (target) {
-      const url = request.nextUrl.clone()
-      url.pathname = target
+      const url = redirectUrl(request, target)
       return NextResponse.redirect(url)
     }
     return forward()

@@ -1,5 +1,9 @@
 'use client'
 
+import './globals.css'
+import Link from 'next/link'
+import TouchContextMenuGuard from '@/components/TouchContextMenuGuard'
+
 /**
  * Global Error Boundary — última línea de defensa.
  * Captura errores en el root layout que error.jsx no puede atrapar.
@@ -18,6 +22,7 @@ export default function GlobalError({ reset }) {
         fontFamily: 'system-ui, -apple-system, sans-serif',
         color: '#E8E6E3',
       }}>
+        <TouchContextMenuGuard />
         <div style={{
           maxWidth: '480px',
           textAlign: 'center',
@@ -52,8 +57,8 @@ export default function GlobalError({ reset }) {
             >
               Reintentar
             </button>
-            <a
-              href="/home"
+            <Link
+              href="/"
               style={{
                 padding: '0.75rem 1.5rem',
                 background: 'transparent',
@@ -67,7 +72,7 @@ export default function GlobalError({ reset }) {
               }}
             >
               Ir al inicio
-            </a>
+            </Link>
           </div>
         </div>
       </body>

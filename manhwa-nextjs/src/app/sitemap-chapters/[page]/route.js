@@ -40,7 +40,7 @@ export async function GET(request, { params }) {
   }
 
   const pageNum = Number(page)
-  const { available, allChapters } = await fetchAllChaptersFromSpaces()
+  const { available, allChapters } = await fetchAllChaptersFromSpaces(request)
   if (!available) return xmlServiceUnavailable('Chapter sitemap data temporarily unavailable')
 
   const totalPages = Math.ceil(allChapters.length / CHAPTERS_PER_SITEMAP) || 1

@@ -27,6 +27,7 @@ export default function SeriesRating({
   const [hoverRating, setHoverRating] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasRated, setHasRated] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
   const [currentAverage, setCurrentAverage] = useState(averageRating);
   const [currentCount, setCurrentCount] = useState(totalRatings);
   const [visitorId, setVisitorId] = useState(null);
@@ -78,7 +79,7 @@ export default function SeriesRating({
             setRating(parsed.rating);
             setHasRated(true);
           }
-        } catch (e) { /* ignore */ }
+        } catch { /* ignore */ }
       }
     }
   // Solo corre al montar (slug e initialRating no cambian)
@@ -91,7 +92,14 @@ export default function SeriesRating({
     if (!visitorId || !slug || apiCheckedRef.current) return;
     apiCheckedRef.current = true;
     let mounted = true;
-    fetch(apiUrl(`series/${slug}/user-rating?visitorId=${visitorId}`))
+    // Ya conocemos el voto desde este navegador; no hace falta consultar el
+    // endpoint en cada visita y consumir el límite de peticiones.
+    try {
+      const stored = JSON.parse(localStorage.getItem(getStorageKey(slug)) || 'null');
+      if (stored?.rating >= 1 && stored.rating <= 5) return;
+    } catch { /* Ignorar almacenamiento bloqueado o inválido. */ }
+
+    fetch(apiUrl(`series/${slug}/user-rating?visitorId=${encodeURIComponent(visitorId)}`), { cache: 'no-store' })
       .then(res => res.json())
       .then(data => {
         if (mounted && data.success && data.rating) {
@@ -121,28 +129,6 @@ export default function SeriesRating({
     initFingerprintOnDemand();
   }, [initFingerprintOnDemand]);
 
-  // Fetch fresh rating from API on mount (bypasses SSR cache)
-  useEffect(() => {
-    if (!slug) return;
-    let mounted = true;
-
-    const fetchRating = async () => {
-      try {
-        const res = await fetch(apiUrl(`series/${slug}/rating`));
-        const data = await res.json();
-        if (mounted && res.ok && data.success && data.data && !localVoteSetRef.current) {
-          if (data.data.rating !== null && data.data.rating !== undefined) {
-            setCurrentAverage(parseFloat(data.data.rating) || 0);
-          }
-          setCurrentCount(parseInt(data.data.ratingCount, 10) || 0);
-        }
-      } catch { /* Silently fail */ }
-    };
-
-    fetchRating();
-    return () => { mounted = false; };
-  }, [slug]);
-
   useEffect(() => {
     if (!localVoteSetRef.current) {
       setCurrentAverage(averageRating);
@@ -151,10 +137,11 @@ export default function SeriesRating({
   }, [averageRating, totalRatings]);
 
   const handleRate = useCallback(async (value) => {
-    if (isSubmittingRef.current || hasRated || !visitorId) return;
+    if (isSubmittingRef.current || !visitorId) return;
 
     isSubmittingRef.current = true;
     setIsSubmitting(true);
+    setErrorMessage('');
 
     const score = value * 2; // Convertir 1-5 estrellas a 2-10 score
 
@@ -197,6 +184,7 @@ export default function SeriesRating({
       } else {
         if (data.message) {
           console.warn(data.message);
+          setErrorMessage(data.message);
           // Si ya existía el voto (409 conflict), marcamos como rated
           if (response.status === 409) {
             setHasRated(true);
@@ -205,15 +193,18 @@ export default function SeriesRating({
               localStorage.setItem(getStorageKey(slug), JSON.stringify({ rating: value, visitorId }));
             }
           }
+        } else {
+          setErrorMessage('No se pudo guardar tu calificación. Inténtalo de nuevo.');
         }
       }
     } catch (error) {
       console.error('Error rating series:', error);
+      setErrorMessage('No se pudo guardar tu calificación. Revisa tu conexión e inténtalo de nuevo.');
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
-  }, [slug, visitorId, hasRated, onRate]);
+  }, [slug, visitorId, onRate]);
 
   const displayAverage = currentAverage > 0 ? (currentAverage / 2).toFixed(1) : '0.0';
 
@@ -240,6 +231,15 @@ export default function SeriesRating({
         </h3>
       )}
 
+      <p style={{
+        fontSize: '0.85rem',
+        fontWeight: 600,
+        color: 'var(--imperial-gold, #f4c542)',
+        margin: 0,
+      }} aria-live="polite">
+        {displayAverage} ({currentCount} {currentCount === 1 ? 'voto' : 'votos'})
+      </p>
+
       <div
         style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
         onMouseEnter={initFingerprintOnDemand}
@@ -250,20 +250,20 @@ export default function SeriesRating({
           <button
             key={star}
             onClick={() => handleRate(star)}
-            onMouseEnter={() => !hasRated && setHoverRating(star)}
-            onMouseLeave={() => !hasRated && setHoverRating(0)}
-            disabled={isSubmitting || hasRated || !visitorId}
+            onMouseEnter={() => setHoverRating(star)}
+            onMouseLeave={() => setHoverRating(0)}
+            disabled={isSubmitting || !visitorId}
             style={{
               background: 'none',
               border: 'none',
-              cursor: (isSubmitting || hasRated || !visitorId) ? 'default' : 'pointer',
+              cursor: (isSubmitting || !visitorId) ? 'default' : 'pointer',
               padding: '2px',
               transition: 'transform 0.15s ease',
-              transform: (hoverRating !== 0 && hoverRating >= star && !hasRated) ? 'scale(1.15)' : 'scale(1)',
-              opacity: (hasRated && rating < star) ? 0.3 : 1
+              transform: (hoverRating !== 0 && hoverRating >= star) ? 'scale(1.15)' : 'scale(1)',
+              opacity: (hasRated && rating < star && hoverRating < star) ? 0.3 : 1
             }}
-            aria-label={hasRated ? `Tu calificación: ${rating} estrellas` : `Calificar con ${star} estrellas`}
-            title={hasRated ? "Ya has calificado esta obra" : `Calificar con ${star} estrellas`}
+            aria-label={`${hasRated ? 'Cambiar calificación a' : 'Calificar con'} ${star} estrellas`}
+            title={hasRated ? `Cambiar tu calificación a ${star} estrellas` : `Calificar con ${star} estrellas`}
           >
             <IconStar
               size={compact ? 24 : 28}
@@ -274,6 +274,12 @@ export default function SeriesRating({
           </button>
         ))}
       </div>
+
+      {errorMessage && (
+        <p role="alert" style={{ color: 'var(--mantine-color-red-6, #fa5252)', fontSize: '0.8rem', margin: '2px 0 0' }}>
+          {errorMessage}
+        </p>
+      )}
 
     </div>
   );
