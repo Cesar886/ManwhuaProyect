@@ -1,10 +1,8 @@
 import { SERVER_API_BASE, SITE_URL } from '@/config'
-import { currentVisitorApiHeaders } from '@/lib/visitorApiHeaders'
 
 const TIMEOUT_MS = 4500
 
 export async function fetchInternalJson(path, options = {}) {
-  const visitorHeaders = await currentVisitorApiHeaders()
   const base = (SERVER_API_BASE || 'http://127.0.0.1:3000').replace(/\/$/, '')
   const url = `${base}/${String(path).replace(/^\//, '')}`
   let lastError
@@ -21,7 +19,6 @@ export async function fetchInternalJson(path, options = {}) {
         headers: {
           Accept: 'application/json',
           Origin: SITE_URL,
-          ...visitorHeaders,
           ...(options.headers || {}),
         },
         signal: controller.signal,
