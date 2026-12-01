@@ -1217,7 +1217,7 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
           target="_blank"
           rel="noopener noreferrer"
           className={styles.promoBanner}
-          aria-label="Encuentra o publica grupos de WhatsApp, Telegram y clanes en JoinGroups"
+          aria-label="Encuentra o publica grupos de WhatsApp y clanes en JoinGroups"
         >
           <div className={styles.promoBannerGlow} aria-hidden="true" />
           <div className={styles.promoBannerLeft}>
@@ -1232,7 +1232,7 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
             </div>
             <div className={styles.promoBannerText}>
               <span className={styles.promoBannerTitle}>¡Descubre las mejores comunidades!</span>
-              <span className={styles.promoBannerSub}>Únete o publica grupos de WhatsApp, Telegram y clanes de Clash Royale</span>
+              <span className={styles.promoBannerSub}>Únete o publica grupos de WhatsApp y clanes de Clash Royale</span>
             </div>
           </div>
           <span className={styles.promoBannerCta}>
