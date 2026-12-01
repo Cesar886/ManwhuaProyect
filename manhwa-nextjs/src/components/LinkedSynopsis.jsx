@@ -44,13 +44,16 @@ export default function LinkedSynopsis({
   toggleClassName,
   id,
   expandable = false,
+  expanded: controlledExpanded,
+  onExpandedChange,
 }) {
   const paragraphs = Array.isArray(texts) ? texts : [text];
   const nonEmptyParagraphs = paragraphs.filter((paragraph) => (
     typeof paragraph === 'string' && paragraph.trim().length > 0
   ));
   const contentRef = useRef(null);
-  const [expanded, setExpanded] = useState(false);
+  const [internalExpanded, setInternalExpanded] = useState(false);
+  const expanded = typeof controlledExpanded === 'boolean' ? controlledExpanded : internalExpanded;
   const [isTruncated, setIsTruncated] = useState(false);
 
   useLayoutEffect(() => {
@@ -167,7 +170,11 @@ export default function LinkedSynopsis({
           className={toggleClassName}
           aria-expanded={expanded}
           aria-controls={id}
-          onClick={() => setExpanded((value) => !value)}
+          onClick={() => {
+            const nextValue = !expanded;
+            setInternalExpanded(nextValue);
+            onExpandedChange?.(nextValue);
+          }}
         >
           {expanded ? 'Ver menos' : 'Ver más'}
         </button>

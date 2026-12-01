@@ -210,6 +210,7 @@ export default function SeriesRating({
 
   return (
     <div
+      className={compact ? 'series-rating-compact' : 'series-rating'}
       style={{
         display: 'flex',
         flexDirection: 'column',

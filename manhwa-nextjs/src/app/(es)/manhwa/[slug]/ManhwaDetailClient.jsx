@@ -248,6 +248,7 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
   const params = useParams();
   const slug = params?.slug;
   const { user, openLogin } = useAuth();
+  const [synopsisExpanded, setSynopsisExpanded] = useState(false);
   const { series: hookSeries, loading, error, refetch } = useSeriesDetail(slug, initialSeries);
   const {
     users: allManhwaReaders,
@@ -1107,8 +1108,8 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
             <div className={styles.heroGenresArea}>
               <div className={styles.genresMarqueeWrap}>
                 <div className={styles.genresMarqueeTrack}>
-                  {[0, 1].map(copy => (
-                    <div key={copy} className={styles.genresMarqueeSet} aria-hidden={copy === 1 ? 'true' : undefined}>
+                  {[0].map(copy => (
+                    <div key={copy} className={styles.genresMarqueeSet}>
                       {(effectiveSeries?.genres || series?.genres).map((genre, index) => {
                         const genreName = typeof genre === 'string'
                           ? genre
@@ -1155,7 +1156,7 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
               if (titles.length === 0) return null;
 
               return (
-                <div className={styles.heroAlternativeTitles}>
+                <div className={`${styles.heroAlternativeTitles} ${synopsisExpanded ? styles.heroAlternativeTitlesExpanded : styles.heroAlternativeTitlesCollapsed}`}>
                   <span className={styles.heroAlternativeTitlesLabel}>
                     {lang === 'en' ? 'Alternative titles' : 'Títulos alternativos'}:
                   </span>{' '}
@@ -1177,6 +1178,8 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
                   className={styles.heroSynopsis}
                   collapsedClassName={styles.heroSynopsisCollapsed}
                   toggleClassName={styles.heroSynopsisToggle}
+                  expanded={synopsisExpanded}
+                  onExpandedChange={setSynopsisExpanded}
                   expandable={lang === 'es'}
                 />
               </div>
