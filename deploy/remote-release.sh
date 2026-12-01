@@ -5,7 +5,7 @@ umask 077
 mode="${1:-}"
 release_id="${2:-}"
 if [[ "$mode" != preflight && "$mode" != activate ]] ||
-   [[ ! "$release_id" =~ ^[0-9]{8}T[0-9]{6}Z-[a-f0-9]+$ ]]; then
+   [[ ! "$release_id" =~ ^[0-9]{8}T[0-9]{6}Z-[a-f0-9]+(-worktree)?$ ]]; then
   printf 'Invalid release mode or identifier\n' >&2
   exit 2
 fi

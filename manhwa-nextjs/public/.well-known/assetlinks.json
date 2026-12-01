@@ -1,0 +1,15 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "site.manhwaimperial.twa",
+      "sha256_cert_fingerprints": [
+        "08:ED:9F:0C:7F:B3:14:FA:97:4C:D0:78:4E:A4:ED:FE:42:48:D1:A8:EF:B7:D1:5F:CB:49:1A:D1:56:71:45:AC",
+        "B4:B1:2C:14:BC:FD:61:0E:5E:72:3D:D1:62:AA:4E:2C:0C:74:EB:62:F5:48:26:7A:5A:34:01:F5:3A:71:20:10",
+        "AC:C2:56:BA:C6:35:B1:D9:27:2B:63:08:5C:44:F7:6F:BE:8E:F8:B6:A8:B9:ED:9B:7E:B7:60:8A:9D:B3:DF:E3",
+        "D4:B5:16:74:2E:0F:C3:76:6F:91:89:76:37:22:E8:7B:C7:7F:06:06:0D:F7:2B:A0:79:98:28:D0:5C:00:D6:99"
+      ]
+    }
+  }
+]

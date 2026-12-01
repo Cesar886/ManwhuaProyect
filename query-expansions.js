@@ -47,7 +47,7 @@ const QUERY_EXPANSIONS = {
     'asesino': 'asesino sombras sigilo daga veneno stealth',
     'mago': 'mago magia hechicero brujo mana hechizos arcano',
     'espadachin': 'espadachin espada guerrero blade sword master',
-    'sanador': 'sanador healer curador soporte apoyo',
+    'sanador': 'sanador healer soporte apoyo',
 
     // Tipos de historia
     'harem': 'harem multiples intereses amorosos rodeado de chicas',
