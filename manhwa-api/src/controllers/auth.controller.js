@@ -10,6 +10,25 @@ const { validateUsername, validateDisplayName } = require('../utils/usernameVali
 const { generateTokens, verifyRefreshToken } = require('../middleware/auth');
 const { getRolePermissions } = require('../config/roles');
 
+/**
+ * Sigue automáticamente al administrador a una cuenta recién creada.
+ * La operación es idempotente y no hace nada si todavía no existe el usuario admin.
+ */
+const followAdmin = async (userId) => {
+    await query(
+        `INSERT INTO user_follows (follower_id, following_id)
+         SELECT $1, id
+         FROM users
+         WHERE LOWER(username) = 'admin'
+           AND id <> $1
+           AND deleted_at IS NULL
+         ORDER BY created_at ASC
+         LIMIT 1
+         ON CONFLICT (follower_id, following_id) DO NOTHING`,
+        [userId]
+    );
+};
+
 // Google OAuth client
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -104,6 +123,8 @@ const register = async (req, res, next) => {
         );
 
         const user = result.rows[0];
+
+        await followAdmin(user.id);
 
         // Generar tokens
         const tokens = generateTokens(user.id);
@@ -752,6 +773,8 @@ const googleAuth = async (req, res, next) => {
             );
 
             user = insertResult.rows[0];
+
+            await followAdmin(user.id);
 
             // Registrar actividad de registro
             await query(

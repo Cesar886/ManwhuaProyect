@@ -2014,6 +2014,56 @@
   margin-bottom: 1rem;
 }
 
+/* ============================================
+   FOLLOW LIST MODAL - QUIET LUXURY
+   ============================================ */
+.followModal {
+  overflow: hidden;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: 0 24px 70px rgba(2, 8, 23, 0.32) !important;
+}
+
+.darkMode.followModal {
+  background: linear-gradient(145deg, rgba(17, 24, 39, 0.98), rgba(15, 23, 42, 0.96)) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.lightMode.followModal {
+  background: rgba(255, 255, 255, 0.98) !important;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.followModalHeader {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
+  background: transparent !important;
+}
+
+.followModalTitle { color: inherit; }
+.followModalClose { border-radius: 0.7rem; }
+.followModalClose:hover { background: rgba(148, 163, 184, 0.12); }
+
+.followModalAccent {
+  width: 4px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: 99px;
+  background: linear-gradient(180deg, var(--cyan-primary), var(--teal-primary));
+  box-shadow: 0 0 16px rgba(6, 182, 212, 0.35);
+}
+
+.followList { max-height: min(58vh, 510px); overflow-y: auto; padding: 6px 2px 2px; }
+.followRow { min-height: 62px; padding: 8px 10px; border-radius: 14px; transition: background 160ms ease, transform 160ms ease; }
+.followRow:hover { background: rgba(148, 163, 184, 0.09); transform: translateY(-1px); }
+.followAvatar { border: 2px solid rgba(6, 182, 212, 0.28); box-shadow: 0 4px 12px rgba(2, 8, 23, 0.16); }
+.followButton { min-width: 96px; font-weight: 700; letter-spacing: -0.01em; }
+
+@media (max-width: 480px) {
+  .followModal { border-radius: 1.25rem 1.25rem 0 0 !important; }
+  .followButton { min-width: 88px; }
+  .followRow { padding-inline: 6px; }
+}
+
 .profileEditorPreview {
   position: relative;
   overflow: hidden;

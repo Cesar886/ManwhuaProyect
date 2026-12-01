@@ -5,13 +5,17 @@ import Link from 'next/link';
 import {
   Avatar, Button, Center, Group, Loader, Modal, Stack, Text,
 } from '@mantine/core';
+import { rem } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { IconUserPlus, IconUserCheck } from '@tabler/icons-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useComputedColorScheme } from '@mantine/core';
 import { followUser, getUserFollowers, getUserFollowing, unfollowUser } from '@/api/client';
+import styles from '@/app/(es)/user-profile/UserProfile.module.css';
 
 export default function UserFollowListModal({ opened, onClose, username, type, onFollowChange }) {
   const { user: viewer, openLogin } = useAuth();
+  const isDark = useComputedColorScheme() === 'dark';
   const [users, setUsers] = useState([]);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
@@ -93,17 +97,43 @@ export default function UserFollowListModal({ opened, onClose, username, type, o
   };
 
   return (
-    <Modal opened={opened} onClose={onClose} title={label} centered radius="lg" size="md">
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      centered
+      radius="xl"
+      size="md"
+      classNames={{
+        content: `${styles.followModal} ${isDark ? styles.darkMode : styles.lightMode}`,
+        header: styles.followModalHeader,
+        title: styles.followModalTitle,
+        close: styles.followModalClose,
+      }}
+      title={(
+        <Group gap="sm" wrap="nowrap">
+          <span className={styles.followModalAccent} aria-hidden="true" />
+          <Stack gap={2}>
+            <Text fw={800} size="lg" lh={1.1}>{label}</Text>
+            <Text size="xs" c="dimmed" fw={500}>Personas de la comunidad</Text>
+          </Stack>
+        </Group>
+      )}
+      overlayProps={{ backgroundOpacity: 0.68, blur: 10 }}
+      styles={{
+        header: { padding: `${rem(22)} ${rem(24)}` },
+        body: { padding: `0 ${rem(12)} ${rem(14)}` },
+      }}
+    >
       {loading ? (
         <Center py="xl"><Loader color="yellow" /></Center>
       ) : users.length === 0 ? (
         <Text c="dimmed" ta="center" py="xl">Aún no hay usuarios en esta lista.</Text>
       ) : (
-        <Stack gap="sm">
+          <Stack gap={4} className={styles.followList}>
           {users.map(person => {
             const isSelf = String(viewer?.id || viewer?._id) === String(person.id);
             return (
-              <Group key={person.id} justify="space-between" wrap="nowrap">
+              <Group key={person.id} justify="space-between" wrap="nowrap" className={styles.followRow}>
                 <Group
                   component={Link}
                   href={`/users/${encodeURIComponent(person.username)}`}
@@ -111,20 +141,21 @@ export default function UserFollowListModal({ opened, onClose, username, type, o
                   wrap="nowrap"
                   style={{ minWidth: 0, color: 'inherit', textDecoration: 'none' }}
                 >
-                  <Avatar src={person.avatarUrl} name={person.displayName || person.username} radius="xl" />
+                  <Avatar src={person.avatarUrl} name={person.displayName || person.username} radius="xl" size={42} className={styles.followAvatar} />
                   <Stack gap={0} style={{ minWidth: 0 }}>
-                    <Text fw={600} lineClamp={1}>{person.displayName || person.username}</Text>
-                    <Text size="sm" c="dimmed" lineClamp={1}>@{person.username}</Text>
+                    <Text fw={700} size="sm" lineClamp={1}>{person.displayName || person.username}</Text>
+                    <Text size="xs" c="dimmed" lineClamp={1}>@{person.username}</Text>
                   </Stack>
                 </Group>
                 {!isSelf && (
                   <Button
                     variant={person.isFollowing ? 'light' : 'filled'}
                     color={person.isFollowing ? 'gray' : 'yellow'}
-                    size="xs"
+                    size="sm"
                     radius="xl"
                     leftSection={person.isFollowing ? <IconUserCheck size={15} /> : <IconUserPlus size={15} />}
                     loading={busyUsers[person.id]}
+                    className={styles.followButton}
                     onClick={() => toggleFollow(person)}
                     aria-label={`${person.isFollowing ? 'Dejar de seguir' : 'Seguir'} a ${person.username}`}
                   >
