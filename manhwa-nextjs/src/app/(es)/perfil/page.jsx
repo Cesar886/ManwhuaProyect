@@ -23,6 +23,7 @@ import {
   ThemeIcon,
   Tooltip,
   Center,
+  Collapse,
   UnstyledButton,
   useComputedColorScheme,
   rem,
@@ -34,6 +35,7 @@ import {
   Switch,
   Popover,
   ColorSwatch,
+  SegmentedControl,
 } from '@mantine/core';
 import { useMediaQuery, useHover } from '@mantine/hooks';
 import { useAuth } from '@/contexts/AuthContext';
@@ -63,6 +65,8 @@ import {
   IconPlus,
   IconTrash,
   IconChevronDown,
+  IconLock,
+  IconArrowsExchange,
 } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import { getCurrentUser } from '@/api/client';
@@ -79,7 +83,7 @@ import VipBadge from '@/components/VipBadge';
 import UserFollowListModal from '@/components/UserFollowListModal';
 import { useProfilePresence } from '@/hooks/usePresence';
 import { useLang } from '@/hooks/useLang';
-import { PROFILE_BACKGROUNDS, PROFILE_TEXTURES, getProfilePreset, getReadableTextColor } from '@/lib/profileAppearance';
+import { PROFILE_BACKGROUNDS, PROFILE_TEXTURES, getProfilePreset, getProfilePalette, getReadableTextColor, isCustomProfileColor, isVipProfileTexture, getAvailableProfileTexture } from '@/lib/profileAppearance';
 import ProfileBannerVisual from '@/components/ProfileBannerVisual';
 import { ANIMATED_BANNER_PRESETS } from '@/lib/bannerPresets';
 
@@ -127,6 +131,135 @@ const normalizeFavoriteCharacterColor = (color) => {
     ? migratedColor
     : DEFAULT_FAVORITE_CHARACTER_COLOR;
 };
+
+const hsvToHex = (h, s, v) => {
+  const f = (n, k = (n + h / 60) % 6) => v - v * s * Math.max(Math.min(k, 4 - k, 1), 0);
+  return `#${[f(5), f(3), f(1)].map((channel) => Math.round(channel * 255).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+};
+
+const hexToRgb = (hex) => {
+  if (!isCustomProfileColor(hex)) return [255, 0, 0];
+  return [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
+};
+
+const rgbToHsv = ([r, g, b]) => {
+  const values = [r, g, b].map((channel) => channel / 255);
+  const max = Math.max(...values); const min = Math.min(...values); const delta = max - min;
+  let h = 0;
+  if (delta) {
+    if (max === values[0]) h = 60 * (((values[1] - values[2]) / delta) % 6);
+    else if (max === values[1]) h = 60 * ((values[2] - values[0]) / delta + 2);
+    else h = 60 * ((values[0] - values[1]) / delta + 4);
+  }
+  return [(h + 360) % 360, max ? delta / max : 0, max];
+};
+
+function CustomColorPicker({ mode, color1, color2, activeColor, onChange, isVip }) {
+  const wheelRef = useRef(null);
+  const [dragging, setDragging] = useState(false);
+  const selectedColor = isCustomProfileColor(activeColor) ? activeColor : '#A855F7';
+  const colors = [isCustomProfileColor(color1) ? color1 : '#EC4899', isCustomProfileColor(color2) ? color2 : '#8B5CF6'];
+  const activeIndex = activeColor === color2 ? 1 : 0;
+  const colorState = colors.map((color) => {
+    const [h, s, v] = rgbToHsv(hexToRgb(color));
+    return { h, s, v };
+  });
+
+  const updateActiveColor = (next) => onChange(activeIndex, next);
+  const stateToPosition = ({ h, s }) => ({
+    left: `${50 + Math.cos((h - 90) * Math.PI / 180) * s * 50}%`,
+    top: `${50 + Math.sin((h - 90) * Math.PI / 180) * s * 50}%`,
+  });
+
+  const pickFromPoint = useCallback((clientX, clientY) => {
+    const node = wheelRef.current;
+    if (!node) return;
+    const rect = node.getBoundingClientRect();
+    const x = clientX - (rect.left + rect.width / 2);
+    const y = clientY - (rect.top + rect.height / 2);
+    const radius = rect.width / 2;
+    const distance = Math.min(Math.sqrt(x * x + y * y), radius);
+    const saturation = distance / radius;
+    const hue = (Math.atan2(y, x) * 180 / Math.PI + 360 + 90) % 360;
+    const next = hsvToHex(hue, saturation, colorState[activeIndex].v || 1);
+    updateActiveColor(next);
+  }, [activeIndex, colorState, onChange]);
+
+  const handlePointerDown = (event) => {
+    if (!isVip) return;
+    event.preventDefault(); event.stopPropagation();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    setDragging(true); pickFromPoint(event.clientX, event.clientY);
+  };
+  const handlePointerMove = (event) => { if (dragging) { event.preventDefault(); pickFromPoint(event.clientX, event.clientY); } };
+  const handlePointerUp = (event) => { event.stopPropagation(); setDragging(false); };
+  return (
+    <Box className={styles.customColorSettings} onPointerDown={(event) => event.stopPropagation()}>
+      <Group className={styles.customColorHeader} gap="xs">
+        <Box
+          className={styles.customColorSwatchPreview}
+          style={{ background: selectedColor }}
+          aria-label={`Color seleccionado ${selectedColor}`}
+        />
+        <Badge size="xs" color="yellow" variant="light">VIP</Badge>
+      </Group>
+      <Box className={styles.customColorPanel}>
+        <Box
+          ref={wheelRef}
+          role="slider"
+          tabIndex={isVip ? 0 : -1}
+          aria-label="Selector de tono y saturación"
+          aria-valuetext={`${selectedColor}, ${Math.round(colorState[activeIndex].s * 100)}% saturación`}
+          className={styles.colorWheel}
+          style={{ opacity: isVip ? 1 : 0.55 }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onKeyDown={(event) => {
+            if (!isVip || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+            event.preventDefault();
+            const current = colorState[activeIndex];
+            const hueDelta = event.key === 'ArrowRight' ? 5 : event.key === 'ArrowLeft' ? -5 : 0;
+            const saturationDelta = event.key === 'ArrowUp' ? 0.05 : event.key === 'ArrowDown' ? -0.05 : 0;
+            updateActiveColor(hsvToHex((current.h + hueDelta + 360) % 360, Math.min(1, Math.max(0, current.s + saturationDelta)), current.v));
+          }}
+        >
+          {colorState.map((state, index) => (
+            <Box
+              key={index}
+              className={`${styles.colorWheelThumb} ${index === activeIndex ? styles.colorWheelThumbActive : ''}`}
+              style={{ ...stateToPosition(state), background: colors[index], zIndex: index === activeIndex ? 3 : 2 }}
+              aria-label={`Color ${index + 1} ${colors[index]}`}
+              onPointerDown={(event) => {
+                event.stopPropagation();
+                onChange(index, colors[index]);
+                handlePointerDown(event);
+              }}
+            >
+              <span>{index + 1}</span>
+            </Box>
+          ))}
+        </Box>
+        <Stack className={styles.customColorControls} gap="xs">
+          {mode === 'gradient' && (
+            <Group gap={6} grow>
+              {[0, 1].map((index) => (
+                <Button key={index} type="button" size="compact-xs" variant={index === activeIndex ? 'filled' : 'light'} color={index === activeIndex ? 'cyan' : 'gray'} onClick={() => onChange(index, colors[index])} aria-pressed={index === activeIndex}>
+                  <span className={styles.colorControlDot} style={{ background: colors[index] }} /> Color {index + 1}
+                </Button>
+              ))}
+            </Group>
+          )}
+          <Text size="xs" fw={700}>Brillo</Text>
+          <Slider min={0.2} max={1} step={0.01} value={colorState[activeIndex].v} onChange={(value) => updateActiveColor(hsvToHex(colorState[activeIndex].h, colorState[activeIndex].s, value))} aria-label="Brillo del color activo" />
+          <TextInput size="xs" label="Hexadecimal" value={selectedColor} maxLength={7} onChange={(event) => { const next = event.currentTarget.value.toUpperCase(); if (CUSTOM_PROFILE_COLOR_PATTERN.test(next)) updateActiveColor(next); else if (next === '#' || /^#[0-9A-F]{0,6}$/.test(next)) updateActiveColor(next); }} onBlur={() => { if (!isCustomProfileColor(selectedColor)) updateActiveColor(colors[activeIndex]); }} />
+          {mode === 'gradient' && <Button type="button" size="compact-xs" variant="subtle" leftSection={<IconArrowsExchange size={14} />} onClick={() => onChange('swap')}>Intercambiar colores</Button>}
+        </Stack>
+      </Box>
+    </Box>
+  );
+}
 
 const normalizeFavoriteCharacters = (characters) => {
   if (!Array.isArray(characters)) return [];
@@ -526,7 +659,7 @@ export default function UserProfile() {
       none: lang === 'en' ? 'No texture' : 'Sin textura',
       dots: lang === 'en' ? 'Dots' : 'Puntos',
       stars: lang === 'en' ? 'Stars' : 'Estrellas',
-      sakura: lang === 'en' ? 'Petals' : 'Pétalos',
+      sakura: lang === 'en' ? 'Star' : 'Estrella',
       hearts: lang === 'en' ? 'Hearts' : 'Corazones',
       swords: lang === 'en' ? 'Swords' : 'Espadas',
     },
@@ -570,6 +703,7 @@ export default function UserProfile() {
   });
   const [editSaving, setEditSaving] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [customColorOpen, setCustomColorOpen] = useState(false);
   const [followListType, setFollowListType] = useState(null);
   const [followBusy, setFollowBusy] = useState(false);
 
@@ -656,6 +790,8 @@ export default function UserProfile() {
           profileTexture: source.profileTexture ?? source.profile_texture ?? null,
           profile_text_color: source.profileTextColor ?? source.profile_text_color ?? null,
           profileTextColor: source.profileTextColor ?? source.profile_text_color ?? null,
+          premiumUntil: source.premiumUntil ?? source.premium_until ?? null,
+          premium_until: source.premiumUntil ?? source.premium_until ?? null,
           followers_count: source.stats?.followers ?? source.followers_count,
           following_count: source.stats?.following ?? source.following_count,
           collections_count: source.stats?.collections ?? source.collections_count,
@@ -683,7 +819,7 @@ export default function UserProfile() {
       });
 
     return () => { active = false; };
-  }, [routeUsername, authUser?.id, authUser?.username]);
+  }, [routeUsername, authUser?.id, authUser?.username, authUser?.isPremium, authUser?.is_premium, authUser?.premiumUntil, authUser?.premium_until, authUser?.role]);
 
   const currentUserId = authUser?.id || authUser?._id;
   const profileUserId = user?.id || user?._id;
@@ -921,6 +1057,7 @@ export default function UserProfile() {
   const openEditModal = useCallback(() => {
     if (!isOwner || !user) return;
     setAppearanceOpen(false);
+    setCustomColorOpen(false);
     setEditForm({
       display_name: (user.display_name || user.name || user.username || '').slice(0, MAX_DISPLAY_NAME_LENGTH),
       bio: user.bio || '',
@@ -939,7 +1076,9 @@ export default function UserProfile() {
       banner_preset_id: user.banner_preset_id ?? user.bannerPresetId ?? null,
       banner_position_x: Number(user.banner_position_x ?? user.bannerPositionX ?? 50),
       banner_position_y: Number(user.banner_position_y ?? user.bannerPositionY ?? 50),
-      profile_background: getProfilePreset(user.profileBackground ?? user.profile_background)?.key ?? null,
+      profile_background: isCustomProfileColor(user.profileBackground ?? user.profile_background)
+        ? (user.profileBackground ?? user.profile_background)
+        : (getProfilePreset(user.profileBackground ?? user.profile_background)?.key ?? null),
       profile_texture: PROFILE_TEXTURES.some((texture) => texture.key === (user.profileTexture ?? user.profile_texture))
         ? (user.profileTexture ?? user.profile_texture)
         : null,
@@ -1271,7 +1410,10 @@ export default function UserProfile() {
   const userCountry = getCountry(userLocation);
   const userJoinDate = user.created_at || user.createdAt;
   const userRole = user.role || 'reader';
-  const isPremium = Boolean(user.isPremium || user.is_premium);
+  const premiumUntil = user.premiumUntil ?? user.premium_until;
+  const isPremium = user.role === 'vip'
+    || (Boolean(user.isPremium || user.is_premium)
+      && (!premiumUntil || new Date(premiumUntil) > new Date()));
 
   const stats = {
     followers: user.followers_count ?? user.stats?.followers ?? 0,
@@ -1317,12 +1459,15 @@ export default function UserProfile() {
   const RoleIcon = role.icon;
 
   const avatarSize = isMobile ? 100 : 140;
-  const profileBackgroundKey = getProfilePreset(user?.profileBackground ?? user?.profile_background)?.key ?? null;
-  const profilePreset = getProfilePreset(profileBackgroundKey);
-  const profileTexture = PROFILE_TEXTURES.some((texture) => texture.key === (user?.profileTexture ?? user?.profile_texture))
-    ? (user?.profileTexture ?? user?.profile_texture)
+  const storedProfileBackground = user?.profileBackground ?? user?.profile_background;
+  const profileBackgroundKey = isCustomProfileColor(storedProfileBackground)
+    ? storedProfileBackground
+    : (getProfilePreset(storedProfileBackground)?.key ?? null);
+  const profileTextureValue = user?.profileTexture ?? user?.profile_texture;
+  const profileTexture = PROFILE_TEXTURES.some((texture) => texture.key === profileTextureValue)
+    ? getAvailableProfileTexture(profileTextureValue, isPremium)
     : null;
-  const profilePalette = profilePreset ? profilePreset[isDark ? 'dark' : 'light'] : null;
+  const profilePalette = getProfilePalette(profileBackgroundKey, isDark ? 'dark' : 'light', isPremium);
   const profileTone = profilePalette
     ? getReadableTextColor([profilePalette.from, profilePalette.to])
     : (isDark ? 'light' : 'dark');
@@ -1330,6 +1475,12 @@ export default function UserProfile() {
   const profileTextTone = ['white', 'black'].includes(savedProfileTextColor)
     ? (savedProfileTextColor === 'white' ? 'light' : 'dark')
     : profileTone;
+  const latestUserComment = userComments.reduce((latest, comment) => {
+    if (!latest) return comment;
+    const latestTime = new Date(latest.createdAt || latest.created_at || 0).getTime();
+    const commentTime = new Date(comment.createdAt || comment.created_at || 0).getTime();
+    return commentTime > latestTime ? comment : latest;
+  }, null);
   const profileAppearanceVars = {
     '--profile-bg-from': profilePalette?.from || (isDark ? '#1A1A2E' : '#FFFFFF'),
     '--profile-bg-to': profilePalette?.to || (isDark ? '#252542' : '#F8FAFC'),
@@ -1340,8 +1491,7 @@ export default function UserProfile() {
     '--profile-chip-bg': profileTextTone === 'light' ? 'rgba(255,255,255,0.15)' : 'rgba(17,24,39,0.10)',
     '--profile-icon-bg': profileTextTone === 'light' ? 'rgba(255,255,255,0.14)' : 'rgba(17,24,39,0.10)',
   };
-  const previewPreset = getProfilePreset(editForm.profile_background);
-  const previewPalette = previewPreset ? previewPreset[isDark ? 'dark' : 'light'] : null;
+  const previewPalette = getProfilePalette(editForm.profile_background, isDark ? 'dark' : 'light', isPremium);
   const previewTextTone = ['white', 'black'].includes(editForm.profile_text_color)
     ? (editForm.profile_text_color === 'white' ? '#FFFFFF' : '#111827')
     : (previewPalette ? (getReadableTextColor([previewPalette.from, previewPalette.to]) === 'light' ? '#FFFFFF' : '#111827') : undefined);
@@ -1350,6 +1500,7 @@ export default function UserProfile() {
     '--profile-bg-to': previewPalette.to,
     '--profile-text': previewTextTone,
   } : {};
+  const effectiveEditProfileTexture = getAvailableProfileTexture(editForm.profile_texture, isPremium);
 
   return (
     <Box className={`${styles.pageContainer} ${isDark ? styles.darkMode : styles.lightMode}`}>
@@ -1624,26 +1775,22 @@ export default function UserProfile() {
         <Box className={styles.profileFeaturedComment}>
           <Comentarios
             mode="showcase"
-            showcaseComment={{
-              id: 'profile-showcase-example',
-              content: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.',
-              targetTitle: 'Comentario de ejemplo',
-              likesCount: 0,
-              dislikesCount: 0,
-              repliesCount: 0,
+            showcaseComment={latestUserComment ? {
+              ...latestUserComment,
               author: {
                 username: user.username,
                 displayName: user.display_name || user.displayName || user.name || user.username,
                 avatarUrl: user.avatar_url || user.avatarUrl || user.avatar,
                 isPremium: user.isPremium || user.is_premium,
                 experience: user.experience || user.xp || user.total_xp || 0,
-                streak: streakData.streak,
-                totalChapters: stats.chapters,
-                comments: user.comments_count || user.stats?.comments || 0,
-                nightReads: user.night_reads || user.stats?.nightReads || 0,
-                maxChaptersPerHour: user.max_chapters_per_hour || user.stats?.maxChaptersPerHour || 0,
+                streak: achievementsData?.stats?.streak ?? streakData.streak ?? 0,
+                totalChapters: achievementsData?.stats?.totalChapters ?? stats.chapters ?? 0,
+                comments: achievementsData?.stats?.comments ?? user.comments_count ?? user.stats?.comments ?? 0,
+                nightReads: achievementsData?.stats?.nightReads ?? user.night_reads ?? user.stats?.nightReads ?? 0,
+                maxChaptersPerHour: achievementsData?.stats?.maxChaptersPerHour ?? user.max_chapters_per_hour ?? user.stats?.maxChaptersPerHour ?? 0,
+                ratings: achievementsData?.stats?.ratings ?? user.stats?.ratings ?? 0,
               },
-            }}
+            } : null}
             showcaseReactions={showcasePreview?.reactions || user.profileCommentReactions || {}}
             showcaseSettings={showcasePreview || user.profileCommentShowcaseSettings || {}}
             canEditShowcase={isOwner}
@@ -2020,15 +2167,16 @@ export default function UserProfile() {
             radius={rem(20)}
             className={styles.profileEditorPreview}
             style={{
-              ...(previewPreset
+              ...(previewPalette
                 ? { ...previewAppearanceVars, background: 'linear-gradient(135deg, var(--profile-bg-from), var(--profile-bg-to))' }
                 : {}),
               border: `1px solid ${isDark ? 'rgba(148,163,184,0.2)' : 'rgba(6,182,212,0.18)'}`,
             }}
-            data-profile-texture={editForm.profile_texture || 'none'}
+            data-profile-texture={effectiveEditProfileTexture || 'none'}
           >
-            <Group gap="lg" align="center">
-              <Box pos="relative">
+            <Box className={styles.profileEditorPreviewHeader}>
+              <Group gap="lg" align="center">
+              <Box pos="relative" className={styles.profileEditorPreviewCamera}>
                 <Avatar
                   src={avatarSrc}
                   name={user?.display_name || user?.name || user?.username || ''}
@@ -2059,7 +2207,11 @@ export default function UserProfile() {
                     right={-2}
                     loading={avatarUploading}
                     disabled={avatarUploading}
-                    onClick={() => avatarInputRef.current?.click()}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      avatarInputRef.current?.click();
+                    }}
+                    onPointerDown={(event) => event.stopPropagation()}
                     style={{ border: `2px solid ${isDark ? '#1e293b' : '#fff'}`, zIndex: 2 }}
                   >
                     <IconCamera size={12} />
@@ -2067,65 +2219,34 @@ export default function UserProfile() {
                 </Tooltip>
               </Box>
               <Stack gap={4} style={{ flex: 1 }}>
-                <Text size={isMobile ? 'md' : 'lg'} fw={700} className={styles.gradientText} lineClamp={1}>
+                <Text size={isMobile ? 'md' : 'lg'} fw={700} lineClamp={1} style={{ color: previewTextTone || (isDark ? '#FFFFFF' : '#111827') }}>
                   {editForm.display_name || profileAppearanceText.previewName}
                 </Text>
-                <Text size="sm" c="dimmed">@{userUsername}</Text>
-                <Text size="xs" c="dimmed">{profileAppearanceText.previewBio}</Text>
+                <Text size="sm" style={{ color: previewTextTone || (isDark ? '#E5E7EB' : '#374151'), opacity: 0.88 }}>@{userUsername}</Text>
+                <Text size="xs" style={{ color: previewTextTone || (isDark ? '#E5E7EB' : '#374151'), opacity: 0.78 }}>{profileAppearanceText.previewBio}</Text>
               </Stack>
-            </Group>
-          </Paper>
-          <Paper
-            p="md"
-            radius="lg"
-            className={styles.profileEditorPreference}
-            style={{
-              background: isDark ? 'rgba(255,255,255,0.035)' : 'rgba(15,23,42,0.025)',
-              border: `1px solid ${isDark ? 'rgba(148,163,184,0.13)' : 'rgba(15,23,42,0.07)'}`,
-            }}
-          >
-            <Stack gap={appearanceOpen ? 'md' : 0}>
+              </Group>
               <UnstyledButton
-                className={styles.profileAppearanceToggle}
+                type="button"
+                className={styles.profileEditorPreviewToggle}
                 aria-expanded={appearanceOpen}
                 aria-controls="profile-appearance-options"
+                aria-label="Editar apariencia del perfil"
                 onClick={() => setAppearanceOpen((open) => !open)}
               >
-                <Box>
-                  <Text fw={750} size="sm">{profileAppearanceText.title}</Text>
-                  <Text size="xs" c="dimmed" mt={3}>
-                    {previewPreset
-                      ? previewPreset.label[lang]
-                      : (lang === 'en' ? 'No background' : 'Sin fondo')}
-                    {' · '}
-                    {profileAppearanceText.textures[
-                      editForm.profile_texture === 'puntos'
-                        ? 'dots'
-                        : editForm.profile_texture === 'estrellas'
-                          ? 'stars'
-                          : editForm.profile_texture === 'petalos-sakura'
-                            ? 'sakura'
-                            : editForm.profile_texture === 'corazones'
-                              ? 'hearts'
-                              : editForm.profile_texture === 'espadas'
-                                ? 'swords'
-                                : 'none'
-                    ]}
-                  </Text>
-                </Box>
-                <Box
-                  className={styles.profileAppearanceCurrentSwatch}
-                  style={previewPalette
-                    ? { background: `linear-gradient(135deg, ${previewPalette.from}, ${previewPalette.to})` }
-                    : { background: isDark ? '#1A1A2E' : '#FFFFFF' }}
-                />
-                <IconChevronDown
-                  size={18}
-                  className={`${styles.profileAppearanceChevron} ${appearanceOpen ? styles.profileAppearanceChevronOpen : ''}`}
-                />
+                <span className={`${styles.profileEditorPreviewChevron} ${appearanceOpen ? styles.profileAppearanceChevronOpen : ''}`} aria-hidden="true">
+                  <IconChevronDown size={16} />
+                </span>
               </UnstyledButton>
-              {appearanceOpen && (
-                <Box id="profile-appearance-options">
+            </Box>
+            <Collapse
+              in={appearanceOpen}
+              transitionDuration={220}
+              transitionTimingFunction="ease-out"
+              animateOpacity
+            >
+              <Box id="profile-appearance-options" className={styles.profileAppearanceEditor}>
+                <Stack gap="md">
                   <SimpleGrid cols={{ base: 3, xs: 4 }} spacing="sm">
                 <UnstyledButton
                   role="radio"
@@ -2138,47 +2259,142 @@ export default function UserProfile() {
                   <Text size="xs" fw={700} ta="center">{lang === 'en' ? 'No background' : 'Sin fondo'}</Text>
                   {!editForm.profile_background && <IconCheck size={14} className={styles.profileAppearanceCheck} />}
                 </UnstyledButton>
-                {PROFILE_BACKGROUNDS.map((preset) => {
+                {PROFILE_BACKGROUNDS.slice(0, 10).flatMap((preset, index) => [preset, PROFILE_BACKGROUNDS[10 + index]]).map((preset) => {
                   const palette = preset[isDark ? 'dark' : 'light'];
                   const selected = editForm.profile_background === preset.key;
+                  const locked = preset.access === 'vip' && !isPremium;
+                  const selectPreset = () => {
+                    if (locked) {
+                      notifications.show({ title: 'Función VIP', message: <span>Este color es exclusivo para VIP. <Link href="/vip">Ver VIP</Link></span>, color: 'yellow' });
+                      return;
+                    }
+                    setCustomColorOpen(false);
+                    setEditForm((prev) => ({ ...prev, profile_background: preset.key }));
+                  };
                   return (
                     <UnstyledButton
                       key={preset.key}
                       role="radio"
                       aria-label={preset.label[lang]}
                       aria-checked={selected}
-                      onClick={() => setEditForm((prev) => ({ ...prev, profile_background: preset.key }))}
-                      className={`${styles.profileAppearanceSwatch} ${selected ? styles.profileAppearanceSwatchSelected : ''}`}
+                      onClick={selectPreset}
+                      className={`${styles.profileAppearanceSwatch} ${selected ? styles.profileAppearanceSwatchSelected : ''} ${locked ? styles.profileAppearanceSwatchLocked : ''}`}
                     >
                       <Box
                         className={styles.profileAppearanceSwatchPreview}
                         style={{ background: `linear-gradient(135deg, ${palette.from}, ${palette.to})` }}
                       />
-                      <Text size="xs" fw={700} ta="center">{preset.label[lang]}</Text>
+                      <Text component="div" size="xs" fw={700} ta="center">{preset.label[lang]} {locked && <IconLock size={11} aria-label="VIP" />} {preset.access === 'vip' && <Badge size="xs" color="yellow" variant="light">VIP</Badge>}</Text>
                       {selected && <IconCheck size={14} className={styles.profileAppearanceCheck} />}
                     </UnstyledButton>
                   );
                 })}
+                <UnstyledButton
+                  role="radio"
+                  aria-label="Personalizado VIP"
+                  aria-checked={isCustomProfileColor(editForm.profile_background)}
+                  onClick={() => {
+                    if (!isPremium) {
+                      notifications.show({ title: 'Función VIP', message: <span>El color personalizado es exclusivo para VIP. <Link href="/vip">Ver VIP</Link></span>, color: 'yellow' });
+                      return;
+                    }
+                    setCustomColorOpen(true);
+                    setEditForm((prev) => ({ ...prev, profile_background: isCustomProfileColor(prev.profile_background) ? prev.profile_background : '#A855F7' }));
+                  }}
+                  className={`${styles.profileAppearanceSwatch} ${isCustomProfileColor(editForm.profile_background) ? styles.profileAppearanceSwatchSelected : ''} ${!isPremium ? styles.profileAppearanceSwatchLocked : ''}`}
+                >
+                  <Box className={`${styles.profileAppearanceSwatchPreview} ${styles.customColorSwatch}`} />
+                  <Text component="div" size="xs" fw={700} ta="center">Personalizado {!isPremium && <IconLock size={11} aria-label="VIP" />} <Badge size="xs" color="yellow" variant="light">VIP</Badge></Text>
+                </UnstyledButton>
+                {customColorOpen && isPremium && (
+                  <Box className={styles.customColorPickerWrap} style={{ gridColumn: '1 / -1' }}>
+                    <CustomColorPicker value={editForm.profile_background} isVip={isPremium} onChange={(value) => setEditForm((prev) => ({ ...prev, profile_background: value }))} />
+                  </Box>
+                )}
                   </SimpleGrid>
+                  <Box mt="md" component="fieldset" className={styles.profileTextureFieldset}>
+                    <Text component="legend" size="sm" fw={650} mb="xs">
+                      {lang === 'en' ? 'Texture' : 'Textura'}
+                    </Text>
+                    <Box role="radiogroup" aria-label={lang === 'en' ? 'Profile texture' : 'Textura del perfil'} className={styles.profileTextureGrid}>
+                      {PROFILE_TEXTURES.map((texture) => {
+                        const value = texture.key || 'none';
+                        const checked = (effectiveEditProfileTexture || 'none') === value;
+                        const label = texture.label[lang] || texture.label.es;
+                        const locked = isVipProfileTexture(texture.key) && !isPremium;
+                        const selectTexture = () => {
+                          if (locked) {
+                            notifications.show({ title: 'Función VIP', message: <span>Esta textura es exclusiva para VIP. <Link href="/vip">Ver VIP</Link></span>, color: 'yellow' });
+                            return;
+                          }
+                          setEditForm((prev) => ({ ...prev, profile_texture: texture.key }));
+                        };
+                        return (
+                          <UnstyledButton
+                            key={value}
+                            type="button"
+                            role="radio"
+                            aria-checked={checked}
+                            aria-label={label}
+                            tabIndex={checked ? 0 : -1}
+                            className={`${styles.profileTextureOption} ${checked ? styles.profileTextureOptionSelected : ''} ${locked ? styles.profileTextureOptionLocked : ''}`}
+                            onClick={selectTexture}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter' || event.key === ' ') {
+                                event.preventDefault();
+                                selectTexture();
+                                return;
+                              }
+                              if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+                                event.preventDefault();
+                                const radios = Array.from(event.currentTarget.parentElement?.querySelectorAll('[role="radio"]') || []);
+                                const currentIndex = radios.indexOf(event.currentTarget);
+                                const nextIndex = event.key === 'Home'
+                                  ? 0
+                                  : event.key === 'End'
+                                    ? radios.length - 1
+                                    : (currentIndex + (event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1) + radios.length) % radios.length;
+                                const nextRadio = radios[nextIndex];
+                                nextRadio?.focus();
+                                const nextValue = PROFILE_TEXTURES[nextIndex]?.key || null;
+                                if (!isVipProfileTexture(nextValue) || isPremium) setEditForm((prev) => ({ ...prev, profile_texture: nextValue }));
+                              }
+                            }}
+                          >
+                            <Box
+                              className={`${styles.profileTextureOptionPreview} ${styles[`profileTextureOptionPreview${value === 'none' ? 'None' : value}`] || ''}`}
+                              aria-hidden="true"
+                            />
+                            <span className={styles.profileTextureOptionLabel}>{label} {locked && <IconLock size={11} aria-label="VIP" />} {isVipProfileTexture(texture.key) && <Badge size="xs" color="yellow" variant="light">VIP</Badge>}</span>
+                            {checked && <span className={styles.profileTextureOptionCheck} aria-hidden="true"><IconCheck size={13} stroke={3} /></span>}
+                          </UnstyledButton>
+                        );
+                      })}
+                    </Box>
+                  </Box>
                   <Select
+                    className={styles.profileTextureLegacySelect}
                     mt="md"
                     label={lang === 'en' ? 'Texture' : 'Textura'}
-                    value={editForm.profile_texture || 'none'}
+                    value={effectiveEditProfileTexture || 'none'}
                     data={[
                       { value: 'none', label: String(profileAppearanceText.textures?.none || (lang === 'en' ? 'No texture' : 'Sin textura')) },
                       { value: 'puntos', label: String(profileAppearanceText.textures?.dots || (lang === 'en' ? 'Dots' : 'Puntos')) },
-                      { value: 'estrellas', label: String(profileAppearanceText.textures?.stars || (lang === 'en' ? 'Stars' : 'Estrellas')) },
-                      { value: 'petalos-sakura', label: String(profileAppearanceText.textures?.sakura || (lang === 'en' ? 'Sakura petals' : 'Pétalos de sakura')) },
-                      { value: 'corazones', label: String(profileAppearanceText.textures?.hearts || (lang === 'en' ? 'Hearts' : 'Corazones')) },
-                      { value: 'espadas', label: String(profileAppearanceText.textures?.swords || (lang === 'en' ? 'Swords' : 'Espadas')) },
+                      { value: 'estrellas', label: `${String(profileAppearanceText.textures?.stars || (lang === 'en' ? 'Stars' : 'Estrellas'))} · VIP` },
+                      { value: 'petalos-sakura', label: `${String(profileAppearanceText.textures?.sakura || (lang === 'en' ? 'Star' : 'Estrella'))} · VIP` },
+                      { value: 'corazones', label: `${String(profileAppearanceText.textures?.hearts || (lang === 'en' ? 'Hearts' : 'Corazones'))} · VIP` },
+                      { value: 'espadas', label: `${String(profileAppearanceText.textures?.swords || (lang === 'en' ? 'Swords' : 'Espadas'))} · VIP` },
                     ]}
-                    onChange={(value) => setEditForm((prev) => ({
-                      ...prev,
-                      profile_texture: value === 'none' ? null : value,
-                    }))}
+                    onChange={(value) => {
+                      if (isVipProfileTexture(value) && !isPremium) {
+                        notifications.show({ title: 'Función VIP', message: <span>Esta textura es exclusiva para VIP. <Link href="/vip">Ver VIP</Link></span>, color: 'yellow' });
+                        return;
+                      }
+                      setEditForm((prev) => ({ ...prev, profile_texture: value === 'none' ? null : value }));
+                    }}
                     leftSection={(
                       <Box
-                        className={`${styles.profileTextureSelectIcon} ${styles[`profileTextureSelectIcon${editForm.profile_texture || 'None'}`] || ''}`}
+                        className={`${styles.profileTextureSelectIcon} ${styles[`profileTextureSelectIcon${effectiveEditProfileTexture || 'None'}`] || ''}`}
                         aria-hidden="true"
                       />
                     )}
@@ -2326,9 +2542,9 @@ export default function UserProfile() {
                       },
                     }}
                   />
-                </Box>
-              )}
-            </Stack>
+              </Stack>
+              </Box>
+            </Collapse>
           </Paper>
           <Group justify="flex-end" mb={4}>
             <Button

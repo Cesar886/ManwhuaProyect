@@ -23,6 +23,11 @@ const getUserAchievements = async (req, res, next) => {
         const { getUserBadgeStats } = require('./progress.controller');
         const timezone = req.user?.timezone || req.headers?.['x-timezone'] || null;
         const stats = await getUserBadgeStats(userId, timezone);
+        const roleResult = await query(
+            `SELECT role FROM users WHERE id = $1 AND deleted_at IS NULL`,
+            [userId]
+        );
+        const isAdmin = roleResult.rows[0]?.role === 'admin';
 
         // Obtener logros desbloqueados del usuario
         const achievementsResult = await query(
@@ -46,37 +51,37 @@ const getUserAchievements = async (req, res, next) => {
             racha: {
                 type: ACHIEVEMENT_TYPES.RACHA,
                 ...calculateAchievementLevel(ACHIEVEMENT_TYPES.RACHA, stats.streak),
-                unlocked: !!unlockedAchievements.racha,
+                unlocked: isAdmin || !!unlockedAchievements.racha,
                 unlockedAt: unlockedAchievements.racha?.unlockedAt || null
             },
             diamante: {
                 type: ACHIEVEMENT_TYPES.DIAMANTE,
                 ...calculateAchievementLevel(ACHIEVEMENT_TYPES.DIAMANTE, stats.totalChapters),
-                unlocked: !!unlockedAchievements.diamante,
+                unlocked: isAdmin || !!unlockedAchievements.diamante,
                 unlockedAt: unlockedAchievements.diamante?.unlockedAt || null
             },
             veloz: {
                 type: ACHIEVEMENT_TYPES.VELOZ,
                 ...calculateAchievementLevel(ACHIEVEMENT_TYPES.VELOZ, stats.maxChaptersPerHour),
-                unlocked: !!unlockedAchievements.veloz,
+                unlocked: isAdmin || !!unlockedAchievements.veloz,
                 unlockedAt: unlockedAchievements.veloz?.unlockedAt || null
             },
             critico: {
                 type: ACHIEVEMENT_TYPES.CRITICO,
                 ...calculateAchievementLevel(ACHIEVEMENT_TYPES.CRITICO, stats.comments),
-                unlocked: !!unlockedAchievements.critico,
+                unlocked: isAdmin || !!unlockedAchievements.critico,
                 unlockedAt: unlockedAchievements.critico?.unlockedAt || null
             },
             nocturno: {
                 type: ACHIEVEMENT_TYPES.NOCTURNO,
                 ...calculateAchievementLevel(ACHIEVEMENT_TYPES.NOCTURNO, stats.nightReads),
-                unlocked: !!unlockedAchievements.nocturno,
+                unlocked: isAdmin || !!unlockedAchievements.nocturno,
                 unlockedAt: unlockedAchievements.nocturno?.unlockedAt || null
             },
             estrella: {
                 type: ACHIEVEMENT_TYPES.ESTRELLA,
                 ...calculateAchievementLevel(ACHIEVEMENT_TYPES.ESTRELLA, stats.ratings),
-                unlocked: !!unlockedAchievements.estrella,
+                unlocked: isAdmin || !!unlockedAchievements.estrella,
                 unlockedAt: unlockedAchievements.estrella?.unlockedAt || null
             }
         };

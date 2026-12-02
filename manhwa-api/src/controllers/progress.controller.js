@@ -602,6 +602,23 @@ const getUserBadgeStats = async (userId, timezone = null) => {
             };
         }
 
+        // La cuenta administradora puede probar todas las insignias en comentarios
+        // y en el modal de personalización sin tener que fabricar actividad real.
+        const roleResult = await query(
+            `SELECT role FROM users WHERE id = $1 AND deleted_at IS NULL`,
+            [userId]
+        );
+        if (roleResult.rows[0]?.role === 'admin') {
+            return {
+                streak: 365,
+                totalChapters: 500000,
+                comments: 50000,
+                nightReads: 730,
+                maxChaptersPerHour: 600,
+                ratings: 50000,
+            };
+        }
+
         // Usar timezone del usuario si es válido, sino UTC
         const tz = isValidTimezone(timezone) ? timezone : 'UTC';
 
@@ -695,13 +712,32 @@ const getUserBadgeStats = async (userId, timezone = null) => {
 
         const row = result.rows[0];
 
+        // Los niveles desbloqueados de forma persistente también cuentan para
+        // la vitrina, aunque la actividad histórica todavía no alcance el umbral.
+        const unlockedResult = await query(
+            `SELECT achievement_type, level FROM user_achievements WHERE user_id = $1`,
+            [userId]
+        );
+        const persistedValues = {
+            racha:  [0, 30, 60, 90, 180, 365],
+            diamante: [0, 100, 1000, 10000, 50000, 100000, 500000],
+            veloz: [0, 100, 200, 300, 400, 500, 600],
+            critico: [0, 10, 50, 100, 500, 1000, 5000, 10000, 50000],
+            nocturno: [0, 30, 50, 100, 200, 365, 730],
+            estrella: [0, 10, 50, 120, 500, 1000, 5000, 10000, 50000],
+        };
+        const persisted = Object.fromEntries(unlockedResult.rows.map(item => [
+            item.achievement_type,
+            persistedValues[item.achievement_type]?.[Math.min(Number(item.level) || 0, persistedValues[item.achievement_type].length - 1)] || 0,
+        ]));
+
         return {
-            streak: parseInt(row?.streak) || 0,
-            totalChapters: parseInt(row?.total_chapters) || 0,
-            comments: parseInt(row?.comments) || 0,
-            nightReads: parseInt(row?.night_reads) || 0,
-            maxChaptersPerHour: parseInt(row?.max_chapters_per_hour) || 0,
-            ratings: parseInt(row?.ratings) || 0,
+            streak: Math.max(parseInt(row?.streak) || 0, persisted.racha || 0),
+            totalChapters: Math.max(parseInt(row?.total_chapters) || 0, persisted.diamante || 0),
+            comments: Math.max(parseInt(row?.comments) || 0, persisted.critico || 0),
+            nightReads: Math.max(parseInt(row?.night_reads) || 0, persisted.nocturno || 0),
+            maxChaptersPerHour: Math.max(parseInt(row?.max_chapters_per_hour) || 0, persisted.veloz || 0),
+            ratings: Math.max(parseInt(row?.ratings) || 0, persisted.estrella || 0),
         };
     } catch (error) {
         console.error('Error getting user badge stats:', error);

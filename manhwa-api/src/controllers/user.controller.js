@@ -14,6 +14,9 @@ const {
     ALLOWED_PROFILE_TEXTURES,
     ALLOWED_PROFILE_TEXT_COLORS,
     validateProfileAppearance,
+    isVipProfileBackground,
+    isVipProfileTexture,
+    CUSTOM_PROFILE_COLOR_PATTERN,
 } = require('../utils/profileAppearance');
 
 /**
@@ -138,12 +141,13 @@ const getProfile = async (req, res, next) => {
             `SELECT u.id, u.username, u.display_name, u.avatar_url, u.banner_url,
                     u.banner_type, u.banner_preset_id,
                     u.banner_position_x, u.banner_position_y,
-                    u.bio, u.location, u.website, u.social_links, u.role, u.is_premium,
+                    u.bio, u.location, u.website, u.social_links, u.role, u.is_premium, u.premium_until,
                     u.level, u.experience, u.followers_count, u.following_count,
                     CASE WHEN u.id = $2 THEN u.collections_count ELSE
                         (SELECT COUNT(*) FROM collections c WHERE c.creator_id=u.id AND c.visibility='public' AND c.deleted_at IS NULL)
                     END AS collections_count, u.theme_primary_color, u.theme_accent_color,
                     u.show_active_reader, u.profile_background, u.profile_texture, u.profile_text_color,
+                    u.profile_color_mode, u.profile_color1, u.profile_color2,
                     u.profile_comment_reactions, u.profile_comment_showcase_settings, u.created_at,
                     COALESCE((
                         SELECT json_agg(
@@ -211,7 +215,9 @@ const getProfile = async (req, res, next) => {
                     website: user.website,
                     socialLinks: user.social_links || {},
                     role: user.role,
-                    isPremium: user.is_premium,
+                    isPremium: user.role === 'vip' || (user.is_premium === true && (user.premium_until == null || new Date(user.premium_until) > new Date())),
+                    premiumUntil: user.premium_until,
+                    premium_until: user.premium_until,
                     level: user.level,
                     experience: currentXp,
                     levelInfo: {
@@ -234,6 +240,12 @@ const getProfile = async (req, res, next) => {
                     profile_texture: user.profile_texture,
                     profileTextColor: user.profile_text_color,
                     profile_text_color: user.profile_text_color,
+                    profileColorMode: user.profile_color_mode,
+                    profile_color_mode: user.profile_color_mode,
+                    profileColor1: user.profile_color1,
+                    profile_color1: user.profile_color1,
+                    profileColor2: user.profile_color2,
+                    profile_color2: user.profile_color2,
                     favoriteCharacters: user.favorite_characters || [],
                     favorite_characters: user.favorite_characters || [],
                     stats: {
@@ -320,6 +332,12 @@ const updateProfile = async (req, res, next) => {
             profile_texture,
             profileTextColor,
             profile_text_color,
+            profileColorMode,
+            profile_color_mode,
+            profileColor1,
+            profile_color1,
+            profileColor2,
+            profile_color2,
         } = req.body;
         const normalizedSocialLinks = typeof socialLinks === 'undefined'
             ? null
@@ -333,11 +351,50 @@ const updateProfile = async (req, res, next) => {
         const normalizedProfileTextColor = typeof profileTextColor !== 'undefined'
             ? profileTextColor
             : (typeof profile_text_color !== 'undefined' ? profile_text_color : '__UNSET__');
+        const normalizedColorMode = typeof profileColorMode !== 'undefined'
+            ? profileColorMode
+            : (typeof profile_color_mode !== 'undefined' ? profile_color_mode : '__UNSET__');
+        const normalizedColor1 = typeof profileColor1 !== 'undefined'
+            ? profileColor1
+            : (typeof profile_color1 !== 'undefined' ? profile_color1 : '__UNSET__');
+        const normalizedColor2 = typeof profileColor2 !== 'undefined'
+            ? profileColor2
+            : (typeof profile_color2 !== 'undefined' ? profile_color2 : '__UNSET__');
+        const currentAppearanceResult = await query(
+            'SELECT role, is_premium, premium_until, profile_background, profile_texture, profile_color_mode, profile_color1, profile_color2 FROM users WHERE id = $1 AND deleted_at IS NULL',
+            [req.user.id]
+        );
+        const currentAppearance = currentAppearanceResult.rows[0];
+        const isVip = currentAppearance?.role === 'vip'
+            || (currentAppearance?.is_premium === true
+                && (currentAppearance.premium_until == null || new Date(currentAppearance.premium_until) > new Date()));
+        const colorModeError = normalizedColorMode !== '__UNSET__'
+            && normalizedColorMode !== null
+            && !['solid', 'gradient'].includes(normalizedColorMode)
+            ? { field: 'profileColorMode', message: 'El modo de color debe ser sólido o degradado.' }
+            : null;
+        const color1Error = normalizedColor1 !== '__UNSET__' && normalizedColor1 !== null && !CUSTOM_PROFILE_COLOR_PATTERN.test(normalizedColor1)
+            ? { field: 'profileColor1', message: 'El color 1 debe tener formato #RRGGBB.' } : null;
+        const color2Error = normalizedColor2 !== '__UNSET__' && normalizedColor2 !== null && !CUSTOM_PROFILE_COLOR_PATTERN.test(normalizedColor2)
+            ? { field: 'profileColor2', message: 'El color 2 debe tener formato #RRGGBB.' } : null;
+        const nextColorMode = normalizedColorMode === '__UNSET__' ? currentAppearance?.profile_color_mode : normalizedColorMode;
+        const nextColor1 = normalizedColor1 === '__UNSET__' ? currentAppearance?.profile_color1 : normalizedColor1;
+        const nextColor2 = normalizedColor2 === '__UNSET__' ? currentAppearance?.profile_color2 : normalizedColor2;
+        const colorRequiredError = nextColorMode === 'gradient' && (!CUSTOM_PROFILE_COLOR_PATTERN.test(nextColor1 || '') || !CUSTOM_PROFILE_COLOR_PATTERN.test(nextColor2 || ''))
+            ? { field: 'profileColors', message: 'El degradado requiere dos colores #RRGGBB.' } : null;
+        const colorVipError = nextColorMode && !isVip && (normalizedColorMode !== '__UNSET__' || normalizedColor1 !== '__UNSET__' || normalizedColor2 !== '__UNSET__')
+            ? { field: 'profileColors', message: 'El color personalizado es exclusivo para usuarios VIP.', code: 'VIP_PROFILE_COLOR_REQUIRED' } : null;
         const profileBackgroundError = validateProfileAppearance(
             'profileBackground',
             normalizedProfileBackground === '__UNSET__' ? undefined : normalizedProfileBackground,
             ALLOWED_PROFILE_BACKGROUNDS,
         );
+        const customBackgroundError = normalizedProfileBackground !== '__UNSET__'
+            && typeof normalizedProfileBackground === 'string'
+            && normalizedProfileBackground.startsWith('#')
+            && !CUSTOM_PROFILE_COLOR_PATTERN.test(normalizedProfileBackground)
+            ? { field: 'profileBackground', message: 'El color personalizado debe tener formato #RRGGBB.' }
+            : null;
         const profileTextureError = validateProfileAppearance(
             'profileTexture',
             normalizedProfileTexture === '__UNSET__' ? undefined : normalizedProfileTexture,
@@ -348,11 +405,33 @@ const updateProfile = async (req, res, next) => {
             normalizedProfileTextColor === '__UNSET__' ? undefined : normalizedProfileTextColor,
             ALLOWED_PROFILE_TEXT_COLORS,
         );
-        if (profileBackgroundError || profileTextureError || profileTextColorError) {
+        if (customBackgroundError || colorModeError || color1Error || color2Error || colorRequiredError) {
+            return res.status(400).json({ success: false, message: 'Error de validación', errors: [customBackgroundError, colorModeError, color1Error, color2Error, colorRequiredError].filter(Boolean) });
+        }
+        if (colorVipError) return res.status(403).json({ success: false, message: colorVipError.message, code: colorVipError.code, errors: [colorVipError] });
+        if ((profileBackgroundError && !isVipProfileBackground(normalizedProfileBackground)) || profileTextureError || profileTextColorError) {
             return res.status(400).json({
                 success: false,
                 message: 'Error de validación',
                 errors: [profileBackgroundError, profileTextureError, profileTextColorError].filter(Boolean),
+            });
+        }
+        const nextBackground = normalizedProfileBackground === '__UNSET__' ? currentAppearance?.profile_background : normalizedProfileBackground;
+        const backgroundIsKept = nextBackground === currentAppearance?.profile_background;
+        if (!isVip && isVipProfileBackground(nextBackground) && !backgroundIsKept) {
+            return res.status(403).json({
+                success: false,
+                message: 'Esta selección de color es exclusiva para usuarios VIP.',
+                code: 'VIP_PROFILE_COLOR_REQUIRED',
+            });
+        }
+        const nextTexture = normalizedProfileTexture === '__UNSET__' ? currentAppearance?.profile_texture : normalizedProfileTexture;
+        const textureIsKept = nextTexture === currentAppearance?.profile_texture;
+        if (!isVip && isVipProfileTexture(nextTexture) && !textureIsKept) {
+            return res.status(403).json({
+                success: false,
+                message: 'Esta textura es exclusiva para usuarios VIP.',
+                code: 'VIP_PROFILE_TEXTURE_REQUIRED',
             });
         }
         const shouldReplaceFavoriteCharacters =
@@ -391,12 +470,15 @@ const updateProfile = async (req, res, next) => {
                      profile_background = CASE WHEN $11 = '__UNSET__' THEN profile_background ELSE $11 END,
                      profile_texture = CASE WHEN $12 = '__UNSET__' THEN profile_texture ELSE $12 END,
                      profile_text_color = CASE WHEN $13 = '__UNSET__' THEN profile_text_color ELSE $13 END,
+                     profile_color_mode = CASE WHEN $14 = '__UNSET__' THEN profile_color_mode ELSE $14 END,
+                     profile_color1 = CASE WHEN $15 = '__UNSET__' THEN profile_color1 ELSE UPPER($15) END,
+                     profile_color2 = CASE WHEN $16 = '__UNSET__' THEN profile_color2 ELSE UPPER($16) END,
                      updated_at = NOW()
                  WHERE id = $10
                  RETURNING id, username, display_name, bio, location, website,
                            theme_primary_color, theme_accent_color, theme_mode, show_active_reader, social_links,
-                           profile_background, profile_texture, profile_text_color`,
-                [displayName, bio, location, website, themePrimaryColor, themeAccentColor, colorScheme, showActiveReader, normalizedSocialLinks, req.user.id, normalizedProfileBackground, normalizedProfileTexture, normalizedProfileTextColor]
+                           profile_background, profile_texture, profile_text_color, profile_color_mode, profile_color1, profile_color2`,
+                [displayName, bio, location, website, themePrimaryColor, themeAccentColor, colorScheme, showActiveReader, normalizedSocialLinks, req.user.id, normalizedProfileBackground, normalizedProfileTexture, normalizedProfileTextColor, normalizedColorMode, normalizedColor1, normalizedColor2]
             );
 
             if (shouldReplaceFavoriteCharacters) {
@@ -458,6 +540,12 @@ const updateProfile = async (req, res, next) => {
                     profile_texture: user.profile_texture,
                     profileTextColor: user.profile_text_color,
                     profile_text_color: user.profile_text_color,
+                    profileColorMode: user.profile_color_mode,
+                    profile_color_mode: user.profile_color_mode,
+                    profileColor1: user.profile_color1,
+                    profile_color1: user.profile_color1,
+                    profileColor2: user.profile_color2,
+                    profile_color2: user.profile_color2,
                     favoriteCharacters: favoriteCharactersResult,
                     favorite_characters: favoriteCharactersResult
                 }

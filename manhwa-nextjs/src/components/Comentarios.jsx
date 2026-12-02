@@ -2240,6 +2240,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                 comments: r.author?.comments || 0,
                 nightReads: r.author?.nightReads || 0,
                 maxChaptersPerHour: r.author?.maxChaptersPerHour || 0,
+                ratings: r.author?.ratings || 0,
               }}
               maxBadges={3}
               size="compact"
@@ -3879,6 +3880,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                       comments: c.author?.comments || 0,
                       nightReads: c.author?.nightReads || 0,
                       maxChaptersPerHour: c.author?.maxChaptersPerHour || 0,
+                      ratings: c.author?.ratings || 0,
                     }}
                       maxBadges={isShowcase ? Number.MAX_SAFE_INTEGER : 3}
                       size="compact"
@@ -3931,7 +3933,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                           <ShowcaseEditor
                             settings={showcaseSettings}
                             reactions={showcaseReactions}
-                            userStats={{ streak: c.author?.streak || 0, totalChapters: c.author?.totalChapters || 0, comments: c.author?.comments || 0, nightReads: c.author?.nightReads || 0, maxChaptersPerHour: c.author?.maxChaptersPerHour || 0 }}
+                            userStats={{ streak: c.author?.streak || 0, totalChapters: c.author?.totalChapters || 0, comments: c.author?.comments || 0, nightReads: c.author?.nightReads || 0, maxChaptersPerHour: c.author?.maxChaptersPerHour || 0, ratings: c.author?.ratings || 0 }}
                             onPreview={onShowcasePreview}
                             onSave={onShowcaseSave}
                           />

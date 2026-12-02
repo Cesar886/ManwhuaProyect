@@ -1,14 +1,16 @@
 'use client';
 
+import { useState } from 'react';
+
 import {
   Paper, Stack, Group, SimpleGrid,
-  Box, ThemeIcon, Text, Badge, Tooltip, rem,
+  Box, ThemeIcon, Text, Badge, Tooltip, rem, Button, Modal,
 } from '@mantine/core';
 import {
   IconTrophy, IconSparkles,
   IconMoon, IconMessage,
   IconBolt, IconDiamond,
-  IconStar, IconFlame,
+  IconStar, IconFlame, IconInfoCircle,
 } from '@tabler/icons-react';
 import profileStyles from '@/app/(es)/user-profile/UserProfile.module.css';
 import styles from './Achievements.module.css';
@@ -18,6 +20,14 @@ import styles from './Achievements.module.css';
    ============================================================ */
 
 const LEVEL_NAMES = ['Bronce', 'Plata', 'Oro', 'Zafiro', 'Rubí', 'Diamante', 'Legendario', 'Mítico'];
+const ACHIEVEMENT_LEVEL_COUNTS = {
+  llamaEterna: '5 niveles',
+  diamante: '6 niveles',
+  veloz: '6 niveles',
+  critico: '8 niveles + infinitos',
+  lectorNocturno: '6 niveles',
+  primeraEstrella: '8 niveles + infinitos',
+};
 
 /**
  * Calcula el nivel actual y el progreso hacia el siguiente.
@@ -540,6 +550,7 @@ function AchievementBadge({ achievement, stats, isDark, isMobile }) {
    VitrinaLogros - Panel completo de logros
    ============================================================ */
 export function VitrinaLogros({ stats = {}, isDark = false, isMobile = false }) {
+  const [guideOpened, setGuideOpened] = useState(false);
   const userStats = {
     streak: 0,
     nightReads: 0,
@@ -579,6 +590,16 @@ export function VitrinaLogros({ stats = {}, isDark = false, isMobile = false }) 
               <IconTrophy size={18} />
             </ThemeIcon>
             <Text fw={700} size={isMobile ? 'md' : 'lg'}>Insignias</Text>
+            <Button
+              variant="subtle"
+              size="compact-xs"
+              color="cyan"
+              leftSection={<IconInfoCircle size={14} />}
+              onClick={() => setGuideOpened(true)}
+              styles={{ root: { background: 'transparent', padding: 0, height: 'auto' } }}
+            >
+              ¿Cómo desbloquearlas?
+            </Button>
           </Group>
           <Badge
             variant="gradient"
@@ -610,6 +631,48 @@ export function VitrinaLogros({ stats = {}, isDark = false, isMobile = false }) 
             : '¡Comienza a leer para desbloquear logros!'}
         </Text>
       </Stack>
+      <Modal
+        opened={guideOpened}
+        onClose={() => setGuideOpened(false)}
+        title={<Text fw={700}>Cómo desbloquearlas</Text>}
+        centered
+        size="lg"
+        radius="xl"
+        overlayProps={{ backgroundOpacity: 0.45, blur: 4 }}
+        styles={{
+          header: { padding: '20px 24px 16px' },
+          body: { padding: '0 24px 24px' },
+        }}
+      >
+        <Text size="sm" c="dimmed" mb="lg">Completa estos retos para subir cada insignia de nivel.</Text>
+        <SimpleGrid cols={2} spacing={{ base: 'xs', sm: 'sm' }}>
+          {achievements.map((achievement) => {
+            const AchievementIcon = achievement.icon;
+            return (
+              <Box key={achievement.id} style={{
+                padding: '12px 10px',
+                border: '1px solid var(--border-color-subtle)',
+                borderRadius: 14,
+                background: 'var(--card-bg-solid, rgba(255,255,255,.72))',
+                minWidth: 0,
+              }}>
+                <Group gap="sm" wrap="nowrap" align="flex-start">
+                  <ThemeIcon size={34} radius="xl" variant="light" color={achievement.color}>
+                    <AchievementIcon size={18} />
+                  </ThemeIcon>
+                  <Box>
+                  <Text fw={700} size="xs" style={{ whiteSpace: 'nowrap' }}>{achievement.label.replace(/\s+/g, ' ')}</Text>
+                    <Text size="xs" c="dimmed" mt={3} lh={1.3}>{achievement.description}</Text>
+                    <Text size="xs" fw={700} mt={5} c={achievement.color}>
+                      {ACHIEVEMENT_LEVEL_COUNTS[achievement.id] || 'Varios niveles'}
+                    </Text>
+                  </Box>
+                </Group>
+              </Box>
+            );
+          })}
+        </SimpleGrid>
+      </Modal>
     </Paper>
   );
 }

@@ -85,8 +85,94 @@
 }
 
 .profileAppearanceSwatchSelected {
-  border-color: var(--cyan-primary);
-  box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.10);
+  border-color: transparent;
+  background: rgba(6, 182, 212, 0.09);
+  box-shadow: none;
+}
+
+.profileAppearanceSwatchSelected:hover {
+  border-color: transparent;
+}
+
+.profileAppearanceSwatchLocked {
+  opacity: 0.78;
+}
+
+.profileAppearanceSwatchLocked .profileAppearanceSwatchPreview {
+  filter: saturate(0.72);
+}
+
+.customColorSwatch {
+  background: conic-gradient(#ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #ef4444);
+}
+
+.customColorPickerWrap {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid rgba(6, 182, 212, 0.24);
+  border-radius: 14px;
+  background: var(--subtle-bg, rgba(148, 163, 184, 0.08));
+}
+
+.customColorSettings {
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 0;
+}
+
+.customColorHeader {
+  justify-content: flex-end;
+  min-height: 26px;
+  margin-bottom: 10px;
+}
+
+.customColorSwatchPreview {
+  width: 32px;
+  height: 32px;
+  border: 2px solid #FFFFFF;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.28), 0 2px 6px rgba(15, 23, 42, 0.16);
+}
+
+.customColorPanel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  max-width: 100%;
+  touch-action: none;
+}
+
+.colorWheel {
+  position: relative;
+  flex: 0 0 min(190px, 46vw);
+  width: min(190px, 46vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  cursor: crosshair;
+  touch-action: none;
+  background:
+    radial-gradient(circle, #fff 0%, transparent 68%),
+    /* 0deg is the top of the wheel, matching pickFromPoint's hue calculation. */
+    conic-gradient(from 0deg, #ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #ef4444);
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.18);
+}
+
+.colorWheelThumb {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.55), 0 2px 5px rgba(15, 23, 42, 0.35);
+}
+
+@media (max-width: 520px) {
+  .customColorPanel { align-items: stretch; gap: 12px; }
+  .colorWheel { flex-basis: min(150px, 42vw); width: min(150px, 42vw); }
 }
 
 .profileAppearanceSwatchPreview {
@@ -142,12 +228,12 @@
 .profileTextureOptionPreview {
   position: relative;
   flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
+  width: 100%;
+  height: 64px;
   overflow: hidden;
   border: 1px solid rgba(148, 163, 184, 0.3);
-  border-radius: 8px;
-  background-color: #FFFFFF;
+  border-radius: 10px;
+  background: #FFFFFF;
 }
 
 .profileTextureSelectIcon {
@@ -161,60 +247,54 @@
   position: absolute;
   inset: 0;
   content: '';
+  background-image: var(--profile-texture-image);
+  background-size: 100% 100%;
 }
 
 .profileTextureSelectIconNone::before,
 .profileTextureOptionPreviewNone::before {
-  background: linear-gradient(135deg, #FFFFFF, #E2E8F0);
+  background: #F8FAFC;
 }
 
 .profileTextureSelectIconpuntos::before,
 .profileTextureOptionPreviewpuntos::before {
-  background-image: radial-gradient(circle, #06B6D4 1.5px, transparent 1.6px);
-  background-size: 8px 8px;
+  --profile-texture-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%2306B6D4'%3E%3Ccircle cx='24' cy='28' r='2.2' opacity='.24'/%3E%3Ccircle cx='88' cy='20' r='1.7' opacity='.16'/%3E%3Ccircle cx='136' cy='52' r='2.4' opacity='.2'/%3E%3Ccircle cx='48' cy='104' r='1.6' opacity='.18'/%3E%3Ccircle cx='118' cy='124' r='2' opacity='.14'/%3E%3C/g%3E%3C/svg%3E");
   background-color: #ECFEFF;
 }
 
 .profileTextureSelectIconestrellas::before,
 .profileTextureOptionPreviewestrellas::before {
-  background-image: radial-gradient(circle, #F59E0B 1.5px, transparent 1.6px), radial-gradient(circle, #FBBF24 1px, transparent 1.1px);
-  background-position: 2px 2px, 6px 6px;
-  background-size: 9px 9px, 10px 10px;
+  --profile-texture-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%23D99A27'%3E%3Cpath d='m30 18 3 8 8 3-8 3-3 8-3-8-8-3 8-3z' opacity='.22'/%3E%3Cpath d='m116 42 2 6 6 2-6 2-2 6-2-6-6-2 6-2z' opacity='.16'/%3E%3Cpath d='m72 112 3 8 8 3-8 3-3 8-3-8-8-3 8-3z' opacity='.2'/%3E%3Cpath d='m142 136 2 5 5 2-5 2-2 5-2-5-5-2 5-2z' opacity='.14'/%3E%3C/g%3E%3C/svg%3E");
   background-color: #FFFBEB;
 }
 
 .profileTextureSelectIconpetalos-sakura::before,
 .profileTextureOptionPreviewpetalos-sakura::before {
-  background-image: radial-gradient(ellipse at center, #F472B6 0 36%, transparent 40%);
-  background-position: 2px 2px;
-  background-size: 11px 11px;
+  --profile-texture-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%23E879A9'%3E%3Cpath d='M32 28c-8-9-18-4-13 5 4 7 11 10 13 12 2-3 9-7 12-14 4-10-6-14-12-3Z' transform='rotate(-24 32 35)' opacity='.2'/%3E%3Cpath d='M121 38c-7-8-16-3-11 5 3 6 9 8 11 10 2-3 8-6 10-12 3-8-5-12-10-3Z' transform='rotate(28 121 44)' opacity='.16'/%3E%3Cpath d='M71 119c-8-9-18-4-13 5 4 7 11 10 13 12 2-3 9-7 12-14 4-10-6-14-12-3Z' transform='rotate(12 71 126)' opacity='.18'/%3E%3C/g%3E%3C/svg%3E");
   background-color: #FFF1F2;
 }
 
 .profileTextureSelectIconcorazones::before,
 .profileTextureOptionPreviewcorazones::before {
-  background-image:
-    radial-gradient(circle at 35% 55%, #E11D48 0 5%, transparent 6%),
-    radial-gradient(circle at 65% 55%, #E11D48 0 5%, transparent 6%),
-    linear-gradient(45deg, transparent 48%, #E11D48 49% 51%, transparent 52%);
-  background-size: 12px 12px;
-  background-position: 2px 2px;
+  --profile-texture-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23D95C83' stroke-width='2'%3E%3Cpath d='M30 31c-8-9-20-1-15 9 4 8 12 12 15 15 3-3 11-7 15-15 5-10-7-18-15-9Z' opacity='.2'/%3E%3C/g%3E%3Cg fill='%23D95C83'%3E%3Cpath d='M119 54c-6-7-15-2-11 6 3 6 9 9 11 11 2-2 8-5 11-11 4-8-5-13-11-6Z' opacity='.16'/%3E%3Cpath d='M73 119c-7-8-17-2-12 7 3 7 10 10 12 12 3-3 10-6 13-13 4-9-6-14-13-6Z' opacity='.2'/%3E%3C/g%3E%3C/svg%3E");
   background-color: #FFF1F2;
 }
 
 .profileTextureSelectIconespadas::before,
 .profileTextureOptionPreviewespadas::before {
-  background-image:
-    linear-gradient(45deg, transparent 44%, #64748B 45% 55%, transparent 56%);
-  background-size: 10px 10px;
-  background-position: 2px 2px;
+  --profile-texture-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg stroke='%2364778B' stroke-linecap='round' fill='none'%3E%3Cpath d='m24 30 18 18m-12-2 6-6m-2 12 6-6' stroke-width='3' opacity='.18'/%3E%3Cpath d='m116 30 22 22m-14-4 7-7m-1 15 7-7' stroke-width='3' opacity='.14'/%3E%3Cpath d='m58 118 18 18m-12-2 6-6m-2 12 6-6' stroke-width='3' opacity='.16'/%3E%3C/g%3E%3C/svg%3E");
   background-color: #F1F5F9;
 }
 
 .profileTextureOption {
-  min-height: 48px;
+  position: relative;
+  min-width: 0;
+  min-height: 112px;
   padding: 8px;
-  transition: background-color 160ms ease;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  text-align: left;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .profileTextureOption:hover,
@@ -223,7 +303,74 @@
 }
 
 .profileTextureOptionSelected {
-  box-shadow: inset 3px 0 0 var(--cyan-primary);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.profileTextureOptionLocked {
+  opacity: 0.78;
+}
+
+.profileTextureOptionLocked .profileTextureOptionPreview {
+  filter: saturate(0.7);
+}
+
+.profileTextureOption:focus {
+  outline: none;
+}
+
+.profileTextureOption:focus-visible {
+  outline: 2px solid rgba(6, 182, 212, 0.55);
+  outline-offset: 2px;
+}
+
+.profileTextureOptionCheck {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: #0891B2;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+}
+
+.profileTextureGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.profileTextureFieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.profileTextureLegacySelect {
+  display: none;
+}
+
+.profileTextureOptionLabel {
+  display: block;
+  margin-top: 7px;
+  overflow: hidden;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .profileTextureGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .darkMode .profileTextureSelectIcon,
@@ -233,7 +380,7 @@
 
 .darkMode .profileTextureSelectIconNone::before,
 .darkMode .profileTextureOptionPreviewNone::before {
-  background: linear-gradient(135deg, #1E293B, #334155);
+  background: #1E293B;
 }
 
 .darkMode .profileTextureSelectIconpuntos::before,
@@ -265,7 +412,6 @@
 .profileContainerShell[data-profile-background='sakura'] { --profile-accent: #D96BA0; --profile-accent-text: #57233F; --profile-accent-soft: color-mix(in srgb, var(--profile-accent) 14%, #FFFFFF); }
 .profileContainerShell[data-profile-background='cielo'] { --profile-accent: #3798CD; --profile-accent-text: #0F3852; --profile-accent-soft: color-mix(in srgb, var(--profile-accent) 14%, #FFFFFF); }
 .profileContainerShell[data-profile-background='menta'] { --profile-accent: #29A379; --profile-accent-text: #0D3E2E; --profile-accent-soft: color-mix(in srgb, var(--profile-accent) 14%, #FFFFFF); }
-.profileContainerShell[data-profile-background='oro-imperial'] { --profile-accent: #B88A17; --profile-accent-text: #483409; --profile-accent-soft: color-mix(in srgb, var(--profile-accent) 14%, #FFFFFF); }
 .profileContainerShell[data-profile-background='lavanda'] { --profile-accent: #8E74E8; --profile-accent-text: #322562; --profile-accent-soft: color-mix(in srgb, var(--profile-accent) 14%, #FFFFFF); }
 .profileContainerShell[data-profile-background='atardecer'] { --profile-accent: #D9683F; --profile-accent-text: #4F2313; --profile-accent-soft: color-mix(in srgb, var(--profile-accent) 14%, #FFFFFF); }
 .profileContainerShell[data-profile-background='oceano'] { --profile-accent: #3E8DB5; --profile-accent-text: #113142; --profile-accent-soft: color-mix(in srgb, var(--profile-accent) 14%, #FFFFFF); }
@@ -278,7 +424,6 @@
 .darkMode .profileContainerShell[data-profile-background='sakura'] { --profile-accent: #DF81AE; --profile-accent-soft: color-mix(in srgb, #DF81AE 20%, #141414); --profile-accent-text: #FFFFFF; }
 .darkMode .profileContainerShell[data-profile-background='cielo'] { --profile-accent: #58ADDD; --profile-accent-soft: color-mix(in srgb, #58ADDD 20%, #141414); --profile-accent-text: #FFFFFF; }
 .darkMode .profileContainerShell[data-profile-background='menta'] { --profile-accent: #4EBE9A; --profile-accent-soft: color-mix(in srgb, #4EBE9A 20%, #141414); --profile-accent-text: #FFFFFF; }
-.darkMode .profileContainerShell[data-profile-background='oro-imperial'] { --profile-accent: #BEB04D; --profile-accent-soft: color-mix(in srgb, #BEB04D 20%, #141414); --profile-accent-text: #FFFFFF; }
 .darkMode .profileContainerShell[data-profile-background='lavanda'] { --profile-accent: #9F89EB; --profile-accent-soft: color-mix(in srgb, #9F89EB 20%, #141414); --profile-accent-text: #FFFFFF; }
 .darkMode .profileContainerShell[data-profile-background='atardecer'] { --profile-accent: #DF7F5C; --profile-accent-soft: color-mix(in srgb, #DF7F5C 20%, #141414); --profile-accent-text: #FFFFFF; }
 .darkMode .profileContainerShell[data-profile-background='oceano'] { --profile-accent: #5B9EC0; --profile-accent-soft: color-mix(in srgb, #5B9EC0 20%, #141414); --profile-accent-text: #FFFFFF; }
@@ -373,6 +518,87 @@
     radial-gradient(ellipse at center, rgba(251,113,133,0.38) 0 18%, transparent 22%);
   background-position: 3px 7px, 19px 21px;
   background-size: 28px 28px, 34px 34px;
+}
+
+.profileContainerShell[data-profile-texture] .headerCard.profileAppearanceCard,
+.profileEditorPreview {
+  position: relative;
+  overflow: hidden;
+}
+
+/* The SVG layer is deliberately independent from the card content. */
+.profileContainerShell[data-profile-texture]:not([data-profile-texture='none']) .headerCard.profileAppearanceCard::before,
+.profileEditorPreview[data-profile-texture]:not([data-profile-texture='none'])::before {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  content: '';
+  background-image: var(--profile-texture-image);
+  background-position: right center;
+  background-size: 160px 160px;
+  background-repeat: repeat;
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.02) 18%, rgba(0, 0, 0, 0.78) 58%, #000 100%);
+  pointer-events: none;
+}
+
+.profileContainerShell[data-profile-texture='puntos'] .headerCard.profileAppearanceCard,
+.profileEditorPreview[data-profile-texture='puntos'],
+.profileTextureOptionPreviewpuntos,
+.profileTextureSelectIconpuntos {
+  --profile-texture-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%2306B6D4'%3E%3Ccircle cx='24' cy='28' r='2.2' opacity='.24'/%3E%3Ccircle cx='88' cy='20' r='1.7' opacity='.16'/%3E%3Ccircle cx='136' cy='52' r='2.4' opacity='.2'/%3E%3Ccircle cx='48' cy='104' r='1.6' opacity='.18'/%3E%3Ccircle cx='118' cy='124' r='2' opacity='.14'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: linear-gradient(135deg, var(--profile-bg-from, #FFFFFF), var(--profile-bg-to, #F8FAFC)) !important;
+}
+
+.profileContainerShell[data-profile-texture='estrellas'] .headerCard.profileAppearanceCard,
+.profileEditorPreview[data-profile-texture='estrellas'],
+.profileTextureOptionPreviewestrellas,
+.profileTextureSelectIconestrellas {
+  --profile-texture-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%23D99A27'%3E%3Cpath d='m30 18 3 8 8 3-8 3-3 8-3-8-8-3 8-3z' transform='rotate(-12 30 29)' opacity='.22'/%3E%3Cpath d='m119 48 2.5 6.5 6.5 2.5-6.5 2.5-2.5 6.5-2.5-6.5-6.5-2.5 6.5-2.5z' transform='rotate(18 119 57)' opacity='.16'/%3E%3Cpath d='m69 119 3 8 8 3-8 3-3 8-3-8-8-3 8-3z' transform='rotate(14 69 130)' opacity='.2'/%3E%3Cpath d='m139 132 2 5 5 2-5 2-2 5-2-5-5-2 5-2z' transform='rotate(-20 139 139)' opacity='.14'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: linear-gradient(135deg, var(--profile-bg-from, #FFFFFF), var(--profile-bg-to, #F8FAFC)) !important;
+}
+
+.profileContainerShell[data-profile-texture='petalos-sakura'] .headerCard.profileAppearanceCard,
+.profileEditorPreview[data-profile-texture='petalos-sakura'],
+.profileTextureOptionPreviewpetalos-sakura,
+.profileTextureSelectIconpetalos-sakura {
+  --profile-texture-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%23E879A9'%3E%3Cg transform='translate(32 29) rotate(-22)' opacity='.2'%3E%3Cpath d='M0-14C-8-8-8 2 0 8 8 2 8-8 0-14Z' transform='rotate(0)'/%3E%3Cpath d='M0-14C-8-8-8 2 0 8 8 2 8-8 0-14Z' transform='rotate(72)'/%3E%3Cpath d='M0-14C-8-8-8 2 0 8 8 2 8-8 0-14Z' transform='rotate(144)'/%3E%3Cpath d='M0-14C-8-8-8 2 0 8 8 2 8-8 0-14Z' transform='rotate(216)'/%3E%3Cpath d='M0-14C-8-8-8 2 0 8 8 2 8-8 0-14Z' transform='rotate(288)'/%3E%3Ccircle r='3' fill='%23F4A7C4'/%3E%3C/g%3E%3Cg transform='translate(119 53) rotate(26) scale(.78)' opacity='.16'%3E%3Cpath d='M0-14C-8-8-8 2 0 8 8 2 8-8 0-14Z'/%3E%3Cpath d='M0-14C-8-8-8 2 0 8 8 2 8-8 0-14Z' transform='rotate(72)'/%3E%3Cpath d='M0-14C-8-8-8 2 0 8 8 2 8-8 0-14Z' transform='rotate(144)'/%3E%3Cpath d='M0-14C-8-8-8 2 0 8 8 2 8-8 0-14Z' transform='rotate(216)'/%3E%3Cpath d='M0-14C-8-8-8 2 0 8 8 2 8-8 0-14Z' transform='rotate(288)'/%3E%3C/g%3E%3Cg transform='translate(71 127) rotate(-10) scale(.9)' opacity='.18'%3E%3Cpath d='M0-14C-8-8-8 2 0 8 8 2 8-8 0-14Z'/%3E%3Cpath d='M0-14C-8-8-8 2 0 8 8 2 8-8 0-14Z' transform='rotate(72)'/%3E%3Cpath d='M0-14C-8-8-8 2 0 8 8 2 8-8 0-14Z' transform='rotate(144)'/%3E%3Cpath d='M0-14C-8-8-8 2 0 8 8 2 8-8 0-14Z' transform='rotate(216)'/%3E%3Cpath d='M0-14C-8-8-8 2 0 8 8 2 8-8 0-14Z' transform='rotate(288)'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  background-image: linear-gradient(135deg, var(--profile-bg-from, #FFFFFF), var(--profile-bg-to, #F8FAFC)) !important;
+}
+
+.profileContainerShell[data-profile-texture='corazones'] .headerCard.profileAppearanceCard,
+.profileEditorPreview[data-profile-texture='corazones'],
+.profileTextureOptionPreviewcorazones,
+.profileTextureSelectIconcorazones {
+  --profile-texture-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23D95C83' stroke-width='2'%3E%3Cpath d='M30 31c-8-9-20-1-15 9 4 8 12 12 15 15 3-3 11-7 15-15 5-10-7-18-15-9Z' opacity='.2'/%3E%3C/g%3E%3Cg fill='%23D95C83'%3E%3Cpath d='M119 54c-6-7-15-2-11 6 3 6 9 9 11 11 2-2 8-5 11-11 4-8-5-13-11-6Z' opacity='.16'/%3E%3Cpath d='M73 119c-7-8-17-2-12 7 3 7 10 10 12 12 3-3 10-6 13-13 4-9-6-14-13-6Z' opacity='.2'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: linear-gradient(135deg, var(--profile-bg-from, #FFFFFF), var(--profile-bg-to, #F8FAFC)) !important;
+}
+
+.profileContainerShell[data-profile-texture='espadas'] .headerCard.profileAppearanceCard,
+.profileEditorPreview[data-profile-texture='espadas'],
+.profileTextureOptionPreviewespadas,
+.profileTextureSelectIconespadas {
+  --profile-texture-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%2364778B' stroke='%2364778B' stroke-linejoin='round'%3E%3Cg transform='translate(30 20) rotate(-34 12 16)' opacity='.2'%3E%3Cpath d='M12 0 17 24 12 31 7 24Z'/%3E%3Cpath d='M3 24h18v3H3Z'/%3E%3Cpath d='M10 27h4v8h-4Z'/%3E%3Cpath d='m8 35 4-3 4 3-4 3Z'/%3E%3C/g%3E%3Cg transform='translate(116 42) rotate(24 10 15)' opacity='.15'%3E%3Cpath d='M10 0 14 22 10 28 6 22Z'/%3E%3Cpath d='M2 22h16v3H2Z'/%3E%3Cpath d='M8 25h4v7H8Z'/%3E%3Cpath d='m6 32 4-3 4 3-4 3Z'/%3E%3C/g%3E%3Cg transform='translate(62 116) rotate(-18 11 15)' opacity='.17'%3E%3Cpath d='M11 0 15 22 11 29 7 22Z'/%3E%3Cpath d='M2 22h18v3H2Z'/%3E%3Cpath d='M9 25h4v8H9Z'/%3E%3Cpath d='m7 33 4-3 4 3-4 3Z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  background-image: linear-gradient(135deg, var(--profile-bg-from, #FFFFFF), var(--profile-bg-to, #F8FAFC)) !important;
+}
+
+.profileContainerShell[data-profile-texture]:not([data-profile-texture='none']) .profileHeaderBody,
+.profileEditorPreview > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Miniatures inherit the exact same SVG as the profile card. */
+.profileTextureOptionPreviewpuntos::before,
+.profileTextureSelectIconpuntos::before,
+.profileTextureOptionPreviewestrellas::before,
+.profileTextureSelectIconestrellas::before,
+.profileTextureOptionPreviewpetalos-sakura::before,
+.profileTextureSelectIconpetalos-sakura::before,
+.profileTextureOptionPreviewcorazones::before,
+.profileTextureSelectIconcorazones::before,
+.profileTextureOptionPreviewespadas::before,
+.profileTextureSelectIconespadas::before {
+  --profile-texture-image: inherit;
 }
 
 .legacyHeaderCard {
@@ -637,6 +863,16 @@
   border-bottom-color: var(--profile-accent, var(--cyan-primary));
   color: inherit;
   font-weight: 700;
+}
+
+/* The profile foreground can be dark even when the application chrome is dark. */
+.darkMode .profileTab {
+  color: #E5E7EB;
+}
+
+.darkMode .profileTab:hover,
+.darkMode .profileTabActive {
+  color: #FFFFFF;
 }
 
 /* Readable profile-card foreground variables */
@@ -2068,6 +2304,72 @@
   position: relative;
   overflow: hidden;
   box-shadow: 0 12px 32px rgba(6, 182, 212, 0.08);
+}
+
+.profileEditorPreviewHeader {
+  position: relative;
+  border-radius: 14px;
+  transition: transform 220ms ease-out, filter 220ms ease-out;
+}
+
+.profileEditorPreviewHeader:hover {
+  transform: translateY(-1px);
+  filter: drop-shadow(0 5px 10px rgba(15, 23, 42, 0.08));
+}
+
+.profileEditorPreviewToggle {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.profileEditorPreviewToggle:focus-visible {
+  outline: 2px solid var(--mantine-color-cyan-4);
+  outline-offset: 3px;
+}
+
+.profileEditorPreviewChevron {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  color: var(--profile-text, #111827);
+  background: color-mix(in srgb, var(--profile-text, #111827) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--profile-text, #111827) 22%, transparent);
+  border-radius: 50%;
+  transition: transform 220ms ease-out, background-color 180ms ease-out;
+}
+
+.profileEditorPreviewToggle:hover .profileEditorPreviewChevron {
+  background: color-mix(in srgb, var(--profile-text, #111827) 19%, transparent);
+}
+
+.profileEditorPreviewCamera {
+  z-index: 3;
+}
+
+.profileAppearanceEditor {
+  position: relative;
+  z-index: 1;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profileEditorPreviewHeader,
+  .profileEditorPreviewChevron,
+  .profileEditorPreviewToggle {
+    transition: none;
+  }
 }
 
 .profileEditorPreview::after {

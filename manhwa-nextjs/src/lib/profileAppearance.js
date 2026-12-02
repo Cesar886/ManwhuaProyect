@@ -1,29 +1,56 @@
 export const PROFILE_BACKGROUNDS = [
-  { key: 'amanecer', accent: '#C35E78', accentText: '#451A27', label: { es: 'Amanecer', en: 'Sunrise' }, access: 'all', light: { from: '#FFE5D4', to: '#FFC4D6', text: '#1A1A2E' }, dark: { from: '#5A3A3F', to: '#6B3A50', text: '#FFFFFF' } },
-  { key: 'sakura', accent: '#D96BA0', accentText: '#57233F', label: { es: 'Sakura', en: 'Sakura' }, access: 'all', light: { from: '#FFD6E8', to: '#E4D4FF', text: '#1A1A2E' }, dark: { from: '#5C3A55', to: '#3F3566', text: '#FFFFFF' } },
-  { key: 'cielo', accent: '#3798CD', accentText: '#0F3852', label: { es: 'Cielo', en: 'Sky' }, access: 'all', light: { from: '#D6F1FF', to: '#F4FBFF', text: '#1A1A2E' }, dark: { from: '#1F3A4D', to: '#16283A', text: '#FFFFFF' } },
-  { key: 'menta', accent: '#29A379', accentText: '#0D3E2E', label: { es: 'Menta', en: 'Mint' }, access: 'all', light: { from: '#D4F5E9', to: '#A8E6CF', text: '#1A1A2E' }, dark: { from: '#1F4D40', to: '#1A3A33', text: '#FFFFFF' } },
-  { key: 'oro-imperial', accent: '#B88A17', accentText: '#483409', label: { es: 'Oro imperial', en: 'Imperial Gold' }, access: 'all', light: { from: '#FFF1C1', to: '#E8B94A', text: '#1A1A2E' }, dark: { from: '#5E4A14', to: '#3F3010', text: '#FFFFFF' } },
-  { key: 'lavanda', accent: '#8E74E8', accentText: '#322562', label: { es: 'Lavandddda', en: 'Lavender' }, access: 'all', light: { from: '#E6DEFF', to: '#B9A7F5', text: '#1A1A2E' }, dark: { from: '#3F3566', to: '#2C2550', text: '#FFFFFF' } },
-  { key: 'atardecer', accent: '#D9683F', accentText: '#4F2313', label: { es: 'Atardecer', en: 'Sunset' }, access: 'all', light: { from: '#FFB88C', to: '#B57BEE', text: '#1A1A2E' }, dark: { from: '#7A4A38', to: '#4A2F73', text: '#FFFFFF' } },
-  { key: 'oceano', accent: '#3E8DB5', accentText: '#113142', label: { es: 'Océano', en: 'Ocean' }, access: 'all', light: { from: '#3E7C9A', to: '#1F4E6E', text: '#FFFFFF' }, dark: { from: '#3E7C9A', to: '#1F4E6E', text: '#FFFFFF' } },
-  { key: 'bosque', accent: '#3F9467', accentText: '#153323', label: { es: 'Bosque', en: 'Forest' }, access: 'all', light: { from: '#3F7D58', to: '#234B35', text: '#FFFFFF' }, dark: { from: '#3F7D58', to: '#234B35', text: '#FFFFFF' } },
-  { key: 'rubi', accent: '#D0456B', accentText: '#3D101D', label: { es: 'Rubí', en: 'Ruby' }, access: 'all', light: { from: '#C73A5E', to: '#8E1B3A', text: '#FFFFFF' }, dark: { from: '#C73A5E', to: '#8E1B3A', text: '#FFFFFF' } },
-  { key: 'medianoche', accent: '#5B6EE0', accentText: '#181F48', label: { es: 'Medianoche', en: 'Midnight' }, access: 'all', light: { from: '#2B3A67', to: '#1A1A3E', text: '#FFFFFF' }, dark: { from: '#2B3A67', to: '#1A1A3E', text: '#FFFFFF' } },
-  { key: 'neon-sistema', accent: '#5B7CFA', accentText: '#1C2964', label: { es: 'Neón sistema', en: 'System Neon' }, access: 'all', light: { from: '#3A0CA3', to: '#1A6FCB', text: '#FFFFFF' }, dark: { from: '#3A0CA3', to: '#1A6FCB', text: '#FFFFFF' } },
+  { key: 'rosa-neon', accent: '#FE039E', accentText: '#111827', label: { es: 'Rosa neón', en: 'Neon pink' }, access: 'all', light: { from: '#FE039E', to: '#FE039E', text: '#111827' }, dark: { from: '#FE039E', to: '#FE039E', text: '#111827' } },
+  { key: 'verde-lima', accent: '#A9F615', accentText: '#111827', label: { es: 'Verde lima', en: 'Lime green' }, access: 'all', light: { from: '#A9F615', to: '#A9F615', text: '#111827' }, dark: { from: '#A9F615', to: '#A9F615', text: '#111827' } },
+  { key: 'cian-electrico', accent: '#23E2F3', accentText: '#111827', label: { es: 'Cian eléctrico', en: 'Electric cyan' }, access: 'all', light: { from: '#23E2F3', to: '#23E2F3', text: '#111827' }, dark: { from: '#23E2F3', to: '#23E2F3', text: '#111827' } },
+  { key: 'rosa-chicle', accent: '#FE7DFB', accentText: '#111827', label: { es: 'Rosa chicle', en: 'Bubblegum pink' }, access: 'all', light: { from: '#FE7DFB', to: '#FE7DFB', text: '#111827' }, dark: { from: '#FE7DFB', to: '#FE7DFB', text: '#111827' } },
+  { key: 'violeta', accent: '#EA85FF', accentText: '#111827', label: { es: 'Violeta', en: 'Violet' }, access: 'all', light: { from: '#EA85FF', to: '#EA85FF', text: '#111827' }, dark: { from: '#EA85FF', to: '#EA85FF', text: '#111827' } },
+  { key: 'amarillo-vainilla', accent: '#FFED87', accentText: '#111827', label: { es: 'Amarillo vainilla', en: 'Vanilla yellow' }, access: 'all', light: { from: '#FFED87', to: '#FFED87', text: '#111827' }, dark: { from: '#FFED87', to: '#FFED87', text: '#111827' } },
+  { key: 'amarillo-neon', accent: '#FAF400', accentText: '#111827', label: { es: 'Amarillo neón', en: 'Neon yellow' }, access: 'all', light: { from: '#FAF400', to: '#FAF400', text: '#111827' }, dark: { from: '#FAF400', to: '#FAF400', text: '#111827' } },
+  { key: 'melocoton', accent: '#EBBFA6', accentText: '#111827', label: { es: 'Melocotón', en: 'Peach' }, access: 'all', light: { from: '#EBBFA6', to: '#EBBFA6', text: '#111827' }, dark: { from: '#EBBFA6', to: '#EBBFA6', text: '#111827' } },
+  { key: 'rojo-puro', accent: '#FE0000', accentText: '#111827', label: { es: 'Rojo puro', en: 'Pure red' }, access: 'all', light: { from: '#FE0000', to: '#FE0000', text: '#111827' }, dark: { from: '#FE0000', to: '#FE0000', text: '#111827' } },
+  { key: 'naranja', accent: '#FF9801', accentText: '#111827', label: { es: 'Naranja', en: 'Orange' }, access: 'all', light: { from: '#FF9801', to: '#FF9801', text: '#111827' }, dark: { from: '#FF9801', to: '#FF9801', text: '#111827' } },
+  { key: 'rosa-neon-pastel', accent: '#FCA6D9', accentText: '#111827', label: { es: 'Rosa neón pastel', en: 'Pastel neon pink' }, access: 'all', light: { from: '#FCA6D9', to: '#FCA6D9', text: '#111827' }, dark: { from: '#FCA6D9', to: '#FCA6D9', text: '#111827' } },
+  { key: 'verde-lima-pastel', accent: '#D8F99A', accentText: '#111827', label: { es: 'Verde lima pastel', en: 'Pastel lime green' }, access: 'all', light: { from: '#D8F99A', to: '#D8F99A', text: '#111827' }, dark: { from: '#D8F99A', to: '#D8F99A', text: '#111827' } },
+  { key: 'cian-electrico-pastel', accent: '#A8F2F8', accentText: '#111827', label: { es: 'Cian eléctrico pastel', en: 'Pastel electric cyan' }, access: 'all', light: { from: '#A8F2F8', to: '#A8F2F8', text: '#111827' }, dark: { from: '#A8F2F8', to: '#A8F2F8', text: '#111827' } },
+  { key: 'rosa-chicle-pastel', accent: '#FEBCEB', accentText: '#111827', label: { es: 'Rosa chicle pastel', en: 'Pastel bubblegum pink' }, access: 'vip', light: { from: '#FEBCEB', to: '#FEBCEB', text: '#111827' }, dark: { from: '#FEBCEB', to: '#FEBCEB', text: '#111827' } },
+  { key: 'violeta-pastel', accent: '#F3C7FF', accentText: '#111827', label: { es: 'Violeta pastel', en: 'Pastel violet' }, access: 'vip', light: { from: '#F3C7FF', to: '#F3C7FF', text: '#111827' }, dark: { from: '#F3C7FF', to: '#F3C7FF', text: '#111827' } },
+  { key: 'amarillo-vainilla-pastel', accent: '#FFF6C7', accentText: '#111827', label: { es: 'Amarillo vainilla pastel', en: 'Pastel vanilla yellow' }, access: 'vip', light: { from: '#FFF6C7', to: '#FFF6C7', text: '#111827' }, dark: { from: '#FFF6C7', to: '#FFF6C7', text: '#111827' } },
+  { key: 'amarillo-neon-pastel', accent: '#FFF9A3', accentText: '#111827', label: { es: 'Amarillo neón pastel', en: 'Pastel neon yellow' }, access: 'all', light: { from: '#FFF9A3', to: '#FFF9A3', text: '#111827' }, dark: { from: '#FFF9A3', to: '#FFF9A3', text: '#111827' } },
+  { key: 'melocoton-pastel', accent: '#F7DED0', accentText: '#111827', label: { es: 'Melocotón pastel', en: 'Pastel peach' }, access: 'all', light: { from: '#F7DED0', to: '#F7DED0', text: '#111827' }, dark: { from: '#F7DED0', to: '#F7DED0', text: '#111827' } },
+  { key: 'rojo-puro-pastel', accent: '#FFB3B3', accentText: '#111827', label: { es: 'Rojo pastel', en: 'Pastel red' }, access: 'vip', light: { from: '#FFB3B3', to: '#FFB3B3', text: '#111827' }, dark: { from: '#FFB3B3', to: '#FFB3B3', text: '#111827' } },
+  { key: 'naranja-pastel', accent: '#FFD199', accentText: '#111827', label: { es: 'Naranja pastel', en: 'Pastel orange' }, access: 'vip', light: { from: '#FFD199', to: '#FFD199', text: '#111827' }, dark: { from: '#FFD199', to: '#FFD199', text: '#111827' } },
 ];
+
+export const VIP_PROFILE_BACKGROUND_KEYS = new Set(PROFILE_BACKGROUNDS.filter((preset) => preset.access === 'vip').map((preset) => preset.key));
+export const CUSTOM_PROFILE_COLOR_PATTERN = /^#[0-9A-Fa-f]{6}$/;
+export const isCustomProfileColor = (value) => typeof value === 'string' && CUSTOM_PROFILE_COLOR_PATTERN.test(value);
+export const isVipProfileBackground = (value) => VIP_PROFILE_BACKGROUND_KEYS.has(value) || isCustomProfileColor(value);
 
 export const PROFILE_TEXTURES = [
   { key: null, label: { es: 'Sin textura', en: 'No texture' } },
   { key: 'puntos', label: { es: 'Puntos', en: 'Dots' } },
   { key: 'estrellas', label: { es: 'Estrellas', en: 'Stars' } },
-  { key: 'petalos-sakura', label: { es: 'Pétalos de sakura', en: 'Sakura petals' } },
+  // Keep the storage key for backwards compatibility; only the visible name changed.
+  { key: 'petalos-sakura', label: { es: 'Estrella', en: 'Star' } },
   { key: 'corazones', label: { es: 'Corazones', en: 'Hearts' } },
   { key: 'espadas', label: { es: 'Espadas', en: 'Swords' } },
 ];
 
+export const VIP_PROFILE_TEXTURE_KEYS = new Set(['estrellas', 'petalos-sakura', 'corazones', 'espadas']);
+export const isVipProfileTexture = (value) => VIP_PROFILE_TEXTURE_KEYS.has(value);
+export const getAvailableProfileTexture = (value, canUseVip = true) => (
+  isVipProfileTexture(value) && !canUseVip ? null : value
+);
+
 export function getProfilePreset(key) {
   return PROFILE_BACKGROUNDS.find((preset) => preset.key === key) || null;
+}
+
+export function getProfilePalette(value, scheme = 'light', canUseVip = true) {
+  const preset = getProfilePreset(value);
+  if (preset && (preset.access !== 'vip' || canUseVip)) return preset[scheme] || preset.light;
+  if (isCustomProfileColor(value) && canUseVip) return { from: value, to: value, text: '#111827' };
+  return null;
 }
 
 export function getReadableTextColor(gradientColors) {
