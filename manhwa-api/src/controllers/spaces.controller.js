@@ -1158,7 +1158,11 @@ const loadOfflineChapterPages = async (slug, chapterNumber) => {
             if (!key.startsWith(`${slug}/`)) throw new Error('Página fuera de la serie.');
             return { url: image, key };
         }
-        if (!['oni.ntr-files.online', 'dashboard.olympusbiblioteca.com'].includes(url.hostname)) {
+        if (![
+            'oni.ntr-files.online',
+            'dashboard.olympusbiblioteca.com',
+            'media.imagesolymp.xyz'
+        ].includes(url.hostname)) {
             throw new Error('Origen de página no permitido.');
         }
         return { url: image };

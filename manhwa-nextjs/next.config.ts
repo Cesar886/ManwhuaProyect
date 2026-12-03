@@ -26,7 +26,9 @@ const nextConfig: NextConfig = {
   },
   images: {
     // Footer uses a smaller quality for the compact site logo.
-    qualities: [50, 75],
+    // The reader and browser image URLs request q=55; keep it explicitly
+    // allowed so Next's image optimizer does not reject those requests.
+    qualities: [50, 55, 75],
     remotePatterns: [
       {
         protocol: 'https',
