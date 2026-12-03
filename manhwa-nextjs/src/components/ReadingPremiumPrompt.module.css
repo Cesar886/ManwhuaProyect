@@ -1,0 +1,13 @@
+.overlay { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: end center; padding: 16px 12px; background: rgba(5, 8, 18, .12); pointer-events: auto; }
+.modal { position: relative; width: min(100%, 320px); padding: 12px 12px 10px; border: 1px solid rgba(245, 197, 75, .28); border-radius: 13px; color: #fff; background: rgba(28, 29, 38, .97); box-shadow: 0 12px 34px rgba(0, 0, 0, .28); animation: promptIn .28s ease-out; }
+.close { position: absolute; top: 5px; right: 6px; width: 24px; height: 24px; border: 0; border-radius: 50%; color: rgba(255,255,255,.62); background: transparent; font-size: 20px; line-height: 1; cursor: pointer; }
+.close:hover, .close:focus-visible { color: #fff; background: rgba(255,255,255,.1); outline: none; }
+.icon { display: grid; place-items: center; width: 27px; height: 27px; margin-bottom: 5px; border-radius: 8px; color: #241b0a; background: #f4c95f; font-size: 15px; }
+.copy { padding-right: 22px; }
+.copy h2 { margin: 0; color: #ffe08a; font-size: .82rem; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; }
+.copy p { margin: 4px 0 9px; color: rgba(255,255,255,.7); font-size: .72rem; }
+.cta { display: block; padding: 8px 10px; border-radius: 999px; color: #2a210c; background: #f4c95f; font-size: .75rem; font-weight: 800; text-align: center; text-decoration: none; transition: transform .18s ease, filter .18s ease; }
+.cta:hover, .cta:focus-visible { filter: brightness(1.06); transform: translateY(-1px); outline: none; }
+@keyframes promptIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (max-width: 480px) { .overlay { padding: 14px 12px; } .modal { border-radius: 16px; } }
+@media (prefers-reduced-motion: reduce) { .modal, .cta { animation: none; transition: none; } }

@@ -85,11 +85,13 @@ async function syncSubscription(subscription) {
 
     // On this API version the billing period belongs to the subscription item.
     const periodEnd = Math.max(0, ...((subscription.items?.data || []).map(item => Number(item.current_period_end) || 0)));
-    await query(`INSERT INTO stripe_subscriptions (subscription_id, customer_id, user_id, status, period_end)
-        VALUES ($1, $2, $3, $4, $5)
+    await query(`INSERT INTO stripe_subscriptions (subscription_id, customer_id, user_id, status, period_end, vip_days)
+        VALUES ($1, $2, $3, $4, $5, $6)
         ON CONFLICT (subscription_id) DO UPDATE SET customer_id = EXCLUDED.customer_id,
-            status = EXCLUDED.status, period_end = EXCLUDED.period_end, updated_at = now()`,
-    [subscriptionId, customerId, userId, subscription.status, periodEnd ? new Date(periodEnd * 1000) : null]);
+            status = EXCLUDED.status, period_end = EXCLUDED.period_end,
+            vip_days = COALESCE(EXCLUDED.vip_days, stripe_subscriptions.vip_days), updated_at = now()`,
+    [subscriptionId, customerId, userId, subscription.status, periodEnd ? new Date(periodEnd * 1000) : null,
+        subscription.metadata?.vip_days || null]);
 
     // Recalculate across all of this user's subscriptions, including renewals.
     const active = await query(`SELECT max(period_end) AS period_end FROM stripe_subscriptions
@@ -148,6 +150,35 @@ async function createCheckout(req, res) {
             statusCode: error.statusCode,
         });
         return res.status(502).json({ success: false, message: 'No se pudo iniciar el pago. Inténtalo de nuevo.' });
+    }
+}
+
+async function createBillingPortalSession(req, res) {
+    if (!stripe) return res.status(503).json({ success: false, message: 'Stripe no está configurado.' });
+
+    try {
+        const result = await query(`SELECT customer_id FROM stripe_subscriptions
+            WHERE user_id = $1 AND customer_id IS NOT NULL
+            ORDER BY updated_at DESC LIMIT 1`, [req.user.id]);
+        const customerId = result.rows[0]?.customer_id;
+        if (!customerId) {
+            return res.status(404).json({ success: false, message: 'No encontramos una suscripción de Stripe para tu cuenta.' });
+        }
+
+        const frontend = (process.env.FRONTEND_URL || 'https://manhwaimperial.site').replace(/\/$/, '');
+        const session = await stripe.billingPortal.sessions.create({
+            customer: customerId,
+            return_url: `${frontend}/vip`,
+        });
+        return res.json({ success: true, url: session.url });
+    } catch (error) {
+        logger.error('Stripe billing portal session creation failed', {
+            message: error.message,
+            type: error.type,
+            code: error.code,
+            requestId: error.requestId,
+        });
+        return res.status(502).json({ success: false, message: 'No se pudo abrir el portal de facturación.' });
     }
 }
 
@@ -234,4 +265,4 @@ async function getCheckoutStatus(req, res) {
     }
 }
 
-module.exports = { createCheckout, webhook, getCheckoutStatus, syncSubscription, subscriptionIdOfInvoice };
+module.exports = { createCheckout, createBillingPortalSession, webhook, getCheckoutStatus, syncSubscription, subscriptionIdOfInvoice };

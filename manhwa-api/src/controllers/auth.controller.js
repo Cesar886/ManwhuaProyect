@@ -380,7 +380,16 @@ const getCurrentUser = async (req, res, next) => {
                     u.theme_primary_color, u.theme_accent_color, u.theme_mode,
                     u.preferences, u.social_links, u.show_active_reader, u.created_at,
                     (SELECT COUNT(*) FROM bookmarks WHERE user_id = u.id AND is_favorite = true) as bookmarks_count,
-                    (SELECT COUNT(*) FROM reading_history WHERE user_id = u.id) as reading_count
+                    (SELECT COUNT(*) FROM reading_history WHERE user_id = u.id) as reading_count,
+                    COALESCE(
+                        (SELECT ss.vip_days FROM stripe_subscriptions ss
+                         WHERE ss.user_id = u.id AND ss.status IN ('active', 'trialing')
+                           AND (ss.period_end IS NULL OR ss.period_end > now())
+                         ORDER BY ss.updated_at DESC LIMIT 1),
+                        (SELECT sp.vip_days FROM stripe_payments sp
+                         WHERE sp.user_id = u.id AND sp.revoked_at IS NULL
+                         ORDER BY sp.granted_at DESC LIMIT 1)
+                    ) AS vip_days
              FROM users u
              WHERE u.id = $1`,
             [req.user.id]
@@ -418,6 +427,7 @@ const getCurrentUser = async (req, res, next) => {
                     status: user.status,
                     isPremium: user.is_premium,
                     premiumUntil: user.premium_until,
+                    vipDays: user.vip_days,
                     level: user.level,
                     experience: parseInt(user.experience) || 0,
                     isVerified: !!user.email_verified_at,

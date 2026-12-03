@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Box, Container, Stack, Text, Group, Button, Center, SimpleGrid } from '@mantine/core';
+import { Box, Container, Stack, Text, Group, Button, Center, SimpleGrid, Modal, Divider, Badge } from '@mantine/core';
 import {
     IconX,
     IconCheck,
@@ -17,6 +17,11 @@ import {
     IconListDetails,
     IconFlask,
     IconStar,
+    IconSettings,
+    IconCreditCard,
+    IconPlayerPause,
+    IconCalendarDue,
+    IconReceipt,
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import Header from '@/components/Header';
@@ -172,8 +177,29 @@ function FeatureCard({ icon: Icon, title, desc, index }) {
 export default function VipClient() {
     const { user, openLogin } = useAuth();
     const alreadyVip = Boolean(user?.isPremium || user?.role === 'vip');
+    const currentVipDays = String(user?.vipDays || user?.vip_days || '');
     const [checkoutBusy, setCheckoutBusy] = useState(false);
     const [checkoutError, setCheckoutError] = useState('');
+    const [manageOpen, setManageOpen] = useState(false);
+    const [manageTab, setManageTab] = useState('overview');
+    const [pauseRequested, setPauseRequested] = useState(false);
+    const [cancelRequested, setCancelRequested] = useState(false);
+    const [portalBusy, setPortalBusy] = useState(false);
+    const [portalError, setPortalError] = useState('');
+
+    const openBillingPortal = async () => {
+        if (!user) { openLogin(); return; }
+        setPortalBusy(true);
+        setPortalError('');
+        try {
+            const result = await api.post('stripe', 'billing-portal');
+            if (!result?.url || new URL(result.url).protocol !== 'https:') throw new Error('Enlace del portal inválido.');
+            window.location.assign(result.url);
+        } catch (error) {
+            setPortalError(error.message || 'No se pudo abrir el portal de Stripe.');
+            setPortalBusy(false);
+        }
+    };
 
     const startCheckout = async (vipDays = '30') => {
         if (!user) { openLogin(); return; }
@@ -191,6 +217,76 @@ export default function VipClient() {
 
     return (
         <Box bg="var(--page-bg)" c="var(--text-color)" mih="100vh">
+            <Modal
+                opened={manageOpen}
+                onClose={() => setManageOpen(false)}
+                title={<Group gap={8}><IconSettings size={20} /><span>Administrar membresía</span></Group>}
+                centered
+                size="lg"
+                overlayProps={{ backgroundOpacity: 0.65, blur: 4 }}
+                classNames={{ content: styles.manageModal, header: styles.manageModalHeader, title: styles.manageModalTitle, body: styles.manageModalBody }}
+            >
+                <Stack gap="md">
+                    <div className={styles.manageCurrentPlan}>
+                        <div>
+                            <Text size="xs" tt="uppercase" fw={800} className={styles.manageEyebrow}>Plan actual</Text>
+                            <Text fw={800} size="lg">VIP Imperial</Text>
+                            <Text size="sm" c="dimmed">Acceso activo · renovación automática según tu plan</Text>
+                        </div>
+                        <Badge color="yellow" variant="light" leftSection={<IconCrown size={13} />}>Activo</Badge>
+                    </div>
+
+                    <div className={styles.manageTabs} role="tablist" aria-label="Opciones de suscripción">
+                        {[
+                            ['overview', 'Resumen', IconCrown],
+                            ['plans', 'Cambiar plan', IconCalendarDue],
+                            ['billing', 'Facturación', IconReceipt],
+                        ].map(([key, label, Icon]) => (
+                            <button key={key} type="button" className={`${styles.manageTab} ${manageTab === key ? styles.manageTabActive : ''}`} onClick={() => setManageTab(key)} role="tab" aria-selected={manageTab === key}>
+                                <Icon size={16} /> {label}
+                            </button>
+                        ))}
+                    </div>
+
+                    {manageTab === 'overview' && <Stack gap="sm">
+                        <div className={styles.manageActionRow}>
+                            <div className={styles.manageActionIcon}><IconPlayerPause size={19} /></div>
+                            <div className={styles.manageActionCopy}><Text fw={700}>Pausar membresía</Text><Text size="sm" c="dimmed">Conserva tu cuenta y detén los cobros temporalmente.</Text></div>
+                            <Button variant="light" color="gray" size="xs" onClick={() => setPauseRequested((value) => !value)}>{pauseRequested ? 'Pausa solicitada' : 'Pausar'}</Button>
+                        </div>
+                        <div className={styles.manageActionRow}>
+                            <div className={`${styles.manageActionIcon} ${styles.manageActionIconMuted}`}><IconCreditCard size={19} /></div>
+                            <div className={styles.manageActionCopy}><Text fw={700}>Método de pago</Text><Text size="sm" c="dimmed">Administra tu tarjeta y datos de cobro.</Text></div>
+                            <Button variant="subtle" size="xs" onClick={() => setManageTab('billing')}>Ver</Button>
+                        </div>
+                        <Divider my={4} />
+                        <div className={styles.manageCancelBox}>
+                            <div><Text fw={700}>Cancelar membresía</Text><Text size="sm" c="dimmed">Seguirás teniendo acceso hasta el final del periodo pagado.</Text></div>
+                            <Button color="red" variant="subtle" size="xs" onClick={() => setCancelRequested((value) => !value)}>{cancelRequested ? 'Cancelación solicitada' : 'Cancelar'}</Button>
+                        </div>
+                        {(pauseRequested || cancelRequested) && <Text size="xs" c="dimmed">Esta acción quedará sincronizada con tu portal de pagos cuando esté habilitado.</Text>}
+                    </Stack>}
+
+                    {manageTab === 'plans' && <Stack gap="sm">
+                        <Text size="sm" c="dimmed">Elige el periodo que mejor se adapte a ti. Tu acceso actual no se interrumpe mientras confirmas el cambio.</Text>
+                        <div className={styles.managePlanList}>
+                            {VIP_PLANS.filter((plan) => plan.vipDays !== 'lifetime').map((plan) => (
+                                <div key={plan.duration} className={styles.managePlanRow}>
+                                    <div><Text fw={700}>{plan.duration}</Text><Text size="xs" c="dimmed">{plan.note}</Text></div>
+                                    <Group gap="xs"><Text fw={800}>${plan.price} USD</Text><Button size="xs" variant={currentVipDays === String(plan.vipDays) ? 'light' : 'outline'} disabled={currentVipDays === String(plan.vipDays)} onClick={() => startCheckout(plan.vipDays)}>{currentVipDays === String(plan.vipDays) ? 'Actual' : 'Elegir'}</Button></Group>
+                                </div>
+                            ))}
+                        </div>
+                    </Stack>}
+
+                    {manageTab === 'billing' && <Stack gap="md">
+                        <div className={styles.billingCard}><IconCreditCard size={22} /><div><Text fw={700}>Método de pago</Text><Text size="sm" c="dimmed">Gestionado de forma segura por Stripe</Text></div><Button size="xs" variant="light">Actualizar</Button></div>
+                        <Text fw={700}>Historial de facturación</Text>
+                        <div className={styles.invoiceRow}><div><Text size="sm" fw={600}>VIP Imperial</Text><Text size="xs" c="dimmed">Último pago · pendiente de sincronización</Text></div><Text size="sm" c="dimmed">—</Text></div>
+                        <Text size="xs" c="dimmed">Tus recibos aparecerán aquí después de completar la primera facturación.</Text>
+                    </Stack>}
+                </Stack>
+            </Modal>
             <Container size="md" py="sm" className="siteContainer">
                 <Header />
 
@@ -238,6 +334,11 @@ export default function VipClient() {
                                 {alreadyVip ? 'Ya eres VIP' : 'Hazte VIP'}
                             </Button>
 
+                            {alreadyVip && <Button variant="subtle" color="gray" leftSection={<IconSettings size={17} />} onClick={openBillingPortal} loading={portalBusy}>
+                                Administrar suscripción
+                            </Button>}
+                            {portalError && <Text role="alert" c="red" size="sm" ta="center">{portalError}</Text>}
+
                             {checkoutError && <Text role="alert" c="red" ta="center">{checkoutError}</Text>}
 
                             <Text className={styles.heroDisclaimer}>
@@ -274,7 +375,7 @@ export default function VipClient() {
                             <Text size="md" c="dimmed" ta="center" maw={520}>Precios simples, acceso completo a todas las ventajas VIP.</Text>
                         </Stack>
 
-                        <SimpleGrid cols={{ base: 1, xs: 2, md: 5 }} spacing={{ base: 'sm', md: 'md' }}>
+                        <SimpleGrid cols={{ base: 2, md: 5 }} spacing={{ base: 'sm', md: 'md' }}>
                             {VIP_PLANS.map((plan) => (
                                 <div key={plan.duration} className={`${styles.planCard} ${plan.featured ? styles.planCardFeatured : ''}`}>
                                     {plan.featured && <span className={styles.planBadge}>Más popular</span>}
@@ -287,7 +388,9 @@ export default function VipClient() {
                                     <Button size="sm" radius="xl" variant="light" className={styles.planButton}
                                         disabled={alreadyVip} loading={checkoutBusy}
                                         onClick={() => startCheckout(plan.vipDays)} fullWidth>
-                                        Elegir plan
+                                        {alreadyVip
+                                            ? (currentVipDays === String(plan.vipDays) ? 'Plan actual' : 'Ya tienes VIP')
+                                            : 'Elegir plan'}
                                     </Button>
                                 </div>
                             ))}

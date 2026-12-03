@@ -52,6 +52,7 @@ const migrations = [
     '041_follow_admin_for_all_users.sql',
     '042_create_stripe_subscriptions.sql',
     '043_create_stripe_payments.sql',
+    '044_add_vip_days_to_stripe_subscriptions.sql',
 ];
 
 function loadMigrations() {

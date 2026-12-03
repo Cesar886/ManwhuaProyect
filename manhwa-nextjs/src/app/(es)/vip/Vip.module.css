@@ -491,6 +491,50 @@
     border: 1px solid var(--gold-a18);
 }
 
+/* ── Membership management ── */
+.manageModal {
+    overflow: hidden;
+    background: color-mix(in srgb, var(--page-bg, #11131c) 96%, #fff 4%);
+    border: 1px solid color-mix(in srgb, var(--gold-2) 22%, transparent);
+    border-radius: 22px;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .28), 0 0 0 1px rgba(255, 255, 255, .04) inset;
+}
+.manageModalHeader { padding: 20px 22px 17px; background: transparent; border-bottom: 1px solid var(--border-subtle, rgba(255,255,255,.08)); }
+.manageModalTitle { color: var(--text-color); font-weight: 800; letter-spacing: -.02em; }
+.manageModalBody { padding: 20px 22px 22px; }
+.manageCurrentPlan, .billingCard {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 16px 17px; border: 1px solid var(--gold-a18); border-radius: 16px;
+    background: linear-gradient(120deg, var(--gold-a08), rgba(255,255,255,.018));
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .06);
+}
+.manageEyebrow { color: var(--gold-2); letter-spacing: .12em; }
+.manageTabs { display: flex; gap: 3px; padding: 4px; border: 1px solid var(--border-subtle, rgba(255,255,255,.06)); border-radius: 13px; background: rgba(127,127,127,.07); }
+.manageTab { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 7px; border: 0; border-radius: 10px; background: transparent; color: var(--text-color); opacity: .62; cursor: pointer; font: inherit; font-size: 12px; transition: background .2s ease, color .2s ease, opacity .2s ease; }
+.manageTab:hover, .manageTabActive { background: var(--gold-a12); color: var(--gold-2); opacity: 1; }
+.manageActionRow, .managePlanRow, .invoiceRow { display: flex; align-items: center; gap: 13px; padding: 14px 15px; border: 1px solid var(--border-subtle, rgba(255,255,255,.08)); border-radius: 14px; background: color-mix(in srgb, var(--page-bg, #11131c) 92%, #fff 8%); }
+.manageActionRow + .manageActionRow, .managePlanRow + .managePlanRow { margin-top: 8px; }
+.manageActionIcon { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 10px; color: var(--gold-2); background: var(--gold-a12); flex: 0 0 auto; }
+.manageActionIconMuted { color: var(--text-color); background: rgba(127,127,127,.12); }
+.manageActionCopy { flex: 1; min-width: 0; }
+.manageCancelBox { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 15px; border: 1px solid color-mix(in srgb, #ef4444 24%, transparent); border-radius: 14px; background: color-mix(in srgb, #ef4444 3%, transparent); }
+.managePlanList { border: 1px solid var(--border-subtle, rgba(255,255,255,.1)); border-radius: 12px; padding: 0 14px; }
+.managePlanRow > div:first-child { flex: 1; }
+.billingCard { justify-content: flex-start; }
+.billingCard > div { flex: 1; }
+.invoiceRow { justify-content: space-between; border-top: 1px solid var(--border-subtle, rgba(255,255,255,.08)); }
+
+@media (max-width: 520px) {
+    .planCard { min-height: 214px; padding-inline: 11px; }
+    .planPrice { font-size: 2.15rem; }
+    .planButton { font-size: 12px; padding-inline: 8px; }
+    .manageModalHeader { padding-inline: 17px; }
+    .manageModalBody { padding: 17px; }
+    .manageTab { font-size: 11px; gap: 4px; }
+    .manageActionRow, .managePlanRow { align-items: flex-start; }
+    .manageActionRow .manageActionCopy { padding-top: 2px; }
+}
+
 /* ══════════════════════════════════════════════════════════════
    FEATURE CARDS
    ══════════════════════════════════════════════════════════════ */

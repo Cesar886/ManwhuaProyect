@@ -21,6 +21,7 @@ import { Avatar, Group, Text, Tooltip } from '@mantine/core';
 import { usePresence } from '@/hooks/usePresence';
 import readerStyles from './ChapterReader.module.css';
 import AnonymousAvatar from '@/components/AnonymousAvatar';
+import ReadingPremiumPrompt from '@/components/ReadingPremiumPrompt';
 
 // Carga dinámica para evitar que el CSS de Mantine sea preloaded innecesariamente
 const Comentarios = dynamic(() => import('@/components/Comentarios'), { ssr: false });
@@ -821,6 +822,13 @@ export default function ChapterReader({ initialPages = [], initialSeries = null,
   }, [slug, chapterNum, cleanupFullscreenState]); // Ejecutar cuando cambie el capítulo
 
   return (
+    <>
+    <ReadingPremiumPrompt
+      lang={lang}
+      user={user}
+      isAdmin={isAdminUser}
+      chapterKey={`${slug}-${chapterNum}`}
+    />
     <div
       ref={containerRef}
       data-reader-container
@@ -1465,5 +1473,6 @@ export default function ChapterReader({ initialPages = [], initialSeries = null,
         onClose={() => setShowLoginModal(false)}
       />
     </div>
+    </>
   );
 }
