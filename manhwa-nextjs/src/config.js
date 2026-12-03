@@ -65,6 +65,7 @@ export const ENDPOINTS = {
   progress: apiUrl(`${apiPrefix}progress`),
   achievements: apiUrl(`${apiPrefix}achievements`),
   donations: apiUrl(`${apiPrefix}donations`),
+  stripe: apiUrl(`${apiPrefix}stripe`),
   presence: apiUrl(`${apiPrefix}presence`),
   track: apiUrl(`${apiPrefix}track`),
   wall: apiUrl(`${apiPrefix}wall`),

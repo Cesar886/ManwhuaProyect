@@ -72,3 +72,8 @@ servicio web, no el usuario con el que ejecutas `npm run dev`.
 
 El `.env` no se debe subir al repositorio. Usa secretos distintos para cada
 entorno y no uses esta configuración de desarrollo en producción.
+# Suscripción VIP con Stripe
+
+Configura `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` y `STRIPE_WEBHOOK_SECRET` en el entorno de la API. El precio debe ser recurrente, mensual y de **USD 3.00**, igual que el plan habilitado en `/vip`. Define `FRONTEND_URL` con el origen público del sitio. Ejecuta `npm run migrate:all` antes de iniciar la API.
+
+Registra `https://manhwaimperial.site/api/stripe/webhook` como destino de eventos de Stripe. Suscribe el destino a `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, `invoice.payment_failed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted` y `charge.refunded`. Usa el secreto de firma de ese destino como `STRIPE_WEBHOOK_SECRET`. Tanto el webhook firmado como la verificación autenticada de la sesión pueden sincronizar el acceso. Los pagos únicos se registran por `session_id` para que solo se concedan una vez.

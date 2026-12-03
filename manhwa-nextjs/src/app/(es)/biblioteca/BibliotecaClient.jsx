@@ -5,11 +5,11 @@ import Link from 'next/link';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import {
     Container, Center, Text, Group,
-    Stack, Button, Box, Transition, Card, Modal
+    Stack, Button, Box, Transition, Card
 } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { IconChevronLeft, IconChevronRight, IconChevronsLeft, IconChevronsRight } from '@tabler/icons-react';
-import { IconBook, IconRefresh } from '@tabler/icons-react';
+import { IconBook, IconRefresh, IconCrown } from '@tabler/icons-react';
 import Header from '@/components/Header';
 import FiltersPanel from '@/components/FiltersPanel';
 
@@ -169,7 +169,6 @@ import homeStyles from '../home/Home.module.css';
 import { getLocalizedPath } from '@/utils/i18nRoutes';
 import { getTranslations } from '@/i18n/translations';
 const ChatIA = dynamic(() => import('@/components/ia-minicpm'), { ssr: false });
-const Donacion = dynamic(() => import('@/components/Donacion'), { ssr: false });
 
 /**
  * BibliotecaClient — Componente cliente para la página de Biblioteca.
@@ -185,7 +184,6 @@ export default function BibliotecaClient({ initialSeries = [], lang = 'es' }) {
     const [currentPage, setCurrentPage] = useState(1);
     const [isInitialLoad, setIsInitialLoad] = useState(initialSeries.length === 0);
     const [navigatingToIA, setNavigatingToIA] = useState(false);
-    const [donacionOpen, setDonacionOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
     const itemsPerPage = 32;
     const gridTopRef = useRef(null);
@@ -382,65 +380,15 @@ export default function BibliotecaClient({ initialSeries = [], lang = 'es' }) {
                         {!navigatingToIA && !querySearch && (
                             <button
                                 className={classes.paypalSupport}
-                                onClick={() => setDonacionOpen(true)}
+                                onClick={() => router.push(getLocalizedPath('/vip', lang))}
                             >
                                 <div className={classes.paypalIconWrap}>
-                                    <svg width="13" height="13" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                                        <path d="M7.076 21.337H2.47a.641.641 0 0 1-.633-.74L4.944.901C5.026.382 5.474 0 5.998 0h7.46c2.57 0 4.578.543 5.69 1.81 1.01 1.15 1.304 2.42 1.012 4.287-.023.143-.047.288-.077.437-.983 5.05-4.349 6.797-8.647 6.797h-2.19c-.524 0-.968.382-1.05.9l-1.12 7.106zm14.146-14.42c-.03.19-.065.383-.105.578-1.128 5.794-4.96 8.043-9.86 8.043H9.07a.641.641 0 0 0-.633.741l.922 5.84c.066.42.432.727.856.727h3.655c.463 0 .855-.335.927-.791l.038-.198.734-4.653.047-.257c.072-.456.464-.792.927-.792h.583c3.78 0 6.738-1.535 7.603-5.978.362-1.856.175-3.407-.782-4.5a3.72 3.72 0 0 0-1.75-.76z" fill="currentColor" />
-                                    </svg>
+                                    <IconCrown size={15} stroke={2.2} />
                                 </div>
                                 <span className={classes.paypalLabel}>{t.donationPrompt}</span>
                                 <span className={classes.paypalCta}>{t.donate}</span>
                             </button>
                         )}
-
-                        <Modal
-                            opened={donacionOpen}
-                            onClose={() => setDonacionOpen(false)}
-                            withCloseButton
-                            centered
-                            size={380}
-                            padding={0}
-                            radius="lg"
-                            trapFocus={false}
-                            overlayProps={{ blur: 4, backgroundOpacity: 0.55 }}
-                            styles={{
-                                header: {
-                                    position: 'absolute',
-                                    top: 8,
-                                    right: 8,
-                                    background: 'transparent',
-                                    zIndex: 10,
-                                    minHeight: 'unset',
-                                    padding: 0,
-                                },
-                                close: {
-                                    color: 'var(--text-muted)',
-                                    background: 'rgba(255,255,255,0.06)',
-                                    border: '1px solid rgba(255,255,255,0.08)',
-                                    borderRadius: '8px',
-                                    width: 28,
-                                    height: 28,
-                                    '&:hover': {
-                                        background: 'rgba(255,255,255,0.12)',
-                                        color: '#fff',
-                                    },
-                                },
-                                body: {
-                                    padding: 0,
-                                    overflowY: 'auto',
-                                    maxHeight: 'min(88dvh, 680px)',
-                                },
-                                content: {
-                                    background: 'var(--modal-bg, rgba(15,15,20,0.98))',
-                                    border: '1px solid var(--border-medium, rgba(255,255,255,0.12))',
-                                    boxShadow: 'var(--shadow-xl), 0 0 60px rgba(var(--imperial-blue-rgb),0.12)',
-                                    overflow: 'visible',
-                                },
-                            }}
-                        >
-                            <Donacion />
-                        </Modal>
 
                         {/* Manhwa Grid */}
                         {paginatedSeries.length > 0 ? (

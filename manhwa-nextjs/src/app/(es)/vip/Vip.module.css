@@ -409,6 +409,89 @@
 }
 
 /* ══════════════════════════════════════════════════════════════
+   PRICING PLANS
+   ══════════════════════════════════════════════════════════════ */
+.planCard {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 228px;
+    padding: 24px 16px 18px;
+    border: 1px solid var(--gold-a18);
+    border-radius: 16px;
+    background: linear-gradient(180deg, var(--gold-a08), rgba(255, 255, 255, 0.015));
+    text-align: center;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.planCard:hover {
+    transform: translateY(-4px);
+    border-color: var(--gold-a50);
+    box-shadow: 0 12px 30px rgba(250, 204, 21, 0.1);
+}
+
+.planCardFeatured {
+    border-color: var(--gold-a50);
+    box-shadow: 0 0 28px rgba(250, 204, 21, 0.1), inset 0 1px 0 var(--gold-a35);
+}
+
+.planBadge {
+    position: absolute;
+    top: -11px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--gold-3);
+    color: #3b2500;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.planDuration {
+    color: var(--gold-2);
+    font-size: 14px;
+}
+
+.planPrice {
+    display: flex;
+    align-items: baseline;
+    margin: 12px 0 4px;
+    color: var(--text-color, #f1f5f9);
+    font-size: 2.45rem;
+    font-weight: 900;
+    line-height: 1;
+    font-family: var(--font-heading, "Playfair Display", serif);
+}
+
+.planCurrency {
+    margin-right: 2px;
+    color: var(--gold-2);
+    font-size: 1.25rem;
+}
+
+.planUsd {
+    margin-left: 4px;
+    color: color-mix(in srgb, var(--text-color, #e2e8f0) 55%, transparent);
+    font-size: 10px;
+    font-family: inherit;
+    letter-spacing: 0.08em;
+}
+
+.planNote {
+    min-height: 32px;
+    color: color-mix(in srgb, var(--text-color, #e2e8f0) 62%, transparent);
+    line-height: 1.4;
+}
+
+.planButton {
+    margin-top: auto;
+    color: var(--gold-2);
+    border: 1px solid var(--gold-a18);
+}
+
+/* ══════════════════════════════════════════════════════════════
    FEATURE CARDS
    ══════════════════════════════════════════════════════════════ */
 .featureCard {

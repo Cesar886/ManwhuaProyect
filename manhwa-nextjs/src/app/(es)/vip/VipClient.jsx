@@ -1,11 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import { Box, Container, Stack, Text, Group, Button, Center, SimpleGrid } from '@mantine/core';
 import {
     IconX,
     IconCheck,
     IconSparkles,
-    IconInfinity,
     IconDownload,
     IconBolt,
     IconAdFilled,
@@ -20,6 +20,8 @@ import {
 } from '@tabler/icons-react';
 import Link from 'next/link';
 import Header from '@/components/Header';
+import { useAuth } from '@/contexts/AuthContext';
+import { api } from '@/api/client';
 import styles from './Vip.module.css';
 
 const FEATURES = [
@@ -79,6 +81,14 @@ const STATUS_PERKS = [
     { icon: IconCrown,     title: 'Nombre destacado',       desc: 'Visible en dorado en toda la comunidad.' },
     { icon: IconStar,      title: 'Comentarios destacados', desc: 'Tus opiniones suben arriba automáticamente.' },
     { icon: IconFlask,     title: 'Acceso anticipado',      desc: 'Funciones beta antes del lanzamiento público.' },
+];
+
+const VIP_PLANS = [
+    { duration: '1 mes', vipDays: '30', price: '3', note: 'Facturación mensual' },
+    { duration: '3 meses', vipDays: '90', price: '8', note: 'Acceso VIP por 90 días', featured: true },
+    { duration: '6 meses', vipDays: '180', price: '15', note: 'Acceso VIP por 180 días' },
+    { duration: '12 meses', vipDays: '365', price: '25', note: 'Acceso VIP por 1 año' },
+    { duration: 'Por siempre', vipDays: 'lifetime', price: '50', note: 'Acceso VIP permanente' },
 ];
 
 const COMPARISON = [
@@ -160,6 +170,25 @@ function FeatureCard({ icon: Icon, title, desc, index }) {
 }
 
 export default function VipClient() {
+    const { user, openLogin } = useAuth();
+    const alreadyVip = Boolean(user?.isPremium || user?.role === 'vip');
+    const [checkoutBusy, setCheckoutBusy] = useState(false);
+    const [checkoutError, setCheckoutError] = useState('');
+
+    const startCheckout = async (vipDays = '30') => {
+        if (!user) { openLogin(); return; }
+        setCheckoutBusy(true);
+        setCheckoutError('');
+        try {
+            const result = await api.post('stripe', 'checkout', { vip_days: vipDays });
+            if (!result?.url || new URL(result.url).protocol !== 'https:') throw new Error('Enlace de pago inválido.');
+            window.location.assign(result.url);
+        } catch (error) {
+            setCheckoutError(error.message || 'No se pudo iniciar el pago.');
+            setCheckoutBusy(false);
+        }
+    };
+
     return (
         <Box bg="var(--page-bg)" c="var(--text-color)" mih="100vh">
             <Container size="md" py="sm" className="siteContainer">
@@ -202,10 +231,14 @@ export default function VipClient() {
                                 radius="xl"
                                 className={styles.ctaButton}
                                 leftSection={<IconCrown size={22} stroke={2.3} color="#facc15" className={styles.crownShine} />}
-                                disabled
+                                onClick={() => startCheckout('30')}
+                                loading={checkoutBusy}
+                                disabled={alreadyVip}
                             >
-                                Próximamente
+                                {alreadyVip ? 'Ya eres VIP' : 'Hazte VIP'}
                             </Button>
+
+                            {checkoutError && <Text role="alert" c="red" ta="center">{checkoutError}</Text>}
 
                             <Text className={styles.heroDisclaimer}>
                                 Sin anuncios · Sin compromisos · Cancela cuando quieras
@@ -231,6 +264,34 @@ export default function VipClient() {
                                 </div>
                             </div>
                         </Stack>
+                    </section>
+
+                    {/* ══ PLANES VIP ══ */}
+                    <section>
+                        <Stack gap={10} mb={32} align="center">
+                            <Text tt="uppercase" size="sm" fw={800} className={styles.sectionEyebrow} style={{ letterSpacing: '0.15em' }}>Planes VIP</Text>
+                            <Text fw={900} size="h1" className={styles.sectionTitle} ta="center">Elige tu membresía</Text>
+                            <Text size="md" c="dimmed" ta="center" maw={520}>Precios simples, acceso completo a todas las ventajas VIP.</Text>
+                        </Stack>
+
+                        <SimpleGrid cols={{ base: 1, xs: 2, md: 5 }} spacing={{ base: 'sm', md: 'md' }}>
+                            {VIP_PLANS.map((plan) => (
+                                <div key={plan.duration} className={`${styles.planCard} ${plan.featured ? styles.planCardFeatured : ''}`}>
+                                    {plan.featured && <span className={styles.planBadge}>Más popular</span>}
+                                    <Text fw={800} className={styles.planDuration}>{plan.duration}</Text>
+                                    <div className={styles.planPrice}>
+                                        <span className={styles.planCurrency}>$</span>{plan.price}
+                                        <span className={styles.planUsd}>USD</span>
+                                    </div>
+                                    <Text size="xs" className={styles.planNote}>{plan.note}</Text>
+                                    <Button size="sm" radius="xl" variant="light" className={styles.planButton}
+                                        disabled={alreadyVip} loading={checkoutBusy}
+                                        onClick={() => startCheckout(plan.vipDays)} fullWidth>
+                                        Elegir plan
+                                    </Button>
+                                </div>
+                            ))}
+                        </SimpleGrid>
                     </section>
 
                     {/* ══ COMPARATIVA ══ */}
@@ -408,9 +469,11 @@ export default function VipClient() {
                                     leftSection={<IconCrown size={22} stroke={2.3} color="#facc15" className={styles.crownShine} />}
                                     styles={{ inner: { gap: '16px' } }}
                                     style={{ paddingInline: '36px', paddingBlock: '12px' }}
-                                    disabled
+                                    onClick={() => startCheckout('30')}
+                                    loading={checkoutBusy}
+                                    disabled={alreadyVip}
                                 >
-                                    Próximamente
+                                    {alreadyVip ? 'Ya eres VIP' : 'Hazte VIP'}
                                 </Button>
                                 <Button
                                     size="md"

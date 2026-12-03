@@ -50,6 +50,8 @@ const migrations = [
     '040_add_custom_profile_colors.sql',
     '040_create_user_xp_tracking.sql',
     '041_follow_admin_for_all_users.sql',
+    '042_create_stripe_subscriptions.sql',
+    '043_create_stripe_payments.sql',
 ];
 
 function loadMigrations() {

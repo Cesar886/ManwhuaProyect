@@ -44,6 +44,7 @@ const spacesRoutes = require('./routes/spaces.routes');
 const homeRowsRoutes = require('./routes/homeRows.routes');
 const progressRoutes = require('./routes/progress.routes');
 const donationRoutes = require('./routes/donation.routes');
+const stripeRoutes = require('./routes/stripe.routes');
 const achievementRoutes = require('./routes/achievement.routes');
 const presenceRoutes = require('./routes/presence.routes');
 const trackingRoutes = require('./routes/tracking.routes');
@@ -182,7 +183,7 @@ app.use(cors({
 // Middleware de seguridad estricta para Origin/Referer
 app.use((req, res, next) => {
     // Excluir webhooks, callback de auth y assets estáticos si los hay
-    if (req.path.startsWith('/webhooks') || req.path.includes('/auth/callback')) return next();
+    if (req.path === '/api/stripe/webhook' || req.path.startsWith('/webhooks') || req.path.includes('/auth/callback')) return next();
 
     // CAMBIO: Permitir crawlers de motores de búsqueda legítimos (Googlebot, Bingbot, etc.)
     // Sin esto, los crawlers que no envían Origin/Referer recibían 403 en producción.
@@ -229,7 +230,7 @@ app.use((req, res, next) => {
 });
 
 // Proteccion adicional de Origen/Referer
-app.use(requireValidOrigin);
+app.use((req, res, next) => req.path === '/api/stripe/webhook' ? next() : requireValidOrigin(req, res, next));
 
 // Internal server-to-API calls arrive over loopback without Cloudflare's
 // client-IP header. Keep them out of the public per-IP quotas; public requests
@@ -354,6 +355,8 @@ app.use('/api/upload', uploadLimiter);
 // ============================================
 
 app.use(compression());
+// Stripe signature verification needs the exact bytes received over HTTP.
+app.use('/api/stripe/webhook', express.raw({ type: 'application/json', limit: '1mb' }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser(process.env.COOKIE_SECRET));
@@ -489,6 +492,7 @@ app.use('/api/spaces', spacesRoutes);
 app.use('/api/home-rows', homeRowsRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/donations', donationRoutes);
+app.use('/api/stripe', stripeRoutes);
 app.use('/api/achievements', achievementRoutes);
 app.use('/api/presence', presenceRoutes);
 app.use('/api/tracking', trackingRoutes);

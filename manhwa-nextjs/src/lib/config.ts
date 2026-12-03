@@ -35,6 +35,7 @@ export const ENDPOINTS = {
   spaces: apiUrl(`${apiPrefix}spaces`),
   progress: apiUrl(`${apiPrefix}progress`),
   donations: apiUrl(`${apiPrefix}donations`),
+  stripe: apiUrl(`${apiPrefix}stripe`),
 }
 
 // Helper para obtener un endpoint y agregar un subpath opcional
