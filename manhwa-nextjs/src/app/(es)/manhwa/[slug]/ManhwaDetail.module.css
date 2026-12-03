@@ -2181,6 +2181,9 @@
   transition: all var(--transition-base);
 }
 
+.chapterLink { display:flex; align-items:center; justify-content:space-between; flex:1; min-width:0; color:inherit; text-decoration:none; }
+.chapterLink:focus-visible { outline:2px solid var(--imperial-primary); outline-offset:2px; border-radius:var(--radius-lg); }
+
 .chapterCard:hover {
   background: var(--card-bg-hover);
   border-color: var(--border-hover);

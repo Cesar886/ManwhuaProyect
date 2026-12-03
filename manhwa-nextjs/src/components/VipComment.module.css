@@ -14,6 +14,13 @@
   color: var(--showcase-text-color, var(--text-color)) !important;
 }
 
+.showcaseCommentCard .showcaseAuthorName,
+.showcaseCommentCard .vipUsername {
+  background: none !important;
+  color: var(--showcase-text-color, var(--text-color)) !important;
+  -webkit-text-fill-color: var(--showcase-text-color, var(--text-color)) !important;
+}
+
 .showcaseEditorCrown {
   display: inline-flex;
   width: 30px;

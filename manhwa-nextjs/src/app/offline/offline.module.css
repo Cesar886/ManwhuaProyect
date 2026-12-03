@@ -31,12 +31,28 @@
   line-height: 1.6;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.downloads,
 .home {
-  color: #f0c14e;
+  display: inline-block;
+  padding: 0.65rem 1rem;
+  border-radius: 0.65rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.downloads {
+  background: #d4a528;
+  color: #17171e;
 }
 
 .home {
-  display: inline-block;
-  margin-top: 0.5rem;
-  font-weight: 700;
+  border: 1px solid rgba(240, 193, 78, 0.55);
+  color: #f0c14e;
 }

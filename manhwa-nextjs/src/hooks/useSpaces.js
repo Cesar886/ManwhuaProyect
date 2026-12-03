@@ -14,6 +14,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { endpoint } from '../config'
 import logger from '../utils/logger'
+import { getDownload, getOfflineIdentity, verifiedDownloads } from '@/lib/offlineDownloads'
 
 // ============================================
 // CONFIGURACIÓN
@@ -369,6 +370,15 @@ export function useChapterPages(seriesSlug, chapterNum) {
           }
         }
       } catch (err) {
+        const identity = await getOfflineIdentity()
+        const record = identity?.id && await getDownload(String(identity.id), seriesSlug, chapterNum)
+        if (record?.status === 'downloaded') {
+          const verified = await verifiedDownloads(String(identity.id))
+          if (verified.find((item) => item.id === record.id)?.status === 'downloaded') {
+            if (!cancelled) { setPages(record.pages.map((page) => ({ url: page.url, number: page.number }))); setError(null) }
+            return
+          }
+        }
         if (!cancelled) {
           setError(err.message)
         }

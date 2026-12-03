@@ -3984,7 +3984,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                               </div>
 
                               <Text
-                                className={c.author?.isPremium ? styles.vipUsername : undefined}
+                                className={`${c.author?.isPremium ? styles.vipUsername : ''}${isShowcase ? ` ${styles.showcaseAuthorName}` : ''}`.trim()}
                                 fw={600}
                                 size="sm"
                                 role={isShowcase ? undefined : 'button'}
@@ -3992,7 +3992,9 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                                 onClick={isShowcase ? undefined : () => handleReply(c.author, c.id ?? c._id)}
                                 onKeyDown={isShowcase ? undefined : (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleReply(c.author, c.id ?? c._id) } }}
                                 style={{
-                                  color: c.author?.isPremium ? undefined : 'var(--text-color)',
+                                  color: isShowcase
+                                    ? 'var(--showcase-text-color, var(--text-color))'
+                                    : (c.author?.isPremium ? undefined : 'var(--text-color)'),
                                   cursor: isShowcase ? 'default' : 'pointer',
                                   transition: 'color 0.15s ease'
                                 }}
@@ -4074,7 +4076,7 @@ export default function Comentarios({ detailRequest, openLogin, user, maxReplyDe
                               <>
                                 <div style={{
                                   lineHeight: 1.35,
-                                  color: 'var(--text-color)',
+                                  color: isShowcase ? 'var(--showcase-text-color, var(--text-color))' : 'var(--text-color)',
                                   opacity: 0.88,
                                   wordBreak: 'break-word'
                                 }}>

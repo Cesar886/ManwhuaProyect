@@ -4,6 +4,7 @@
  */
 
 const { S3Client, ListObjectsV2Command, GetObjectCommand } = require('@aws-sdk/client-s3');
+const { Readable } = require('node:stream');
 const { query } = require('../config/database');
 const logger = require('../utils/logger');
 
@@ -1118,6 +1119,131 @@ const getChapterPagesFromSpaces = async (req, res, next) => {
     }
 };
 
+// The regular chapter manifest stays public for reading. This separate manifest
+// authorizes offline copies, and every media request repeats the authorization.
+// The reader uses images.json as the source of truth. Its image URLs can point
+// outside Spaces, so listing objects in the chapter folder loses those pages.
+const offlinePageIndexCache = new Map();
+const loadOfflineChapterPages = async (slug, chapterNumber) => {
+    const chapterFolders = [...new Set([
+        `cap-${String(chapterNumber).padStart(4, '0')}`,
+        `cap-${chapterNumber}`
+    ])];
+    let images;
+    for (const folder of chapterFolders) {
+        try {
+            const object = await s3Client.send(new GetObjectCommand({
+                Bucket: process.env.DO_SPACES_BUCKET,
+                Key: `${slug}/${folder}/images.json`
+            }));
+            images = JSON.parse(await object.Body.transformToString());
+            break;
+        } catch (error) {
+            if (!['NoSuchKey', 'NotFound', 'AccessDenied'].includes(error?.name || error?.Code)) throw error;
+        }
+    }
+    if (!images) return [];
+    if (!Array.isArray(images) || !images.length) throw new Error('Índice de páginas inválido.');
+
+    const spacesOrigin = new URL(buildPublicUrl('')).origin;
+    return images.map((image) => {
+        if (typeof image !== 'string') throw new Error('Índice de páginas inválido.');
+        const url = new URL(image);
+        if (url.protocol !== 'https:' || url.username || url.password || url.port
+            || !/\.(?:jpe?g|png|webp|gif)$/i.test(url.pathname)) {
+            throw new Error('URL de página inválida.');
+        }
+        if (url.origin === spacesOrigin) {
+            const key = decodeURIComponent(url.pathname.slice(1));
+            if (!key.startsWith(`${slug}/`)) throw new Error('Página fuera de la serie.');
+            return { url: image, key };
+        }
+        if (!['oni.ntr-files.online', 'dashboard.olympusbiblioteca.com'].includes(url.hostname)) {
+            throw new Error('Origen de página no permitido.');
+        }
+        return { url: image };
+    });
+};
+
+const offlineChapterPages = async (slug, chapterNumber) => {
+    const key = `${slug}:${chapterNumber}`;
+    const cached = offlinePageIndexCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) return cached.pages;
+    const pages = loadOfflineChapterPages(slug, chapterNumber);
+    offlinePageIndexCache.set(key, { pages, expiresAt: Date.now() + 60 * 60 * 1000 });
+    if (offlinePageIndexCache.size > 200) offlinePageIndexCache.delete(offlinePageIndexCache.keys().next().value);
+    try { return await pages; }
+    catch (error) { offlinePageIndexCache.delete(key); throw error; }
+};
+
+const authorizeOffline = async (req, res) => {
+    if (!req.user?.id) {
+        res.status(401).json({ success: false, message: 'Inicia sesión para descargar.' });
+        return false;
+    }
+    return true;
+};
+
+const getOfflineEntitlement = async (req, res, next) => {
+    try {
+        if (!await authorizeOffline(req, res)) return;
+        logger.info('[offline] entitlement autorizado', { userId: req.user.id, slug: req.params.slug });
+        res.set('Cache-Control', 'private, no-store');
+        res.json({ success: true, data: { userId: req.user.id, validatedAt: Date.now() } });
+    } catch (error) { next(error); }
+};
+
+const getOfflineManifest = async (req, res, next) => {
+    try {
+        if (!await authorizeOffline(req, res)) return;
+        const chapter = Number(req.params.chapterNum);
+        logger.info('[offline] solicitando manifest', { userId: req.user.id, slug: req.params.slug, chapter });
+        const pages = await offlineChapterPages(req.params.slug, chapter);
+        logger.info('[offline] páginas encontradas para manifest', { userId: req.user.id, slug: req.params.slug, chapter, pages: pages.length });
+        if (!pages.length) return res.status(404).json({ success: false, message: 'Capítulo sin páginas.' });
+        res.set('Cache-Control', 'private, no-store');
+        res.json({ success: true, data: {
+            userId: req.user.id,
+            validatedAt: Date.now(), totalBytes: 0,
+            pages: pages.map((page, index) => ({ number: index + 1, url: page.url, bytes: 0 }))
+        } });
+    } catch (error) {
+        logger.error('[offline] error generando manifest', { userId: req.user?.id, slug: req.params.slug, chapter: req.params.chapterNum, message: error.message, stack: error.stack });
+        next(error);
+    }
+};
+
+const getOfflinePage = async (req, res, next) => {
+    try {
+        if (!await authorizeOffline(req, res)) return;
+        logger.info('[offline] solicitando página', { userId: req.user.id, slug: req.params.slug, chapter: req.params.chapterNum, page: req.params.pageNumber });
+        const pages = await offlineChapterPages(req.params.slug, Number(req.params.chapterNum));
+        const page = pages[Number(req.params.pageNumber) - 1];
+        if (!page) return res.status(404).end();
+        if (page.key) {
+            const object = await s3Client.send(new GetObjectCommand({ Bucket: process.env.DO_SPACES_BUCKET, Key: page.key }));
+            res.set({ 'Content-Type': object.ContentType || 'image/webp', 'Cache-Control': 'private, no-store' });
+            if (object.ContentLength) res.set('Content-Length', String(object.ContentLength));
+            object.Body.on('error', (error) => res.destroy(error)).pipe(res);
+            return;
+        }
+        // Fetch on the server: browsers cannot reliably read/cache these
+        // cross-origin images because the source does not promise CORS headers.
+        const upstream = await fetch(page.url, { redirect: 'manual', signal: AbortSignal.timeout(60000) });
+        const contentType = upstream.headers.get('content-type') || '';
+        if (!upstream.ok || !contentType.startsWith('image/') || !upstream.body) {
+            return res.status(502).json({ success: false, message: 'No se pudo obtener la imagen.' });
+        }
+        res.set({ 'Content-Type': contentType, 'Cache-Control': 'private, no-store' });
+        const length = upstream.headers.get('content-length');
+        if (length) res.set('Content-Length', length);
+        Readable.fromWeb(upstream.body).on('error', (error) => res.destroy(error)).pipe(res);
+    } catch (error) {
+        logger.error('[offline] error sirviendo página', { userId: req.user?.id, slug: req.params.slug, chapter: req.params.chapterNum, page: req.params.pageNumber, message: error.message, stack: error.stack });
+        next(error);
+    }
+};
+
 /**
  * Resolve una imagen inicial para una serie cuando Spaces no tiene portada
  * propia. Algunas series solo guardan el índice images.json de cada capítulo.
@@ -2156,6 +2282,9 @@ module.exports = {
     getManhwaFromSpaces,
     getManhwaCoverFromSpaces,
     getChapterPagesFromSpaces,
+    getOfflineEntitlement,
+    getOfflineManifest,
+    getOfflinePage,
     streamUpdates,
     streamUpdatesOnly,
     streamProgressiveManhwas,

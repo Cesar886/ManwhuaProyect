@@ -195,6 +195,9 @@ export const getCurrentUser = (subpath = 'me') => api.get('auth', subpath, {
   cacheTTL: AUTH_ME_CACHE_TTL_MS,
 })
 
+// The API refreshes the httpOnly refresh cookie; no token is exposed to JS.
+export const refreshSession = (subpath = 'refresh') => api.post('auth', subpath, {})
+
 // Invalida respuestas GET guardadas (especialmente /auth/me) despues de mutar el usuario.
 export const invalidateUserCache = () => {
   const authMePrefix = `${endpoint('auth', 'me')}|`

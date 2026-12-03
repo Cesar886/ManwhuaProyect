@@ -196,6 +196,8 @@ const getProfile = async (req, res, next) => {
         // Obtener información de nivel y XP
         const currentXp = parseInt(user.experience) || 0;
         const levelInfo = getLevelInfo(currentXp);
+        const isPremium = user.role === 'vip' || (user.is_premium === true && (user.premium_until == null || new Date(user.premium_until) > new Date()));
+        const hasAnimatedBanner = user.banner_type === 'animated_preset';
 
         res.json({
             success: true,
@@ -205,9 +207,10 @@ const getProfile = async (req, res, next) => {
                     username: user.username,
                     displayName: user.display_name,
                     avatarUrl: user.avatar_url,
-                    bannerUrl: user.banner_url,
-                    bannerType: user.banner_type,
-                    bannerPresetId: user.banner_preset_id,
+                    // Animated banners are VIP-only, including after a subscription expires.
+                    bannerUrl: hasAnimatedBanner && !isPremium ? null : user.banner_url,
+                    bannerType: hasAnimatedBanner && !isPremium ? 'image' : user.banner_type,
+                    bannerPresetId: hasAnimatedBanner && !isPremium ? null : user.banner_preset_id,
                     bannerPositionX: user.banner_position_x,
                     bannerPositionY: user.banner_position_y,
                     bio: user.bio,
@@ -215,7 +218,7 @@ const getProfile = async (req, res, next) => {
                     website: user.website,
                     socialLinks: user.social_links || {},
                     role: user.role,
-                    isPremium: user.role === 'vip' || (user.is_premium === true && (user.premium_until == null || new Date(user.premium_until) > new Date())),
+                    isPremium,
                     premiumUntil: user.premium_until,
                     premium_until: user.premium_until,
                     level: user.level,
@@ -587,6 +590,11 @@ const updateBanner = async (req, res, next) => {
     try {
         const { bannerUrl, bannerType, bannerPresetId, positionX, positionY } = req.body;
         const resolvedBannerType = bannerType || (bannerUrl !== undefined ? 'image' : undefined);
+
+        if (resolvedBannerType === 'animated_preset' && !req.user.isPremium) {
+            return res.status(403).json({ success: false, message: 'Los banners animados son exclusivos para miembros VIP' });
+        }
+
         const updatePresetId = bannerPresetId !== undefined || resolvedBannerType === 'image';
 
         const result = await query(

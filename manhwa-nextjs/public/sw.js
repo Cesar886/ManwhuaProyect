@@ -1,7 +1,8 @@
 // Bump both names when fetch behavior changes so an older worker cannot keep
 // intercepting third-party requests with the previous implementation.
-const HTML_CACHE = 'mi-pages-v5';
-const OFFLINE_CHAPTER_CACHE = 'mi-offline-chapters-v2';
+const HTML_CACHE = 'mi-pages-v7';
+const DOWNLOAD_CACHE_PREFIX = 'mi-user-downloads-';
+const OFFLINE_DB_VERSION = 2;
 const OFFLINE_URL = '/offline';
 const HTML_MAX_AGE = 24 * 60 * 60 * 1000;
 const HTML_MAX_ENTRIES = 50;
@@ -28,7 +29,7 @@ self.addEventListener('activate', (event) => {
     const cacheNames = await caches.keys();
     const obsolete = cacheNames.filter((name) => name.startsWith('mi-')
       && name !== HTML_CACHE
-      && name !== OFFLINE_CHAPTER_CACHE);
+      && !name.startsWith(DOWNLOAD_CACHE_PREFIX));
     for (const legacy of ['manhwa-images-v5', 'mi-images-v1', 'mi-pages-v1']) {
       if (cacheNames.includes(legacy) && !obsolete.includes(legacy)) obsolete.push(legacy);
     }
@@ -41,12 +42,6 @@ self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
   if (event.data?.type === 'CLEAR_CACHE') {
     event.waitUntil(caches.keys().then((names) => Promise.all(names.map((name) => caches.delete(name)))));
-  }
-  if (event.data?.type === 'DOWNLOAD_CHAPTER') {
-    event.waitUntil(downloadChapter(event.data, event.ports?.[0]));
-  }
-  if (event.data?.type === 'DELETE_CHAPTER') {
-    event.waitUntil(deleteChapter(event.data, event.ports?.[0]));
   }
 });
 
@@ -65,8 +60,20 @@ self.addEventListener('fetch', (event) => {
   // APIs ni otros recursos para evitar conservar datos privados o desactualizados.
   if (['image', 'script', 'style', 'font'].includes(request.destination)) {
     event.respondWith((async () => {
-      const downloaded = await caches.open(OFFLINE_CHAPTER_CACHE);
-      const cached = await downloaded.match(request, { ignoreVary: true });
+      const userId = await activeOfflineUser();
+      const downloaded = userId ? await caches.open(`${DOWNLOAD_CACHE_PREFIX}${userId}`) : null;
+      // Development chunks can change at the same URL. Keep them fresh while
+      // online, then use their saved copy when the network is unavailable.
+      if (request.destination !== 'image') {
+        try { return await fetch(request); }
+        catch { return (await downloaded?.match(request, { ignoreVary: true })) || new Response('', { status: 503, statusText: 'Offline' }); }
+      }
+      let cached = await downloaded?.match(request, { ignoreVary: true });
+      if (!cached && url.searchParams.has('r')) {
+        const originalUrl = new URL(url);
+        originalUrl.searchParams.delete('r');
+        cached = await downloaded?.match(originalUrl.href, { ignoreVary: true });
+      }
       if (cached) return cached;
       try {
         return await fetch(request);
@@ -79,10 +86,12 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate' && request.headers.get('accept')?.includes('text/html')) {
     if (url.origin !== self.location.origin || isPrivatePath(url.pathname)) return;
-    if (isChapterPath(url.pathname)) {
+    if (isChapterPath(url.pathname) || isDownloadedDetailPath(url.pathname) || isDownloadsPath(url.pathname)) {
       event.respondWith((async () => {
-        const downloaded = await caches.open(OFFLINE_CHAPTER_CACHE);
-        return (await downloaded.match(request, { ignoreVary: true })) || onlineOnlyPage(request);
+        const userId = await activeOfflineUser();
+        const downloaded = userId ? await caches.open(`${DOWNLOAD_CACHE_PREFIX}${userId}`) : null;
+        try { return await fetch(request, { cache: 'no-store' }); }
+        catch { return (await downloaded?.match(request, { ignoreVary: true })) || offlineResponse(); }
       })());
       return;
     }
@@ -95,81 +104,35 @@ self.addEventListener('fetch', (event) => {
   // copia del service worker que pudiera contener series ya eliminadas.
 });
 
-async function downloadChapter(data, port) {
-  const imageUrls = Array.isArray(data.imageUrls) ? [...new Set(data.imageUrls)] : [];
-  const pageUrl = safeDownloadUrl(data.pageUrl, true);
-  if (!pageUrl || imageUrls.length === 0) {
-    port?.postMessage({ type: 'ERROR', message: 'El capítulo no contiene imágenes para descargar.' });
-    return;
-  }
-
-  const cache = await caches.open(OFFLINE_CHAPTER_CACHE);
-  const targets = [pageUrl, ...imageUrls.map((url) => safeDownloadUrl(url, false)).filter(Boolean)];
-  let completed = 0;
-  try {
-    for (let index = 0; index < targets.length; index += 1) {
-      const target = targets[index];
-      const isPage = target === pageUrl;
-      const request = new Request(target, isPage
-        ? { credentials: 'include', headers: { Accept: 'text/html' } }
-        : { mode: new URL(target).origin === self.location.origin ? 'same-origin' : 'no-cors', credentials: 'omit' });
-      const response = await fetch(request);
-      if (!response.ok && response.type !== 'opaque') throw new Error(`HTTP ${response.status}`);
-
-      // Conservar también los chunks y estilos que necesita el lector.
-      if (isPage) {
-        const html = await response.clone().text();
-        for (const asset of extractLocalAssets(html, pageUrl)) {
-          if (!targets.includes(asset)) targets.push(asset);
-        }
-      }
-      await cache.put(request, response.clone());
-      completed += 1;
-      port?.postMessage({ type: 'PROGRESS', completed, total: targets.length });
-    }
-    port?.postMessage({ type: 'DONE', completed, total: targets.length });
-  } catch (error) {
-    await Promise.all(targets.map((target) => cache.delete(target)));
-    port?.postMessage({ type: 'ERROR', message: `La descarga se interrumpió (${error.message}).` });
-  }
+function activeOfflineUser() {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const request = indexedDB.open('mi-offline-v1', OFFLINE_DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains('chapters')) db.createObjectStore('chapters', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'key' });
+    };
+    request.onerror = () => resolve(null);
+    request.onsuccess = () => {
+      const db = request.result;
+      const read = db.transaction('settings').objectStore('settings').get('activeUser');
+      read.onsuccess = () => {
+        const userId = read.result?.value;
+        resolve(userId || null);
+        db.close();
+      };
+      read.onerror = () => { resolve(null); db.close(); };
+    };
+  });
 }
 
-function extractLocalAssets(html, pageUrl) {
-  const assets = [];
-  const attributePattern = /(?:src|href)=["']([^"']+)["']/gi;
-  let match;
-  while ((match = attributePattern.exec(html)) !== null) {
-    try {
-      const url = new URL(match[1], pageUrl);
-      if (url.origin === self.location.origin
-        && (url.pathname.startsWith('/_next/') || url.pathname.startsWith('/icons/'))) {
-        assets.push(url.href);
-      }
-    } catch {
-      // Ignorar atributos que no sean URL válidas.
-    }
-  }
-  return [...new Set(assets)];
+function isDownloadedDetailPath(pathname) {
+  return /^\/(?:en\/)?manhwa\/[^/]+\/?$/i.test(pathname);
 }
 
-async function deleteChapter(data, port) {
-  const cache = await caches.open(OFFLINE_CHAPTER_CACHE);
-  const targets = [data.pageUrl, ...(Array.isArray(data.imageUrls) ? data.imageUrls : [])]
-    .map((url) => safeDownloadUrl(url, url === data.pageUrl)).filter(Boolean);
-  await Promise.all(targets.map((target) => cache.delete(target)));
-  port?.postMessage({ type: 'DONE', completed: targets.length, total: targets.length });
-}
-
-function safeDownloadUrl(value, requireSameOrigin) {
-  try {
-    const url = new URL(value, self.location.origin);
-    if (!['http:', 'https:'].includes(url.protocol)) return null;
-    if (requireSameOrigin && url.origin !== self.location.origin) return null;
-    url.hash = '';
-    return url.href;
-  } catch {
-    return null;
-  }
+function isDownloadsPath(pathname) {
+  return /^\/(?:en\/)?mis-descargas\/?$/i.test(pathname);
 }
 
 self.addEventListener('push', (event) => {

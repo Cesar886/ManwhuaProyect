@@ -11,10 +11,8 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation';
 import { IconArrowLeft, IconMaximize, IconMinimize } from '@tabler/icons-react';
 import Image from 'next/image';
-import { useAuth } from '../contexts/AuthContext';
 import { getTranslations } from '../i18n/translations';
 import styles from './ReaderHeader.module.css';
-import OfflineChapterButton from './OfflineChapterButton';
 
 // ===============================================
 // AVATAR DE INICIALES (sin dependencia de Mantine)
@@ -64,17 +62,13 @@ const MOBILE_BREAKPOINT = 768;        // Breakpoint mobile vs desktop
 
 export default function ReaderHeader({
   slug,
-  chapterNum,
   seriesBasePath = '/manhwa',
   lang = 'es',
   showInfiniteToggle = false,
   infiniteEnabled = false,
   onToggleInfinite,
-  pages = [],
-  seriesTitle = '',
 }) {
   const router = useRouter();
-  const { user } = useAuth();
   const t = getTranslations(lang).readerHeader;
 
   // ===============================================
@@ -340,13 +334,6 @@ export default function ReaderHeader({
           LADO DERECHO: Botón pantalla completa
           ========================================= */}
       <div className={styles.rightSection} ref={rightRef}>
-        <OfflineChapterButton
-          slug={slug}
-          chapter={chapterNum}
-          pages={pages}
-          title={seriesTitle}
-          lang={lang}
-        />
         {showInfiniteToggle && (
           <button
             className={`${styles.infiniteButton} ${infiniteEnabled ? styles.infiniteButtonActive : ''}`}

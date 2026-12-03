@@ -23,7 +23,6 @@ import {
   ThemeIcon,
   Tooltip,
   Center,
-  Collapse,
   UnstyledButton,
   useComputedColorScheme,
   rem,
@@ -35,7 +34,6 @@ import {
   Switch,
   Popover,
   ColorSwatch,
-  SegmentedControl,
 } from '@mantine/core';
 import { useMediaQuery, useHover } from '@mantine/hooks';
 import { useAuth } from '@/contexts/AuthContext';
@@ -66,7 +64,6 @@ import {
   IconTrash,
   IconChevronDown,
   IconLock,
-  IconArrowsExchange,
 } from '@tabler/icons-react';
 import { notifications } from '@mantine/notifications';
 import { getCurrentUser } from '@/api/client';
@@ -83,7 +80,7 @@ import VipBadge from '@/components/VipBadge';
 import UserFollowListModal from '@/components/UserFollowListModal';
 import { useProfilePresence } from '@/hooks/usePresence';
 import { useLang } from '@/hooks/useLang';
-import { PROFILE_BACKGROUNDS, PROFILE_TEXTURES, getProfilePreset, getProfilePalette, getReadableTextColor, isCustomProfileColor, isVipProfileTexture, getAvailableProfileTexture } from '@/lib/profileAppearance';
+import { PROFILE_BACKGROUNDS, PROFILE_TEXTURES, getProfilePreset, getProfilePalette, getReadableTextColor, isCustomProfileColor, isVipProfileTexture, getAvailableProfileTexture, CUSTOM_PROFILE_COLOR_PATTERN } from '@/lib/profileAppearance';
 import ProfileBannerVisual from '@/components/ProfileBannerVisual';
 import { ANIMATED_BANNER_PRESETS } from '@/lib/bannerPresets';
 
@@ -157,21 +154,24 @@ const rgbToHsv = ([r, g, b]) => {
 function CustomColorPicker({ mode, color1, color2, activeColor, onChange, isVip }) {
   const wheelRef = useRef(null);
   const [dragging, setDragging] = useState(false);
+  const [hexInput, setHexInput] = useState(activeColor || '#EC4899');
   const selectedColor = isCustomProfileColor(activeColor) ? activeColor : '#A855F7';
-  const colors = [isCustomProfileColor(color1) ? color1 : '#EC4899', isCustomProfileColor(color2) ? color2 : '#8B5CF6'];
-  const activeIndex = activeColor === color2 ? 1 : 0;
+  useEffect(() => setHexInput(selectedColor), [selectedColor]);
+  const colors = [isCustomProfileColor(color1) ? color1 : '#EC4899', isCustomProfileColor(color2) ? color2 : null];
+  const hasSecondColor = mode === 'gradient' && Boolean(colors[1]);
+  const activeIndex = hasSecondColor && activeColor === color2 ? 1 : 0;
   const colorState = colors.map((color) => {
     const [h, s, v] = rgbToHsv(hexToRgb(color));
     return { h, s, v };
   });
 
-  const updateActiveColor = (next) => onChange(activeIndex, next);
+  const updateActiveColor = useCallback((next) => onChange(activeIndex, next), [activeIndex, onChange]);
   const stateToPosition = ({ h, s }) => ({
     left: `${50 + Math.cos((h - 90) * Math.PI / 180) * s * 50}%`,
     top: `${50 + Math.sin((h - 90) * Math.PI / 180) * s * 50}%`,
   });
 
-  const pickFromPoint = useCallback((clientX, clientY) => {
+  const pickFromPoint = useCallback((clientX, clientY, targetIndex = activeIndex) => {
     const node = wheelRef.current;
     if (!node) return;
     const rect = node.getBoundingClientRect();
@@ -181,8 +181,8 @@ function CustomColorPicker({ mode, color1, color2, activeColor, onChange, isVip 
     const distance = Math.min(Math.sqrt(x * x + y * y), radius);
     const saturation = distance / radius;
     const hue = (Math.atan2(y, x) * 180 / Math.PI + 360 + 90) % 360;
-    const next = hsvToHex(hue, saturation, colorState[activeIndex].v || 1);
-    updateActiveColor(next);
+    const next = hsvToHex(hue, saturation, colorState[targetIndex].v || 1);
+    onChange(targetIndex, next);
   }, [activeIndex, colorState, onChange]);
 
   const handlePointerDown = (event) => {
@@ -195,15 +195,9 @@ function CustomColorPicker({ mode, color1, color2, activeColor, onChange, isVip 
   const handlePointerUp = (event) => { event.stopPropagation(); setDragging(false); };
   return (
     <Box className={styles.customColorSettings} onPointerDown={(event) => event.stopPropagation()}>
-      <Group className={styles.customColorHeader} gap="xs">
-        <Box
-          className={styles.customColorSwatchPreview}
-          style={{ background: selectedColor }}
-          aria-label={`Color seleccionado ${selectedColor}`}
-        />
-        <Badge size="xs" color="yellow" variant="light">VIP</Badge>
-      </Group>
+      <Box className={styles.customColorPreview} style={{ background: hasSecondColor ? `linear-gradient(135deg, ${colors[0]} 0%, ${colors[1]} 100%)` : colors[0] }} aria-label="Vista previa del color personalizado" />
       <Box className={styles.customColorPanel}>
+        <Box className={styles.customColorWheelColumn}>
         <Box
           ref={wheelRef}
           role="slider"
@@ -225,7 +219,9 @@ function CustomColorPicker({ mode, color1, color2, activeColor, onChange, isVip 
             updateActiveColor(hsvToHex((current.h + hueDelta + 360) % 360, Math.min(1, Math.max(0, current.s + saturationDelta)), current.v));
           }}
         >
-          {colorState.map((state, index) => (
+          {(hasSecondColor ? [0, 1] : [0]).map((index) => {
+            const state = colorState[index];
+            return (
             <Box
               key={index}
               className={`${styles.colorWheelThumb} ${index === activeIndex ? styles.colorWheelThumbActive : ''}`}
@@ -233,28 +229,23 @@ function CustomColorPicker({ mode, color1, color2, activeColor, onChange, isVip 
               aria-label={`Color ${index + 1} ${colors[index]}`}
               onPointerDown={(event) => {
                 event.stopPropagation();
+                event.preventDefault();
                 onChange(index, colors[index]);
-                handlePointerDown(event);
+                event.currentTarget.parentElement?.setPointerCapture?.(event.pointerId);
+                setDragging(true);
+                pickFromPoint(event.clientX, event.clientY, index);
               }}
             >
-              <span>{index + 1}</span>
             </Box>
-          ))}
+            );
+          })}
+        </Box>
         </Box>
         <Stack className={styles.customColorControls} gap="xs">
-          {mode === 'gradient' && (
-            <Group gap={6} grow>
-              {[0, 1].map((index) => (
-                <Button key={index} type="button" size="compact-xs" variant={index === activeIndex ? 'filled' : 'light'} color={index === activeIndex ? 'cyan' : 'gray'} onClick={() => onChange(index, colors[index])} aria-pressed={index === activeIndex}>
-                  <span className={styles.colorControlDot} style={{ background: colors[index] }} /> Color {index + 1}
-                </Button>
-              ))}
-            </Group>
-          )}
-          <Text size="xs" fw={700}>Brillo</Text>
-          <Slider min={0.2} max={1} step={0.01} value={colorState[activeIndex].v} onChange={(value) => updateActiveColor(hsvToHex(colorState[activeIndex].h, colorState[activeIndex].s, value))} aria-label="Brillo del color activo" />
-          <TextInput size="xs" label="Hexadecimal" value={selectedColor} maxLength={7} onChange={(event) => { const next = event.currentTarget.value.toUpperCase(); if (CUSTOM_PROFILE_COLOR_PATTERN.test(next)) updateActiveColor(next); else if (next === '#' || /^#[0-9A-F]{0,6}$/.test(next)) updateActiveColor(next); }} onBlur={() => { if (!isCustomProfileColor(selectedColor)) updateActiveColor(colors[activeIndex]); }} />
-          {mode === 'gradient' && <Button type="button" size="compact-xs" variant="subtle" leftSection={<IconArrowsExchange size={14} />} onClick={() => onChange('swap')}>Intercambiar colores</Button>}
+          <TextInput className={styles.hexInput} size="sm" value={hexInput} maxLength={7} onChange={(event) => { const next = event.currentTarget.value.toUpperCase(); setHexInput(next); if (CUSTOM_PROFILE_COLOR_PATTERN.test(next)) updateActiveColor(next); }} onBlur={() => { if (!isCustomProfileColor(hexInput)) setHexInput(selectedColor); }} aria-label="Código hexadecimal del color activo" />
+          <Box className={styles.suggestedColors} role="group" aria-label="Colores sugeridos">
+            {[['#F9A8D4', '#C4B5FD'], ['#7DD3FC', '#8B5CF6'], ['#FDBA74', '#F9A8D8'], ['#86EFAC', '#7DD3FC']].map(([first, second]) => <UnstyledButton key={`${first}-${second}`} type="button" className={styles.suggestedColor} aria-label={`Usar combinación ${first} y ${second}`} onClick={() => onChange('suggested', [first, second])} style={{ background: `linear-gradient(135deg, ${first}, ${second})` }} />)}
+          </Box>
         </Stack>
       </Box>
     </Box>
@@ -698,14 +689,32 @@ export default function UserProfile() {
     banner_type: 'image',
     banner_preset_id: null,
     profile_background: null,
+    profile_color_mode: null,
+    profile_color1: null,
+    profile_color2: null,
+    profile_color_active: 0,
     profile_texture: null,
     profile_text_color: null,
   });
-  const [editSaving, setEditSaving] = useState(false);
+  const [editSaveState, setEditSaveState] = useState('idle');
+  const [editSaveError, setEditSaveError] = useState('');
+  const [editErrors, setEditErrors] = useState({});
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [customColorOpen, setCustomColorOpen] = useState(false);
   const [followListType, setFollowListType] = useState(null);
   const [followBusy, setFollowBusy] = useState(false);
+  const editFormRef = useRef(editForm);
+  const editSaveTimerRef = useRef(null);
+  const editSaveVersionRef = useRef(0);
+  const editSaveChainRef = useRef(Promise.resolve());
+  const editLastSavedSignatureRef = useRef('');
+  const editLastObservedSignatureRef = useRef('');
+  const editLastObservedFormRef = useRef(editForm);
+  const editSavedTimerRef = useRef(null);
+  const editInitializedRef = useRef(false);
+  const editPendingSnapshotRef = useRef(null);
+  const editClosingRef = useRef(false);
+  editFormRef.current = editForm;
 
   // Community interactions state
   const [userRatings, setUserRatings] = useState([]);
@@ -786,6 +795,12 @@ export default function UserProfile() {
           favoriteCharacters: normalizeFavoriteCharacters(source.favoriteCharacters || source.favorite_characters),
           profile_background: source.profileBackground ?? source.profile_background ?? null,
           profileBackground: source.profileBackground ?? source.profile_background ?? null,
+          profile_color_mode: source.profileColorMode ?? source.profile_color_mode ?? null,
+          profile_color1: source.profileColor1 ?? source.profile_color1 ?? null,
+          profile_color2: source.profileColor2 ?? source.profile_color2 ?? null,
+          profileColorMode: source.profileColorMode ?? source.profile_color_mode ?? null,
+          profileColor1: source.profileColor1 ?? source.profile_color1 ?? null,
+          profileColor2: source.profileColor2 ?? source.profile_color2 ?? null,
           profile_texture: source.profileTexture ?? source.profile_texture ?? null,
           profileTexture: source.profileTexture ?? source.profile_texture ?? null,
           profile_text_color: source.profileTextColor ?? source.profile_text_color ?? null,
@@ -795,7 +810,7 @@ export default function UserProfile() {
           followers_count: source.stats?.followers ?? source.followers_count,
           following_count: source.stats?.following ?? source.following_count,
           collections_count: source.stats?.collections ?? source.collections_count,
-          created_at: source.joinedAt || source.created_at,
+          created_at: source.joinedAt || source.createdAt || source.created_at,
         } : {
           ...source,
           display_name: source.displayName ?? source.display_name,
@@ -1077,8 +1092,12 @@ export default function UserProfile() {
       banner_position_x: Number(user.banner_position_x ?? user.bannerPositionX ?? 50),
       banner_position_y: Number(user.banner_position_y ?? user.bannerPositionY ?? 50),
       profile_background: isCustomProfileColor(user.profileBackground ?? user.profile_background)
-        ? (user.profileBackground ?? user.profile_background)
+        ? null
         : (getProfilePreset(user.profileBackground ?? user.profile_background)?.key ?? null),
+      profile_color_mode: user.profileColorMode ?? user.profile_color_mode ?? (isCustomProfileColor(user.profileBackground ?? user.profile_background) ? 'solid' : null),
+      profile_color1: user.profileColor1 ?? user.profile_color1 ?? (isCustomProfileColor(user.profileBackground ?? user.profile_background) ? user.profileBackground ?? user.profile_background : '#EC4899'),
+      profile_color2: user.profileColor2 ?? user.profile_color2 ?? (isCustomProfileColor(user.profileBackground ?? user.profile_background) ? user.profileBackground ?? user.profile_background : '#8B5CF6'),
+      profile_color_active: 0,
       profile_texture: PROFILE_TEXTURES.some((texture) => texture.key === (user.profileTexture ?? user.profile_texture))
         ? (user.profileTexture ?? user.profile_texture)
         : null,
@@ -1086,12 +1105,36 @@ export default function UserProfile() {
         ? (user.profileTextColor ?? user.profile_text_color)
         : null,
     });
+    editInitializedRef.current = true;
+    editPendingSnapshotRef.current = null;
+    const initialEditSnapshot = {
+      display_name: (user.display_name || user.name || user.username || '').slice(0, MAX_DISPLAY_NAME_LENGTH),
+      bio: user.bio || '', location: getCountryCode(user.location),
+      show_active_reader: user.showActiveReader ?? user.show_active_reader ?? true,
+      social_links: {
+        x: getSocialLinkInput('x', user.social_links?.x || user.socialLinks?.x),
+        instagram: getSocialLinkInput('instagram', user.social_links?.instagram || user.socialLinks?.instagram),
+        discord: getSocialLinkInput('discord', user.social_links?.discord || user.socialLinks?.discord),
+      },
+      favorite_characters: normalizeFavoriteCharacters(user.favoriteCharacters || user.favorite_characters),
+      profile_background: isCustomProfileColor(user.profileBackground ?? user.profile_background) ? null : (getProfilePreset(user.profileBackground ?? user.profile_background)?.key ?? null),
+      profile_color_mode: user.profileColorMode ?? user.profile_color_mode ?? (isCustomProfileColor(user.profileBackground ?? user.profile_background) ? 'solid' : null),
+      profile_color1: user.profileColor1 ?? user.profile_color1 ?? (isCustomProfileColor(user.profileBackground ?? user.profile_background) ? user.profileBackground ?? user.profile_background : '#EC4899'),
+      profile_color2: user.profileColor2 ?? user.profile_color2 ?? (isCustomProfileColor(user.profileBackground ?? user.profile_background) ? user.profileBackground ?? user.profile_background : '#8B5CF6'),
+      profile_texture: PROFILE_TEXTURES.some((texture) => texture.key === (user.profileTexture ?? user.profile_texture)) ? (user.profileTexture ?? user.profile_texture) : null,
+      profile_text_color: ['white', 'black'].includes(user.profileTextColor ?? user.profile_text_color) ? (user.profileTextColor ?? user.profile_text_color) : null,
+    };
+    editLastSavedSignatureRef.current = getProfileSaveSignature(initialEditSnapshot);
+    editLastObservedSignatureRef.current = editLastSavedSignatureRef.current;
+    editLastObservedFormRef.current = initialEditSnapshot;
+    setEditErrors({});
+    setEditSaveState('idle');
+    setEditSaveError('');
     setEditOpen(true);
   }, [user, isOwner]);
 
-  const handleSaveProfile = async () => {
-    if (!isOwner || !user) return;
-    const favoriteCharacters = (editForm.favorite_characters || []).slice(0, 3).map((character, index) => ({
+  const getProfileSaveData = (form) => {
+    const favoriteCharacters = (form.favorite_characters || []).slice(0, 3).map((character, index) => ({
       type: character?.type === 'husband' ? 'husband' : 'waifu',
       name: String(character?.name || '').normalize('NFC').trim(),
       color: normalizeFavoriteCharacterColor(character?.color),
@@ -1104,77 +1147,178 @@ export default function UserProfile() {
       || /javascript\s*:|script/i.test(character.name)
       || /[\u0000-\u001F\u007F]/.test(character.name)
     );
-    if (invalidFavoriteCharacter) {
-      notifications.show({
-        title: 'Revisa tus personajes favoritos',
-        message: `Los nombres son obligatorios, deben tener máximo ${MAX_FAVORITE_CHARACTER_LENGTH} caracteres y no pueden contener HTML ni scripts.`,
-        color: 'red',
-      });
-      return;
-    }
-    const socialErrors = getSocialLinkErrors(editForm.social_links);
-    if (Object.keys(socialErrors).length > 0) {
-      notifications.show({ title: 'Revisa tus redes sociales', message: Object.values(socialErrors)[0], color: 'red' });
-      return;
+    const socialErrors = getSocialLinkErrors(form.social_links);
+    const errors = {};
+    if (!form.display_name.trim()) errors.display_name = 'El nombre no puede estar vacío';
+    if (invalidFavoriteCharacter) errors.favorite_characters = `Los nombres son obligatorios y deben tener máximo ${MAX_FAVORITE_CHARACTER_LENGTH} caracteres.`;
+    Object.assign(errors, socialErrors);
+    return {
+      errors,
+      payload: {
+        display_name: form.display_name.trim().slice(0, MAX_DISPLAY_NAME_LENGTH),
+        bio: form.bio.trim(),
+        location: form.location || '',
+        show_active_reader: form.show_active_reader,
+        social_links: form.social_links,
+        favorite_characters: favoriteCharacters,
+        profile_background: form.profile_background,
+        profile_texture: form.profile_texture,
+        profile_text_color: form.profile_text_color,
+        profile_color_mode: form.profile_color_mode,
+        profile_color1: form.profile_color1,
+        profile_color2: form.profile_color2,
+      },
+    };
+  };
+
+  const getProfileSaveSignature = (form) => JSON.stringify(getProfileSaveData(form).payload);
+
+  const applyOptimisticProfile = useCallback((form) => {
+    const { errors, payload } = getProfileSaveData(form);
+    if (Object.keys(errors).length > 0) return;
+    setUser((current) => current ? {
+      ...current,
+      display_name: payload.display_name,
+      displayName: payload.display_name,
+      bio: payload.bio,
+      location: payload.location,
+      show_active_reader: payload.show_active_reader,
+      showActiveReader: payload.show_active_reader,
+      social_links: payload.social_links,
+      socialLinks: payload.social_links,
+      favorite_characters: payload.favorite_characters,
+      favoriteCharacters: payload.favorite_characters,
+      profile_background: payload.profile_background,
+      profileBackground: payload.profile_background,
+      profile_texture: payload.profile_texture,
+      profileTexture: payload.profile_texture,
+      profile_text_color: payload.profile_text_color,
+      profileTextColor: payload.profile_text_color,
+      profile_color_mode: payload.profile_color_mode,
+      profileColorMode: payload.profile_color_mode,
+      profile_color1: payload.profile_color1,
+      profileColor1: payload.profile_color1,
+      profile_color2: payload.profile_color2,
+      profileColor2: payload.profile_color2,
+    } : current);
+  }, []);
+
+  const saveProfileSnapshot = useCallback((snapshot) => {
+    if (!isOwner || !user || !editInitializedRef.current) return Promise.resolve();
+    const { errors, payload } = getProfileSaveData(snapshot);
+    setEditErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setEditSaveState('error');
+      setEditSaveError(Object.values(errors)[0]);
+      return Promise.resolve(false);
     }
 
-    setEditSaving(true);
-    try {
-      const userId = user.id || user._id;
-      const displayName = editForm.display_name.trim().slice(0, MAX_DISPLAY_NAME_LENGTH);
-      const response = await updateProfile(userId, {
-        display_name: displayName,
-        bio: editForm.bio.trim(),
-        location: editForm.location || '',
-        show_active_reader: editForm.show_active_reader,
-        social_links: editForm.social_links,
-        favorite_characters: favoriteCharacters,
-        profile_background: editForm.profile_background,
-        profile_texture: editForm.profile_texture,
-        profile_text_color: editForm.profile_text_color,
-      });
-      const savedUser = response?.data?.user || response?.user || {};
-      const savedUsername = savedUser.username || user.username;
-      const savedSocialLinks = savedUser.socialLinks || savedUser.social_links || editForm.social_links;
-      const savedFavoriteCharacters = normalizeFavoriteCharacters(
-        savedUser.favoriteCharacters || savedUser.favorite_characters || favoriteCharacters,
-      );
-      setUser(prev => ({
-        ...prev,
-        ...savedUser,
-        username: savedUsername,
-        display_name: savedUser.displayName ?? savedUser.display_name ?? displayName,
-        bio: savedUser.bio ?? editForm.bio.trim(),
-        location: savedUser.location ?? editForm.location,
-        show_active_reader: savedUser.showActiveReader ?? savedUser.show_active_reader ?? editForm.show_active_reader,
-        social_links: savedSocialLinks,
-        favoriteCharacters: savedFavoriteCharacters,
-        favorite_characters: savedFavoriteCharacters,
-        profileBackground: savedUser.profileBackground ?? savedUser.profile_background ?? editForm.profile_background,
-        profile_background: savedUser.profileBackground ?? savedUser.profile_background ?? editForm.profile_background,
-        profileTexture: savedUser.profileTexture ?? savedUser.profile_texture ?? editForm.profile_texture,
-        profile_texture: savedUser.profileTexture ?? savedUser.profile_texture ?? editForm.profile_texture,
-        profileTextColor: savedUser.profileTextColor ?? savedUser.profile_text_color ?? editForm.profile_text_color,
-        profile_text_color: savedUser.profileTextColor ?? savedUser.profile_text_color ?? editForm.profile_text_color,
-      }));
-      if (routeUsername && savedUsername !== user.username) {
-        router.replace(`/users/${encodeURIComponent(savedUsername)}`, { scroll: false });
+    editPendingSnapshotRef.current = snapshot;
+    const version = ++editSaveVersionRef.current;
+    setEditSaveState('saving');
+    setEditSaveError('');
+    const save = async () => {
+      if (version !== editSaveVersionRef.current) return;
+      try {
+        await updateProfile(user.id || user._id, payload);
+        if (version !== editSaveVersionRef.current) return;
+        editLastSavedSignatureRef.current = getProfileSaveSignature(snapshot);
+        editPendingSnapshotRef.current = null;
+        setEditSaveState('saved');
+        if (editSavedTimerRef.current) window.clearTimeout(editSavedTimerRef.current);
+        editSavedTimerRef.current = window.setTimeout(() => setEditSaveState((state) => state === 'saved' ? 'idle' : state), 2000);
+        return true;
+      } catch (error) {
+        if (version !== editSaveVersionRef.current) return;
+        const serverError = Array.isArray(error?.body?.errors)
+          ? error.body.errors.reduce((result, item) => {
+            if (!item?.field) return result;
+            const field = { displayName: 'display_name', favoriteCharacters: 'favorite_characters', socialLinks: 'social_links' }[item.field] || item.field;
+            return { ...result, [field]: item.message };
+          }, {})
+          : {};
+        setEditErrors({ ...errors, ...serverError });
+        setEditSaveState('error');
+        setEditSaveError(error?.message || 'No se pudo guardar el perfil');
+        return false;
+      } finally {
       }
-      setEditOpen(false);
-      notifications.show({ title: 'Perfil actualizado', message: 'Tus cambios se guardaron correctamente', color: 'cyan', icon: <IconCheck size={16} /> });
-    } catch (error) {
-      const validationMessage = Array.isArray(error?.body?.errors)
-        ? error.body.errors.find((item) => item?.message)?.message
-        : null;
-      notifications.show({
-        title: 'Error al guardar',
-        message: validationMessage || error?.message || 'No se pudo actualizar tu perfil',
-        color: 'red',
-      });
-    } finally {
-      setEditSaving(false);
+    };
+    editSaveChainRef.current = editSaveChainRef.current.then(save, save);
+    return editSaveChainRef.current;
+  }, [isOwner, user, updateProfile]);
+
+  const scheduleProfileSave = useCallback((snapshot, immediate = false) => {
+    if (editSaveTimerRef.current) window.clearTimeout(editSaveTimerRef.current);
+    editPendingSnapshotRef.current = snapshot;
+    if (immediate) return saveProfileSnapshot(snapshot);
+    return new Promise((resolve) => {
+      editSaveTimerRef.current = window.setTimeout(() => {
+        editSaveTimerRef.current = null;
+        saveProfileSnapshot(snapshot).then(resolve);
+      }, 600);
+    });
+  }, [saveProfileSnapshot]);
+
+  const flushProfileSave = useCallback(async () => {
+    if (editSaveTimerRef.current) {
+      window.clearTimeout(editSaveTimerRef.current);
+      editSaveTimerRef.current = null;
     }
-  };
+    let result = true;
+    if (editPendingSnapshotRef.current) result = await saveProfileSnapshot(editPendingSnapshotRef.current);
+    const queuedResult = await editSaveChainRef.current;
+    return result !== false && queuedResult !== false;
+  }, [saveProfileSnapshot]);
+
+  const handleEditClose = useCallback(async () => {
+    if (editClosingRef.current) return;
+    editClosingRef.current = true;
+    try {
+      const saved = await flushProfileSave();
+      if (!saved) return;
+      setEditOpen(false);
+    } finally {
+      editClosingRef.current = false;
+    }
+  }, [flushProfileSave]);
+
+  useEffect(() => {
+    if (!editInitializedRef.current || !editOpen) return;
+    const signature = getProfileSaveSignature(editForm);
+    if (signature === editLastObservedSignatureRef.current) return;
+
+    const previousForm = editLastObservedFormRef.current;
+    editLastObservedSignatureRef.current = signature;
+    editLastObservedFormRef.current = editForm;
+    applyOptimisticProfile(editForm);
+
+    const changedKeys = Object.keys(editForm).filter((key) => {
+      const before = key === 'social_links' ? JSON.stringify(previousForm[key]) : JSON.stringify(previousForm[key]);
+      const after = JSON.stringify(editForm[key]);
+      return before !== after;
+    });
+    const hasCustomColorChange = changedKeys.some((key) => ['profile_color_mode', 'profile_color1', 'profile_color2'].includes(key));
+    const textOnlyChange = changedKeys.length > 0 && (hasCustomColorChange || changedKeys.every((key) => {
+      if (['display_name', 'bio', 'social_links'].includes(key)) return true;
+      if (key !== 'favorite_characters') return false;
+      const previous = previousForm.favorite_characters || [];
+      const next = editForm.favorite_characters || [];
+      if (previous.length !== next.length) return false;
+      return previous.every((item, index) => (
+        item?.name !== next[index]?.name
+        && item?.type === next[index]?.type
+        && item?.color === next[index]?.color
+        && item?.position === next[index]?.position
+      ));
+    }));
+    scheduleProfileSave(editForm, !textOnlyChange);
+  }, [editForm, editOpen, applyOptimisticProfile, scheduleProfileSave]);
+
+  useEffect(() => () => {
+    if (editSaveTimerRef.current) window.clearTimeout(editSaveTimerRef.current);
+    if (editSavedTimerRef.current) window.clearTimeout(editSavedTimerRef.current);
+  }, []);
 
   const handleAvatarSelection = async (event) => {
     const file = event.currentTarget.files?.[0];
@@ -1190,6 +1334,9 @@ export default function UserProfile() {
       return;
     }
 
+    const previousAvatarSrc = avatarSrc;
+    const localPreviewUrl = URL.createObjectURL(file);
+    setAvatarSrc(localPreviewUrl);
     setAvatarUploading(true);
     try {
       const formData = new FormData();
@@ -1203,8 +1350,10 @@ export default function UserProfile() {
       setUser(prev => ({ ...prev, avatar_url: uploadedAvatarUrl }));
       notifications.show({ title: 'Foto actualizada', message: 'Tu nueva foto de perfil ya está lista.', color: 'cyan', icon: <IconCheck size={16} /> });
     } catch (error) {
+      setAvatarSrc(previousAvatarSrc);
       notifications.show({ title: 'No se pudo actualizar la foto', message: error?.message || 'Inténtalo de nuevo.', color: 'red' });
     } finally {
+      URL.revokeObjectURL(localPreviewUrl);
       setAvatarUploading(false);
     }
   };
@@ -1408,7 +1557,7 @@ export default function UserProfile() {
   const userBio = user.bio || 'Sin biografía';
   const userLocation = user.location || '';
   const userCountry = getCountry(userLocation);
-  const userJoinDate = user.created_at || user.createdAt;
+  const userJoinDate = user.created_at || user.createdAt || user.joinedAt;
   const userRole = user.role || 'reader';
   const premiumUntil = user.premiumUntil ?? user.premium_until;
   const isPremium = user.role === 'vip'
@@ -1461,13 +1610,18 @@ export default function UserProfile() {
   const avatarSize = isMobile ? 100 : 140;
   const storedProfileBackground = user?.profileBackground ?? user?.profile_background;
   const profileBackgroundKey = isCustomProfileColor(storedProfileBackground)
-    ? storedProfileBackground
+    ? null
     : (getProfilePreset(storedProfileBackground)?.key ?? null);
+  const storedColorMode = user?.profileColorMode ?? user?.profile_color_mode ?? (isCustomProfileColor(storedProfileBackground) ? 'solid' : null);
+  const storedColor1 = user?.profileColor1 ?? user?.profile_color1 ?? storedProfileBackground;
+  const storedColor2 = user?.profileColor2 ?? user?.profile_color2 ?? storedColor1;
   const profileTextureValue = user?.profileTexture ?? user?.profile_texture;
   const profileTexture = PROFILE_TEXTURES.some((texture) => texture.key === profileTextureValue)
     ? getAvailableProfileTexture(profileTextureValue, isPremium)
     : null;
-  const profilePalette = getProfilePalette(profileBackgroundKey, isDark ? 'dark' : 'light', isPremium);
+  const profilePalette = storedColorMode && isCustomProfileColor(storedColor1) && isPremium
+    ? { from: storedColor1, to: storedColorMode === 'gradient' && isCustomProfileColor(storedColor2) ? storedColor2 : storedColor1, text: '#111827' }
+    : getProfilePalette(profileBackgroundKey, isDark ? 'dark' : 'light', isPremium);
   const profileTone = profilePalette
     ? getReadableTextColor([profilePalette.from, profilePalette.to])
     : (isDark ? 'light' : 'dark');
@@ -1475,6 +1629,7 @@ export default function UserProfile() {
   const profileTextTone = ['white', 'black'].includes(savedProfileTextColor)
     ? (savedProfileTextColor === 'white' ? 'light' : 'dark')
     : profileTone;
+  const profileBackgroundAttribute = profileBackgroundKey || (storedColorMode ? 'custom' : 'none');
   const latestUserComment = userComments.reduce((latest, comment) => {
     if (!latest) return comment;
     const latestTime = new Date(latest.createdAt || latest.created_at || 0).getTime();
@@ -1490,16 +1645,16 @@ export default function UserProfile() {
     '--profile-border': profileTextTone === 'light' ? 'rgba(255,255,255,0.28)' : 'rgba(17,24,39,0.24)',
     '--profile-chip-bg': profileTextTone === 'light' ? 'rgba(255,255,255,0.15)' : 'rgba(17,24,39,0.10)',
     '--profile-icon-bg': profileTextTone === 'light' ? 'rgba(255,255,255,0.14)' : 'rgba(17,24,39,0.10)',
+    '--profile-accent': profilePalette?.from || (isDark ? '#64748B' : '#CBD5E1'),
+    '--profile-accent-soft': profilePalette?.from || (isDark ? '#1E293B' : '#F8FAFC'),
   };
-  const previewPalette = getProfilePalette(editForm.profile_background, isDark ? 'dark' : 'light', isPremium);
-  const previewTextTone = ['white', 'black'].includes(editForm.profile_text_color)
-    ? (editForm.profile_text_color === 'white' ? '#FFFFFF' : '#111827')
-    : (previewPalette ? (getReadableTextColor([previewPalette.from, previewPalette.to]) === 'light' ? '#FFFFFF' : '#111827') : undefined);
-  const previewAppearanceVars = previewPalette ? {
-    '--profile-bg-from': previewPalette.from,
-    '--profile-bg-to': previewPalette.to,
-    '--profile-text': previewTextTone,
-  } : {};
+  const previewPalette = editForm.profile_color_mode && isCustomProfileColor(editForm.profile_color1) && isPremium
+    ? { from: editForm.profile_color1, to: editForm.profile_color_mode === 'gradient' && isCustomProfileColor(editForm.profile_color2) ? editForm.profile_color2 : editForm.profile_color1 }
+    : getProfilePalette(editForm.profile_background, isDark ? 'dark' : 'light', isPremium);
+  const previewPreset = getProfilePreset(editForm.profile_background);
+  const previewAppearanceSummary = editForm.profile_color_mode
+    ? (editForm.profile_color_mode === 'gradient' ? 'Degradado' : 'Color personalizado')
+    : (previewPreset?.label?.[lang] || (lang === 'en' ? 'No background' : 'Sin fondo'));
   const effectiveEditProfileTexture = getAvailableProfileTexture(editForm.profile_texture, isPremium);
 
   return (
@@ -1511,7 +1666,7 @@ export default function UserProfile() {
         pt={isMobile ? 72 : 96}
         className={styles.profileContainerShell}
         data-tone={profileTextTone}
-        data-profile-background={profileBackgroundKey || 'none'}
+        data-profile-background={profileBackgroundAttribute}
         data-profile-texture={profileTexture || 'none'}
         style={profileAppearanceVars}
       >
@@ -1522,7 +1677,7 @@ export default function UserProfile() {
           radius={rem(24)}
           mb="xl"
           className={`${styles.headerCard} ${styles.legacyHeaderCard}`}
-          data-tone={profileTone}
+          data-tone={profileTextTone}
           style={{ position: 'relative', zIndex: 2, overflow: 'hidden', ...profileAppearanceVars }}
         >
           <ProfileBannerVisual
@@ -1678,9 +1833,9 @@ export default function UserProfile() {
           p={0}
           radius={20}
           mb={16}
-          className={`${styles.headerCard} ${(profileBackgroundKey || profileTexture) ? styles.profileAppearanceCard : ''}`}
-          data-tone={profileTone}
-          data-profile-background={profileBackgroundKey || 'none'}
+          className={`${styles.headerCard} ${(profileBackgroundAttribute !== 'none' || profileTexture) ? styles.profileAppearanceCard : ''}`}
+          data-tone={profileTextTone}
+          data-profile-background={profileBackgroundAttribute}
           data-profile-texture={profileTexture || 'none'}
           style={profileAppearanceVars}
         >
@@ -1792,7 +1947,11 @@ export default function UserProfile() {
               },
             } : null}
             showcaseReactions={showcasePreview?.reactions || user.profileCommentReactions || {}}
-            showcaseSettings={showcasePreview || user.profileCommentShowcaseSettings || {}}
+            showcaseSettings={{
+              ...(showcasePreview || user.profileCommentShowcaseSettings || {}),
+              // El showcase debe conservar contraste con el tema de la interfaz.
+              textColor: isDark ? '#FFFFFF' : '#111827',
+            }}
             canEditShowcase={isOwner}
             onShowcasePreview={setShowcasePreview}
             onShowcaseSave={saveShowcase}
@@ -1801,7 +1960,13 @@ export default function UserProfile() {
           />
         </Box>
 
-        <Box className={styles.profileHighlights}>
+        <Box
+          className={`${styles.profileHighlights} ${styles.profileAppearanceSurface}`}
+          data-tone={profileTextTone}
+          data-profile-background={profileBackgroundAttribute}
+          data-profile-texture={profileTexture || 'none'}
+          style={profileAppearanceVars}
+        >
           <Box className={styles.profileShowcaseLinks} aria-label="Contenido destacado del perfil">
             <Link href={`/u/${encodeURIComponent(user.username)}/colecciones`} className={styles.profileShowcaseLink}>
               <span className={styles.profileShowcaseLinkIcon}><IconBook size={18} stroke={1.8} /></span>
@@ -1837,7 +2002,7 @@ export default function UserProfile() {
           ))}
         </Box>
         {/* CONTINUAR LEYENDO */}
-        <Paper p={isMobile ? 'md' : 'xl'} radius={20} mb={16} data-tone={profileTone} className={`${styles.infoCard} ${isDark ? styles.darkMode : styles.lightMode}`} style={{ position: 'relative', overflow: 'hidden', display: profileTab === 'continue' ? 'block' : 'none', ...profileAppearanceVars }}>
+        <Paper p={isMobile ? 'md' : 'xl'} radius={20} mb={16} data-tone={profileTextTone} data-profile-background={profileBackgroundAttribute} data-profile-texture={profileTexture || 'none'} className={`${styles.infoCard} ${styles.profileAppearanceSurface} ${isDark ? styles.darkMode : styles.lightMode}`} style={{ position: 'relative', overflow: 'hidden', display: profileTab === 'continue' ? 'block' : 'none', ...profileAppearanceVars }}>
           <Box style={{ position: 'absolute', top: -60, left: -60, width: 200, height: 200, borderRadius: '50%', background: 'radial-gradient(circle, rgba(6,182,212,0.1) 0%, transparent 70%)', pointerEvents: 'none' }} />
           <Stack gap="lg" style={{ position: 'relative', zIndex: 1 }}>
             {recentLoading ? (
@@ -1908,8 +2073,10 @@ export default function UserProfile() {
           p={isMobile ? 'md' : 'xl'}
           radius={20}
           mb={16}
-          className={`${styles.infoCard} ${isDark ? styles.darkMode : styles.lightMode}`}
-          style={{ display: profileTab === 'favorites' ? 'block' : 'none' }}
+          className={`${styles.infoCard} ${styles.profileAppearanceSurface} ${isDark ? styles.darkMode : styles.lightMode}`}
+          data-profile-background={profileBackgroundAttribute}
+          data-profile-texture={profileTexture || 'none'}
+          style={{ display: profileTab === 'favorites' ? 'block' : 'none', ...profileAppearanceVars }}
         >
           <Stack gap="lg">
             {bookmarksLoading ? (
@@ -1942,7 +2109,7 @@ export default function UserProfile() {
         </Paper>
 
         {/* HISTORIAL DE INTERACCIONES (COMUNIDAD) */}
-        <Paper p={isMobile ? 'md' : 'xl'} radius={20} mb={16} className={`${styles.infoCard} ${isDark ? styles.darkMode : styles.lightMode}`} style={{ position: 'relative', overflow: 'hidden', display: profileTab === 'ratings' || profileTab === 'comments' ? 'block' : 'none' }}>
+        <Paper p={isMobile ? 'md' : 'xl'} radius={20} mb={16} data-profile-background={profileBackgroundAttribute} data-profile-texture={profileTexture || 'none'} className={`${styles.infoCard} ${styles.profileAppearanceSurface} ${isDark ? styles.darkMode : styles.lightMode}`} style={{ position: 'relative', overflow: 'hidden', display: profileTab === 'ratings' || profileTab === 'comments' ? 'block' : 'none', ...profileAppearanceVars }}>
           <Stack gap="lg" style={{ position: 'relative', zIndex: 1 }}>
             
             {/* Contenido según tab */}
@@ -2112,7 +2279,7 @@ export default function UserProfile() {
       {/* MODAL EDITAR PERFIL */}
       {isOwner && <Modal
         opened={editOpen}
-        onClose={() => setEditOpen(false)}
+        onClose={handleEditClose}
         title={
           <Group gap="md" wrap="nowrap">
             <ThemeIcon
@@ -2125,8 +2292,14 @@ export default function UserProfile() {
               <IconPencil size={19} />
             </ThemeIcon>
             <Stack gap={2}>
-              <Text fw={800} size="lg" lh={1.2}>Editar perfil</Text>
+              <Group gap="xs" wrap="nowrap">
+                <Text fw={800} size="lg" lh={1.2}>Editar perfil</Text>
+                <Text size="xs" c={editSaveState === 'error' ? 'red' : 'dimmed'} aria-live="polite" style={{ minWidth: 92, whiteSpace: 'nowrap' }}>
+                  {editSaveState === 'saving' ? 'Guardando…' : editSaveState === 'saved' ? 'Guardado ✓' : editSaveState === 'error' ? 'No se guardó' : ''}
+                </Text>
+              </Group>
               <Text size="xs" c="dimmed" fw={500}>Personaliza cómo te ve la comunidad</Text>
+              {editSaveState === 'error' && <Group gap="xs"><Text size="xs" c="red">{editSaveError}</Text><Button variant="subtle" size="compact-xs" color="red" onClick={() => flushProfileSave()}>Reintentar</Button></Group>}
             </Stack>
           </Group>
         }
@@ -2168,13 +2341,12 @@ export default function UserProfile() {
             className={styles.profileEditorPreview}
             style={{
               ...(previewPalette
-                ? { ...previewAppearanceVars, background: 'linear-gradient(135deg, var(--profile-bg-from), var(--profile-bg-to))' }
+                ? { '--profile-preview-background': `linear-gradient(135deg, ${previewPalette.from}, ${previewPalette.to})` }
                 : {}),
               border: `1px solid ${isDark ? 'rgba(148,163,184,0.2)' : 'rgba(6,182,212,0.18)'}`,
             }}
             data-profile-texture={effectiveEditProfileTexture || 'none'}
           >
-            <Box className={styles.profileEditorPreviewHeader}>
               <Group gap="lg" align="center">
               <Box pos="relative" className={styles.profileEditorPreviewCamera}>
                 <Avatar
@@ -2207,11 +2379,7 @@ export default function UserProfile() {
                     right={-2}
                     loading={avatarUploading}
                     disabled={avatarUploading}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      avatarInputRef.current?.click();
-                    }}
-                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={() => avatarInputRef.current?.click()}
                     style={{ border: `2px solid ${isDark ? '#1e293b' : '#fff'}`, zIndex: 2 }}
                   >
                     <IconCamera size={12} />
@@ -2219,41 +2387,64 @@ export default function UserProfile() {
                 </Tooltip>
               </Box>
               <Stack gap={4} style={{ flex: 1 }}>
-                <Text size={isMobile ? 'md' : 'lg'} fw={700} lineClamp={1} style={{ color: previewTextTone || (isDark ? '#FFFFFF' : '#111827') }}>
+                <Text size={isMobile ? 'md' : 'lg'} fw={700} className={styles.gradientText} lineClamp={1}>
                   {editForm.display_name || profileAppearanceText.previewName}
                 </Text>
-                <Text size="sm" style={{ color: previewTextTone || (isDark ? '#E5E7EB' : '#374151'), opacity: 0.88 }}>@{userUsername}</Text>
-                <Text size="xs" style={{ color: previewTextTone || (isDark ? '#E5E7EB' : '#374151'), opacity: 0.78 }}>{profileAppearanceText.previewBio}</Text>
+                <Text size="sm" c="dimmed">@{userUsername}</Text>
+                <Text size="xs" c="dimmed">{profileAppearanceText.previewBio}</Text>
               </Stack>
               </Group>
+          </Paper>
+          <Paper
+            p="md"
+            radius="lg"
+            className={styles.profileEditorPreference}
+            style={{
+              background: isDark ? 'rgba(255,255,255,0.035)' : 'rgba(15,23,42,0.025)',
+              border: `1px solid ${isDark ? 'rgba(148,163,184,0.13)' : 'rgba(15,23,42,0.07)'}`,
+            }}
+          >
+            <Stack gap={appearanceOpen ? 'md' : 0}>
               <UnstyledButton
-                type="button"
-                className={styles.profileEditorPreviewToggle}
+                className={styles.profileAppearanceToggle}
                 aria-expanded={appearanceOpen}
                 aria-controls="profile-appearance-options"
-                aria-label="Editar apariencia del perfil"
                 onClick={() => setAppearanceOpen((open) => !open)}
               >
-                <span className={`${styles.profileEditorPreviewChevron} ${appearanceOpen ? styles.profileAppearanceChevronOpen : ''}`} aria-hidden="true">
-                  <IconChevronDown size={16} />
-                </span>
+                <Box>
+                  <Text fw={750} size="sm">{profileAppearanceText.title}</Text>
+                  <Text size="xs" c="dimmed" mt={3}>
+                    {previewAppearanceSummary}{' · '}
+                    {profileAppearanceText.textures[
+                      editForm.profile_texture === 'puntos' ? 'dots'
+                        : editForm.profile_texture === 'estrellas' ? 'stars'
+                          : editForm.profile_texture === 'petalos-sakura' ? 'sakura'
+                            : editForm.profile_texture === 'corazones' ? 'hearts'
+                              : editForm.profile_texture === 'espadas' ? 'swords' : 'none'
+                    ]}
+                  </Text>
+                </Box>
+                <Box
+                  className={styles.profileAppearanceCurrentSwatch}
+                  style={previewPalette
+                    ? { background: `linear-gradient(135deg, ${previewPalette.from}, ${previewPalette.to})` }
+                    : { background: isDark ? '#1A1A2E' : '#FFFFFF' }}
+                />
+                <IconChevronDown
+                  size={18}
+                  className={`${styles.profileAppearanceChevron} ${appearanceOpen ? styles.profileAppearanceChevronOpen : ''}`}
+                />
               </UnstyledButton>
-            </Box>
-            <Collapse
-              in={appearanceOpen}
-              transitionDuration={220}
-              transitionTimingFunction="ease-out"
-              animateOpacity
-            >
-              <Box id="profile-appearance-options" className={styles.profileAppearanceEditor}>
+              {appearanceOpen && (
+              <Box id="profile-appearance-options">
                 <Stack gap="md">
                   <SimpleGrid cols={{ base: 3, xs: 4 }} spacing="sm">
                 <UnstyledButton
                   role="radio"
                   aria-label={lang === 'en' ? 'No background' : 'Sin fondo'}
                   aria-checked={!editForm.profile_background}
-                  onClick={() => setEditForm((prev) => ({ ...prev, profile_background: null }))}
-                  className={`${styles.profileAppearanceSwatch} ${!editForm.profile_background ? styles.profileAppearanceSwatchSelected : ''}`}
+                  onClick={() => { setCustomColorOpen(false); setEditForm((prev) => ({ ...prev, profile_background: null, profile_color_mode: null, profile_color1: null, profile_color2: null })); }}
+                  className={`${styles.profileAppearanceSwatch} ${!editForm.profile_background && !editForm.profile_color_mode ? styles.profileAppearanceSwatchSelected : ''}`}
                 >
                   <Box className={styles.profileAppearanceSwatchPreview} style={{ background: isDark ? '#1A1A2E' : '#FFFFFF' }} />
                   <Text size="xs" fw={700} ta="center">{lang === 'en' ? 'No background' : 'Sin fondo'}</Text>
@@ -2269,7 +2460,7 @@ export default function UserProfile() {
                       return;
                     }
                     setCustomColorOpen(false);
-                    setEditForm((prev) => ({ ...prev, profile_background: preset.key }));
+                    setEditForm((prev) => ({ ...prev, profile_background: preset.key, profile_color_mode: null, profile_color1: null, profile_color2: null }));
                   };
                   return (
                     <UnstyledButton
@@ -2292,23 +2483,40 @@ export default function UserProfile() {
                 <UnstyledButton
                   role="radio"
                   aria-label="Personalizado VIP"
-                  aria-checked={isCustomProfileColor(editForm.profile_background)}
+                  aria-checked={Boolean(editForm.profile_color_mode)}
                   onClick={() => {
                     if (!isPremium) {
                       notifications.show({ title: 'Función VIP', message: <span>El color personalizado es exclusivo para VIP. <Link href="/vip">Ver VIP</Link></span>, color: 'yellow' });
                       return;
                     }
                     setCustomColorOpen(true);
-                    setEditForm((prev) => ({ ...prev, profile_background: isCustomProfileColor(prev.profile_background) ? prev.profile_background : '#A855F7' }));
+                    setEditForm((prev) => ({ ...prev, profile_background: null, profile_color_mode: prev.profile_color_mode || 'solid', profile_color1: isCustomProfileColor(prev.profile_color1) ? prev.profile_color1 : '#EC4899', profile_color2: isCustomProfileColor(prev.profile_color2) ? prev.profile_color2 : '#8B5CF6' }));
                   }}
-                  className={`${styles.profileAppearanceSwatch} ${isCustomProfileColor(editForm.profile_background) ? styles.profileAppearanceSwatchSelected : ''} ${!isPremium ? styles.profileAppearanceSwatchLocked : ''}`}
+                  className={`${styles.profileAppearanceSwatch} ${editForm.profile_color_mode ? styles.profileAppearanceSwatchSelected : ''} ${!isPremium ? styles.profileAppearanceSwatchLocked : ''}`}
                 >
-                  <Box className={`${styles.profileAppearanceSwatchPreview} ${styles.customColorSwatch}`} />
+                  <Box
+                    className={`${styles.profileAppearanceSwatchPreview} ${styles.customColorSwatch}`}
+                  >
+                    <span className={styles.customColorSwatchWheel} aria-hidden="true" />
+                  </Box>
                   <Text component="div" size="xs" fw={700} ta="center">Personalizado {!isPremium && <IconLock size={11} aria-label="VIP" />} <Badge size="xs" color="yellow" variant="light">VIP</Badge></Text>
                 </UnstyledButton>
                 {customColorOpen && isPremium && (
                   <Box className={styles.customColorPickerWrap} style={{ gridColumn: '1 / -1' }}>
-                    <CustomColorPicker value={editForm.profile_background} isVip={isPremium} onChange={(value) => setEditForm((prev) => ({ ...prev, profile_background: value }))} />
+                    <CustomColorPicker
+                      mode={editForm.profile_color_mode || 'solid'}
+                      color1={editForm.profile_color1}
+                      color2={editForm.profile_color2}
+                      activeColor={editForm.profile_color_active === 1 ? editForm.profile_color2 : editForm.profile_color1}
+                      isVip={isPremium}
+                      onChange={(indexOrAction, nextColor) => setEditForm((prev) => {
+                        if (indexOrAction === 'add') return { ...prev, profile_color_mode: 'gradient', profile_color2: isCustomProfileColor(prev.profile_color2) ? prev.profile_color2 : '#8B5CF6', profile_color_active: 1 };
+                        if (indexOrAction === 'swap') return { ...prev, profile_color1: prev.profile_color2, profile_color2: prev.profile_color1, profile_color_active: prev.profile_color_active === 1 ? 0 : 1 };
+                        if (indexOrAction === 'remove') return { ...prev, profile_color_mode: 'solid', profile_color2: null, profile_color_active: 0 };
+                        if (indexOrAction === 'suggested') return { ...prev, profile_color_mode: 'gradient', profile_color1: nextColor[0], profile_color2: nextColor[1], profile_color_active: 0 };
+                        return { ...prev, profile_color_active: indexOrAction, [indexOrAction === 1 ? 'profile_color2' : 'profile_color1']: nextColor };
+                      })}
+                    />
                   </Box>
                 )}
                   </SimpleGrid>
@@ -2542,9 +2750,10 @@ export default function UserProfile() {
                       },
                     }}
                   />
-              </Stack>
+                </Stack>
               </Box>
-            </Collapse>
+              )}
+            </Stack>
           </Paper>
           <Group justify="flex-end" mb={4}>
             <Button
@@ -2569,13 +2778,20 @@ export default function UserProfile() {
                 return (
                   <UnstyledButton
                     key={preset.id}
-                    onClick={() => setEditForm((current) => ({
-                      ...current,
-                      banner_url: preset.src,
-                      banner_type: preset.type,
-                      banner_preset_id: preset.id,
-                    }))}
+                    onClick={() => {
+                      if (!isPremium) {
+                        notifications.show({ title: 'Función VIP', message: <span>Los banners animados son exclusivos para VIP. <Link href="/vip">Ver VIP</Link></span>, color: 'yellow' });
+                        return;
+                      }
+                      setEditForm((current) => ({
+                        ...current,
+                        banner_url: preset.src,
+                        banner_type: preset.type,
+                        banner_preset_id: preset.id,
+                      }));
+                    }}
                     aria-pressed={selected}
+                    aria-disabled={!isPremium}
                     style={{ width: '100%', textAlign: 'left' }}
                   >
                     <Paper
@@ -2585,6 +2801,7 @@ export default function UserProfile() {
                       style={{
                         borderColor: selected ? 'var(--mantine-color-cyan-5)' : undefined,
                         boxShadow: selected ? '0 0 0 1px var(--mantine-color-cyan-5)' : undefined,
+                        opacity: isPremium ? 1 : 0.55,
                       }}
                     >
                       <ProfileBannerVisual
@@ -2594,7 +2811,7 @@ export default function UserProfile() {
                         fallback="linear-gradient(120deg, #164e63, #312e81)"
                         style={{ position: 'relative', height: 84, inset: 'auto', borderRadius: 6 }}
                       />
-                      <Text size="xs" fw={600} mt={6}>{preset.name}</Text>
+                      <Text size="xs" fw={600} mt={6}>{preset.name} {!isPremium && <><IconLock size={11} aria-label="VIP" /> <Badge size="xs" color="yellow" variant="light">VIP</Badge></>}</Text>
                     </Paper>
                   </UnstyledButton>
                 );
@@ -2667,10 +2884,11 @@ export default function UserProfile() {
                 setEditForm(prev => ({ ...prev, display_name: displayName }));
               }}
               maxLength={MAX_DISPLAY_NAME_LENGTH}
+              onBlur={flushProfileSave}
               radius="xl"
               size="md"
               leftSection={<IconUsers size={16} style={{ opacity: 0.5 }} />}
-              error={editForm.display_name.trim().length === 0 ? 'El nombre no puede estar vacío' : null}
+              error={editErrors.display_name || null}
               styles={{
                 section: {
                   position: 'absolute',
@@ -2701,6 +2919,7 @@ export default function UserProfile() {
                   setEditForm(prev => ({ ...prev, bio }));
                 }}
                 maxLength={200}
+                onBlur={flushProfileSave}
                 minRows={3}
                 maxRows={5}
                 autosize
@@ -2906,6 +3125,7 @@ export default function UserProfile() {
                           ),
                         }));
                       }}
+                      onBlur={flushProfileSave}
                       size="xs"
                       radius="md"
                     />
@@ -2994,9 +3214,10 @@ export default function UserProfile() {
                     const value = event.currentTarget.value;
                     setEditForm(prev => ({ ...prev, social_links: { ...prev.social_links, x: value } }));
                   }}
+                  onBlur={flushProfileSave}
                   maxLength={256}
                   leftSection={<IconBrandX size={16} />}
-                  error={getSocialLinkErrors(editForm.social_links).x}
+                  error={editErrors.x || getSocialLinkErrors(editForm.social_links).x}
                   radius="xl"
                   styles={{
                     section: { position: 'absolute', left: rem(12), top: 0, bottom: 0, display: 'flex', alignItems: 'center' },
@@ -3011,9 +3232,10 @@ export default function UserProfile() {
                     const value = event.currentTarget.value;
                     setEditForm(prev => ({ ...prev, social_links: { ...prev.social_links, instagram: value } }));
                   }}
+                  onBlur={flushProfileSave}
                   maxLength={256}
                   leftSection={<IconBrandInstagram size={16} />}
-                  error={getSocialLinkErrors(editForm.social_links).instagram}
+                  error={editErrors.instagram || getSocialLinkErrors(editForm.social_links).instagram}
                   radius="xl"
                   styles={{
                     section: { position: 'absolute', left: rem(12), top: 0, bottom: 0, display: 'flex', alignItems: 'center' },
@@ -3028,9 +3250,10 @@ export default function UserProfile() {
                     const value = event.currentTarget.value;
                     setEditForm(prev => ({ ...prev, social_links: { ...prev.social_links, discord: value } }));
                   }}
+                  onBlur={flushProfileSave}
                   maxLength={33}
                   leftSection={<IconBrandDiscord size={16} />}
-                  error={getSocialLinkErrors(editForm.social_links).discord}
+                  error={editErrors.discord || getSocialLinkErrors(editForm.social_links).discord}
                   radius="xl"
                   styles={{
                     section: { position: 'absolute', left: rem(12), top: 0, bottom: 0, display: 'flex', alignItems: 'center' },
@@ -3062,41 +3285,6 @@ export default function UserProfile() {
               />
             </Paper>
           </Stack>
-
-          {/* Botones de acción */}
-          <Group justify="flex-end" gap="sm" mt="xs" grow={isMobile}>
-            <Button
-              variant="default"
-              radius="xl"
-              size="md"
-              fullWidth={isMobile}
-              onClick={() => setEditOpen(false)}
-              style={{
-                border: `1px solid ${isDark ? 'rgba(148,163,184,0.2)' : 'rgba(0,0,0,0.1)'}`,
-              }}
-            >
-              Cancelar
-            </Button>
-            <PremiumButton
-              isDark={isDark}
-              onClick={handleSaveProfile}
-              loading={editSaving}
-              disabled={
-                !editForm.display_name.trim()
-                || editForm.favorite_characters.some((character) =>
-                  !String(character?.name || '').trim()
-                  || [...String(character?.name || '').trim()].length > MAX_FAVORITE_CHARACTER_LENGTH
-                  || /[<>]/.test(String(character?.name || ''))
-                  || /javascript\s*:|script/i.test(String(character?.name || ''))
-                )
-              }
-              leftSection={!editSaving ? <IconCheck size={16} /> : undefined}
-              size="md"
-              fullWidth={isMobile}
-            >
-              Guardar cambios
-            </PremiumButton>
-          </Group>
         </Stack>
       </Modal>}
 

@@ -14,6 +14,7 @@ import {
   IconLogout,
   IconUser,
   IconFolders,
+  IconDownload,
   IconFlame,
   IconSearch,
   IconCrown,
@@ -69,6 +70,7 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
   const USER_MENU_ITEMS = useMemo(() => [
     { icon: IconUser, label: t.common.profile, color: 'blue', action: 'perfil' },
     { icon: IconFolders, label: lang === 'en' ? 'Collections' : 'Colecciones', color: 'cyan', action: 'colecciones' },
+    { icon: IconDownload, label: lang === 'en' ? 'My downloads' : 'Mis descargas', color: 'blue', action: 'mis_descargas' },
     { icon: IconCrown, label: 'VIP', color: 'yellow', action: 'vip' },
     { icon: IconLogout, label: t.common.logout, color: 'red', action: 'cerrar_sesion' },
   ], [t, lang]);
@@ -139,10 +141,14 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
   const auth = useAuth() || {};
   const {
     user: authUser = null,
+    sessionPreview = null,
+    authStatus = 'loading',
+    loading: authLoading = true,
     openLogin = () => { },
     doLogout = async () => { },
   } = auth;
-  const user = authUser || null;
+  const isAuthLoading = authLoading || authStatus === 'loading';
+  const user = authUser || (isAuthLoading ? sessionPreview : null);
   const userId = user?.id;
 
   useEffect(() => {
@@ -215,6 +221,8 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
   const handleUserAction = useMemo(() => ({
     perfil: () => router.push(getLocalizedPath(lang === 'en' ? '/profile' : '/perfil', lang)),
     colecciones: () => router.push(getLocalizedPath('/mis-colecciones', lang)),
+    // A document navigation lets the service worker return the saved page offline.
+    mis_descargas: () => window.location.assign(lang === 'en' ? '/en/mis-descargas' : '/mis-descargas'),
     vip: () => router.push(getLocalizedPath('/vip', lang)),
     cerrar_sesion: async () => {
       try { await doLogout(); } catch (e) { console.warn('Logout failed', e); }
@@ -300,7 +308,20 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
               </ActionIcon>
 
               {/* User Menu (muestra Menu si hay usuario, sino botón de login) */}
-              {uiUser ? (
+              {isAuthLoading ? (
+                <div className={styles.authLoading} aria-label={t.header.loading || 'Cargando sesión'}>
+                  {uiUser ? (
+                    <Avatar
+                      src={uiUser.avatarUrl}
+                      name={uiUser.displayName || 'Usuario'}
+                      color="initials"
+                      radius="xl"
+                      size={30}
+                      style={{ border: '2px solid var(--accent-cyan-0-25)' }}
+                    />
+                  ) : <span className={styles.authSkeleton} aria-hidden="true" />}
+                </div>
+              ) : uiUser ? (
                 <Menu
                   width={300}
                   position="bottom-end"

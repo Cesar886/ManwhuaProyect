@@ -10,19 +10,28 @@ const sseHeaders = () => ({
 })
 
 export async function fetchSeriesForSEO(slug) {
-  try {
-    // PostgreSQL conserva la metadata editorial, pero Spaces es la única fuente
-    // de verdad para disponibilidad y cantidad de capítulos.
-    const [databaseResult, spacesResult] = await Promise.all([
-      fetchInternalJson(`/series/${slug}`, { revalidate: 1800, allowNotFound: true }),
-      fetchInternalJson(`/spaces/manhwas/${slug}`, { revalidate: 1800, allowNotFound: true }),
-    ])
+  // PostgreSQL conserva la metadata editorial, pero Spaces es la única fuente
+  // de verdad para disponibilidad y cantidad de capítulos. No dejes que un
+  // fallo transitorio de uno de los backends rompa el lector, especialmente
+  // cuando el navegador está abriendo una copia descargada sin conexión.
+  const [databaseResult, spacesResult] = await Promise.allSettled([
+    fetchInternalJson(`/series/${slug}`, { revalidate: 1800, allowNotFound: true }),
+    fetchInternalJson(`/spaces/manhwas/${slug}`, { revalidate: 1800, allowNotFound: true }),
+  ])
 
-    const databaseSeries = databaseResult?.data?.series || databaseResult?.data || databaseResult || null
-    const spacesSeries = spacesResult?.data || spacesResult || null
-    // Both backends returning 404 is a real missing slug, not an upstream
-    // failure. Callers already use notFound() for a null series.
-    if (!databaseSeries && !spacesSeries) return null
+  const databasePayload = databaseResult.status === 'fulfilled' ? databaseResult.value : null
+  const spacesPayload = spacesResult.status === 'fulfilled' ? spacesResult.value : null
+  const databaseSeries = databasePayload?.data?.series || databasePayload?.data || databasePayload || null
+  const spacesSeries = spacesPayload?.data || spacesPayload || null
+
+  // Ambos 404 siguen representando un slug inexistente. Si fallan por red o
+  // 5xx, devolver null permite que el cliente use la descarga local.
+  if (!databaseSeries && !spacesSeries) {
+    if (databaseResult.status === 'rejected' || spacesResult.status === 'rejected') {
+      console.warn(`[SEO] No se pudo cargar la serie "${slug}"; se continúa sin metadata remota.`)
+    }
+    return null
+  }
 
     const chapters = Array.isArray(spacesSeries?.chapters)
       ? spacesSeries.chapters
@@ -49,11 +58,7 @@ export async function fetchSeriesForSEO(slug) {
       }
     }
 
-    return series
-  } catch (error) {
-    const cause = error?.message || 'Unknown upstream error'
-    throw new Error('Unable to fetch series "' + slug + '": ' + cause)
-  }
+  return series
 }
 
 /**

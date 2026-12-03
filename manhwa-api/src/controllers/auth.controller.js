@@ -286,7 +286,7 @@ const login = async (req, res, next) => {
  */
 const refreshToken = async (req, res, next) => {
     try {
-        const { refreshToken } = req.body;
+        const refreshToken = req.body?.refreshToken || req.cookies?.refreshToken;
 
         if (!refreshToken) {
             return res.status(400).json({
@@ -320,6 +320,7 @@ const refreshToken = async (req, res, next) => {
 
         // Generar nuevos tokens
         const tokens = generateTokens(decoded.userId);
+        setCookieTokens(res, tokens);
 
         res.json({
             success: true,

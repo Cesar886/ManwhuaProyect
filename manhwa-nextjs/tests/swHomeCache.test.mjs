@@ -98,6 +98,42 @@ test('intentional external image cache handles a network failure', async () => {
   assert.equal((await responsePromise).status, 503);
 });
 
+test('saved chapter images and reader document remain available offline, including image retries', async () => {
+  const listeners = new Map();
+  const imageUrl = 'https://oni.ntr-files.online/serie/1.webp?up=123';
+  const readerUrl = 'https://example.test/manhwa/serie/capitulo/1';
+  const saved = new Map([[imageUrl, new Response('image', { headers: { 'content-type': 'image/webp' } })], [readerUrl, new Response('<main>reader</main>', { headers: { 'content-type': 'text/html' } })]]);
+  const indexedDB = { open() {
+    const request = {};
+    queueMicrotask(() => {
+      request.result = { transaction: () => ({ objectStore: () => ({ get() {
+        const read = {};
+        queueMicrotask(() => { read.result = { value: '7' }; read.onsuccess?.(); });
+        return read;
+      } }) }), close() {} };
+      request.onsuccess?.();
+    });
+    return request;
+  } };
+  const context = {
+    self: { location: { origin: 'https://example.test' }, addEventListener(name, handler) { listeners.set(name, handler); } },
+    indexedDB,
+    caches: { open: async () => ({ match: async (request) => saved.get(typeof request === 'string' ? request : request.url) || null }) },
+    fetch: async () => { throw new Error('offline'); },
+    URL, Request, Response, Headers, setTimeout, clearTimeout, console,
+  };
+  vm.runInNewContext(source, context);
+  async function fromWorker(request) {
+    let answer;
+    listeners.get('fetch')({ request, respondWith(value) { answer = value; } });
+    return answer;
+  }
+  const image = await fromWorker({ method: 'GET', url: imageUrl + '&r=1', destination: 'image' });
+  assert.equal(await image.text(), 'image');
+  const reader = await fromWorker({ method: 'GET', url: readerUrl, mode: 'navigate', headers: new Headers({ Accept: 'text/html' }) });
+  assert.equal(await reader.text(), '<main>reader</main>');
+});
+
 test('slow HTML navigation waits for the network instead of aborting after 3 seconds', async () => {
   const listeners = new Map();
   let completeFetch;

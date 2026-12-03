@@ -43,6 +43,7 @@ import { getTranslations } from '@/i18n/translations';
 import { SITE_URL } from '@/config';
 import PushNotificationButton from '@/components/PushNotificationButton';
 import SaveToCollectionDrawer from './SaveToCollectionDrawer';
+import { useSeriesDownloads } from '@/components/SeriesDownloads';
 
 const ADMIN_CHAPTERS_BATCH_SIZE = 40;
 
@@ -176,7 +177,7 @@ const AddToListModal = ({ isOpen, onClose, currentStatus, onUpdateStatus }) => {
 };
 
 // Componente de Capítulo
-const ChapterCard = ({ chapter, slug, isRead, isNew, isResumePoint = false, basePath = '/manhwa', lang = 'es' }) => {
+const ChapterCard = ({ chapter, slug, isRead, isNew, isResumePoint = false, basePath = '/manhwa', lang = 'es', DownloadButton }) => {
   const t = getTranslations(lang).manhwaDetail;
   const progressPercent = chapter.progress ? Math.round((chapter.progress.page / chapter.pageCount) * 100) : 0;
   const pathname = usePathname();
@@ -184,10 +185,12 @@ const ChapterCard = ({ chapter, slug, isRead, isNew, isResumePoint = false, base
   const isActive = pathname?.includes(`/${chapterSegment}/${chapter.number}`);
 
   return (
-    <Link
-      href={`${basePath}/${slug}/${chapterSegment}/${chapter.number}`}
+    <div
       className={`${styles.chapterCard} ${isRead ? styles.chapterRead : ''} ${isResumePoint ? styles.chapterResumePoint : ''} ${isActive ? styles.chapterActive : ''}`}
     >
+      <Link href={`${basePath}/${slug}/${chapterSegment}/${chapter.number}`} className={styles.chapterLink} onClick={(event) => {
+        if (!navigator.onLine) { event.preventDefault(); window.location.assign(event.currentTarget.href); }
+      }}>
       {chapter.thumbnail && (
         <img src={chapter.thumbnail} alt={t.chapterThumbAlt.replace('{n}', chapter.number)} className={styles.chapterThumbnail} loading="lazy" />
       )}
@@ -235,7 +238,9 @@ const ChapterCard = ({ chapter, slug, isRead, isNew, isResumePoint = false, base
         </div>
       </div>
       <IconChevronRight size={20} className={styles.chapterArrow} />
-    </Link>
+      </Link>
+      {DownloadButton && <DownloadButton chapter={chapter} />}
+    </div>
   );
 };
 
@@ -406,6 +411,7 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
 
   // Hook para capítulos leídos (localStorage)
   const { isChapterRead } = useReadChapters(slug, series?.chapters);
+  const downloads = useSeriesDownloads({ series, slug, basePath, lang, isChapterRead });
 
   // Ref para la sección de pestañas
   const tabsRef = React.useRef(null);
@@ -1442,6 +1448,8 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
                 <span className={styles.chapterCount}>({filteredChapters.length})</span>
               </h2>
 
+              {downloads.controls}
+
               <div className={styles.chapterControls}>
                 <div className={styles.searchBox}>
                   <IconSearch size={16} />
@@ -1523,6 +1531,10 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
               </div>
             </div>
 
+            {downloads.progress}
+            {downloads.notice}
+            {downloads.panel}
+
             {/* Lista de capítulos */}
             <div className={styles.chaptersList}>
               {displayedChapters.map((chapter) => {
@@ -1542,6 +1554,7 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
                     isResumePoint={isResumePoint}
                     basePath={basePath}
                     lang={lang}
+                    DownloadButton={downloads.ChapterButton}
                   />
                 );
               })}

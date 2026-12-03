@@ -107,6 +107,30 @@
   display: flex;
 }
 
+.authLoading {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30px;
+}
+
+.authSkeleton {
+  width: 30px;
+  height: 30px;
+  display: block;
+  border-radius: 50%;
+  background: linear-gradient(90deg, rgba(120, 135, 165, .16), rgba(120, 135, 165, .32), rgba(120, 135, 165, .16));
+  background-size: 200% 100%;
+  animation: authSkeleton 1.2s ease-in-out infinite;
+}
+
+@keyframes authSkeleton {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
 @media (max-width: 768px) {
   .userInfo {
     display: none;

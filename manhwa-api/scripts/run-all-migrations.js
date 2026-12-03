@@ -47,6 +47,7 @@ const migrations = [
     '037_add_profile_comment_reactions.sql',
     '038_add_profile_comment_showcase_settings.sql',
     '039_add_user_banner_type.sql',
+    '040_add_custom_profile_colors.sql',
     '040_create_user_xp_tracking.sql',
     '041_follow_admin_for_all_users.sql',
 ];

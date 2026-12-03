@@ -33,6 +33,10 @@ router.get('/manhwas', allowPublicRead, validate(paginationValidation), spacesCo
 
 router.get('/manhwas/:slug/cover', allowPublicRead, validate(slugParam), spacesController.getManhwaCoverFromSpaces);
 
+router.get('/manhwas/:slug/offline/entitlement', authenticate, validate(slugParam), spacesController.getOfflineEntitlement);
+router.get('/manhwas/:slug/offline/:chapterNum/manifest', authenticate, validate([...slugParam, ...chapterNumParam]), spacesController.getOfflineManifest);
+router.get('/manhwas/:slug/offline/:chapterNum/pages/:pageNumber', authenticate, spacesController.getOfflinePage);
+
 /**
  * GET /api/spaces/manhwas/:slug
  * Obtiene detalles de una serie específica

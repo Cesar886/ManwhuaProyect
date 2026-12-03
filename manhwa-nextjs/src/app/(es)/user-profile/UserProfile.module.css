@@ -103,50 +103,68 @@
 }
 
 .customColorSwatch {
-  background: conic-gradient(#ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #ef4444);
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #F3F4F6;
+}
+
+.customColorSwatchWheel {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.72) 34%, transparent 68%),
+    conic-gradient(from 0deg, #ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #ef4444);
 }
 
 .customColorPickerWrap {
   min-width: 0;
-  padding: 12px;
-  border: 1px solid rgba(6, 182, 212, 0.24);
-  border-radius: 14px;
-  background: var(--subtle-bg, rgba(148, 163, 184, 0.08));
+  padding: 24px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 20px;
+  background: #FFFFFF;
+  box-shadow: 0 16px 42px rgba(15, 23, 42, 0.08);
 }
 
 .customColorSettings {
-  max-width: 520px;
+  max-width: 760px;
   margin-inline: auto;
   padding: 0;
 }
 
-.customColorHeader {
-  justify-content: flex-end;
-  min-height: 26px;
-  margin-bottom: 10px;
-}
-
-.customColorSwatchPreview {
-  width: 32px;
-  height: 32px;
-  border: 2px solid #FFFFFF;
-  border-radius: 6px;
-  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.28), 0 2px 6px rgba(15, 23, 42, 0.16);
+.customColorPreview {
+  width: 100%;
+  height: 76px;
+  margin-bottom: 24px;
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.26), 0 8px 24px rgba(15,23,42,0.08);
 }
 
 .customColorPanel {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 18px;
+  gap: 40px;
   max-width: 100%;
-  touch-action: none;
+  touch-action: manipulation;
+}
+
+.customColorControls {
+  width: min(260px, 100%);
+  min-width: 0;
+  align-items: center;
+}
+
+.customColorWheelColumn {
+  flex: 0 0 220px;
 }
 
 .colorWheel {
   position: relative;
-  flex: 0 0 min(190px, 46vw);
-  width: min(190px, 46vw);
+  flex: 0 0 min(220px, 58vw);
+  width: min(220px, 58vw);
   aspect-ratio: 1;
   border-radius: 50%;
   cursor: crosshair;
@@ -155,7 +173,13 @@
     radial-gradient(circle, #fff 0%, transparent 68%),
     /* 0deg is the top of the wheel, matching pickFromPoint's hue calculation. */
     conic-gradient(from 0deg, #ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #ef4444);
-  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
+  outline: none;
+  transition: box-shadow 180ms ease, transform 180ms ease;
+}
+
+.colorWheel:focus-visible {
+  box-shadow: 0 0 0 4px rgba(15, 23, 42, 0.14), 0 10px 28px rgba(15, 23, 42, 0.18);
 }
 
 .colorWheelThumb {
@@ -167,12 +191,38 @@
   border: 3px solid #fff;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.55), 0 2px 5px rgba(15, 23, 42, 0.35);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
+  display: grid;
+  place-items: center;
+  color: #111827;
+  cursor: grab;
+}
+
+.colorWheelThumbActive {
+  width: 26px;
+  height: 26px;
+  border-width: 4px;
+  cursor: grabbing;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.24);
+}
+
+.hexInput { width: 120px; }
+.hexInput input { text-align: center; border-radius: 999px; letter-spacing: 0.08em; font-weight: 650; }
+.suggestedColors { display: flex; gap: 12px; align-items: center; justify-content: center; padding-top: 4px; }
+.suggestedColor { width: 24px; height: 24px; border: 2px solid #FFFFFF; border-radius: 50%; box-shadow: 0 2px 8px rgba(15,23,42,0.2); transition: transform 180ms ease, box-shadow 180ms ease; }
+.suggestedColor:hover, .suggestedColor:focus-visible { transform: scale(1.14); box-shadow: 0 0 0 3px rgba(15,23,42,0.12), 0 3px 10px rgba(15,23,42,0.2); outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .colorWheel, .suggestedColor { transition: none; }
 }
 
 @media (max-width: 520px) {
-  .customColorPanel { align-items: stretch; gap: 12px; }
-  .colorWheel { flex-basis: min(150px, 42vw); width: min(150px, 42vw); }
+  .customColorPickerWrap { padding: 16px; }
+  .customColorPreview { height: 64px; margin-bottom: 20px; }
+  .customColorPanel { flex-direction: column; gap: 24px; }
+  .customColorWheelColumn { flex-basis: auto; }
+  .colorWheel { flex-basis: min(210px, 64vw); width: min(210px, 64vw); }
+  .customColorControls { width: min(100%, 280px); }
 }
 
 .profileAppearanceSwatchPreview {
@@ -542,6 +592,7 @@
 }
 
 .profileContainerShell[data-profile-texture='puntos'] .headerCard.profileAppearanceCard,
+.profileContainerShell[data-profile-texture='puntos'] .profileAppearanceSurface,
 .profileEditorPreview[data-profile-texture='puntos'],
 .profileTextureOptionPreviewpuntos,
 .profileTextureSelectIconpuntos {
@@ -550,6 +601,7 @@
 }
 
 .profileContainerShell[data-profile-texture='estrellas'] .headerCard.profileAppearanceCard,
+.profileContainerShell[data-profile-texture='estrellas'] .profileAppearanceSurface,
 .profileEditorPreview[data-profile-texture='estrellas'],
 .profileTextureOptionPreviewestrellas,
 .profileTextureSelectIconestrellas {
@@ -558,6 +610,7 @@
 }
 
 .profileContainerShell[data-profile-texture='petalos-sakura'] .headerCard.profileAppearanceCard,
+.profileContainerShell[data-profile-texture='petalos-sakura'] .profileAppearanceSurface,
 .profileEditorPreview[data-profile-texture='petalos-sakura'],
 .profileTextureOptionPreviewpetalos-sakura,
 .profileTextureSelectIconpetalos-sakura {
@@ -566,6 +619,7 @@
 }
 
 .profileContainerShell[data-profile-texture='corazones'] .headerCard.profileAppearanceCard,
+.profileContainerShell[data-profile-texture='corazones'] .profileAppearanceSurface,
 .profileEditorPreview[data-profile-texture='corazones'],
 .profileTextureOptionPreviewcorazones,
 .profileTextureSelectIconcorazones {
@@ -574,11 +628,53 @@
 }
 
 .profileContainerShell[data-profile-texture='espadas'] .headerCard.profileAppearanceCard,
+.profileContainerShell[data-profile-texture='espadas'] .profileAppearanceSurface,
 .profileEditorPreview[data-profile-texture='espadas'],
 .profileTextureOptionPreviewespadas,
 .profileTextureSelectIconespadas {
   --profile-texture-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%2364778B' stroke='%2364778B' stroke-linejoin='round'%3E%3Cg transform='translate(30 20) rotate(-34 12 16)' opacity='.2'%3E%3Cpath d='M12 0 17 24 12 31 7 24Z'/%3E%3Cpath d='M3 24h18v3H3Z'/%3E%3Cpath d='M10 27h4v8h-4Z'/%3E%3Cpath d='m8 35 4-3 4 3-4 3Z'/%3E%3C/g%3E%3Cg transform='translate(116 42) rotate(24 10 15)' opacity='.15'%3E%3Cpath d='M10 0 14 22 10 28 6 22Z'/%3E%3Cpath d='M2 22h16v3H2Z'/%3E%3Cpath d='M8 25h4v7H8Z'/%3E%3Cpath d='m6 32 4-3 4 3-4 3Z'/%3E%3C/g%3E%3Cg transform='translate(62 116) rotate(-18 11 15)' opacity='.17'%3E%3Cpath d='M11 0 15 22 11 29 7 22Z'/%3E%3Cpath d='M2 22h18v3H2Z'/%3E%3Cpath d='M9 25h4v8H9Z'/%3E%3Cpath d='m7 33 4-3 4 3-4 3Z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
   background-image: linear-gradient(135deg, var(--profile-bg-from, #FFFFFF), var(--profile-bg-to, #F8FAFC)) !important;
+}
+
+/* Keep the base surface as one continuous layer. Textures live only in ::before. */
+.profileContainerShell[data-profile-background]:not([data-profile-background='none']) :is(.headerCard.profileAppearanceCard, .profileAppearanceSurface),
+.profileEditorPreview {
+  background-repeat: no-repeat !important;
+  background-size: 100% 100% !important;
+}
+
+.profileContainerShell[data-profile-background]:not([data-profile-background='none']) :is(.headerCard.profileAppearanceCard, .profileAppearanceSurface) {
+  background-image: linear-gradient(135deg, var(--profile-bg-from), var(--profile-bg-to)) !important;
+  background-position: 0 0 !important;
+}
+
+.profileEditorPreview {
+  background: var(--profile-preview-background, #FFFFFF) !important;
+}
+
+.profileContainerShell[data-profile-texture]:not([data-profile-texture='none']) :is(.headerCard.profileAppearanceCard, .profileAppearanceSurface),
+.profileEditorPreview[data-profile-texture]:not([data-profile-texture='none']) {
+  position: relative;
+  overflow: hidden;
+}
+
+.profileContainerShell[data-profile-texture]:not([data-profile-texture='none']) :is(.headerCard.profileAppearanceCard, .profileAppearanceSurface)::before,
+.profileEditorPreview[data-profile-texture]:not([data-profile-texture='none'])::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  content: '';
+  background-image: var(--profile-texture-image);
+  background-position: right center;
+  background-repeat: repeat;
+  background-size: 160px 160px;
+  pointer-events: none;
+}
+
+.profileContainerShell[data-profile-texture]:not([data-profile-texture='none']) :is(.headerCard.profileAppearanceCard, .profileAppearanceSurface) > *,
+.profileEditorPreview[data-profile-texture]:not([data-profile-texture='none']) > * {
+  position: relative;
+  z-index: 1;
 }
 
 .profileContainerShell[data-profile-texture]:not([data-profile-texture='none']) .profileHeaderBody,
@@ -775,6 +871,24 @@
   line-height: 1.3;
 }
 
+.profileContainerShell[data-profile-background]:not([data-profile-background='none']) .profileHighlights[data-tone] {
+  padding: 8px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--profile-bg-from), var(--profile-bg-to)) !important;
+  color: var(--profile-fg);
+  border: 1px solid var(--profile-border);
+}
+
+.profileHighlights[data-tone] .profileShowcaseLink,
+.profileHighlights[data-tone] .profileShowcaseLinkText strong,
+.profileHighlights[data-tone] .profileShowcaseArrow {
+  color: var(--profile-fg);
+}
+
+.profileHighlights[data-tone] .profileShowcaseLinkText small {
+  color: var(--profile-fg-muted);
+}
+
 .darkMode .profileShowcaseLinkText small {
   color: var(--dark-text-secondary);
 }
@@ -933,16 +1047,26 @@
 }
 
 .profileTabs {
-  color: var(--profile-fg);
+  color: var(--light-text-secondary, #475569);
 }
 
 .profileTab {
-  color: var(--profile-fg-muted);
+  /* Las pestañas viven en la barra de navegación, no en la superficie del perfil. */
+  color: var(--light-text-secondary, #475569) !important;
 }
 
 .profileTab:hover,
 .profileTabActive {
-  color: var(--profile-fg);
+  color: var(--cyan-primary, #0891b2) !important;
+}
+
+.darkMode .profileTab {
+  color: #E5E7EB !important;
+}
+
+.darkMode .profileTab:hover,
+.darkMode .profileTabActive {
+  color: #FFFFFF !important;
 }
 
 .gamificationGrid {
@@ -2306,70 +2430,8 @@
   box-shadow: 0 12px 32px rgba(6, 182, 212, 0.08);
 }
 
-.profileEditorPreviewHeader {
-  position: relative;
-  border-radius: 14px;
-  transition: transform 220ms ease-out, filter 220ms ease-out;
-}
-
-.profileEditorPreviewHeader:hover {
-  transform: translateY(-1px);
-  filter: drop-shadow(0 5px 10px rgba(15, 23, 42, 0.08));
-}
-
-.profileEditorPreviewToggle {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
-  cursor: pointer;
-}
-
-.profileEditorPreviewToggle:focus-visible {
-  outline: 2px solid var(--mantine-color-cyan-4);
-  outline-offset: 3px;
-}
-
-.profileEditorPreviewChevron {
-  position: absolute;
-  top: 0;
-  right: 0;
-  display: grid;
-  width: 28px;
-  height: 28px;
-  place-items: center;
-  color: var(--profile-text, #111827);
-  background: color-mix(in srgb, var(--profile-text, #111827) 13%, transparent);
-  border: 1px solid color-mix(in srgb, var(--profile-text, #111827) 22%, transparent);
-  border-radius: 50%;
-  transition: transform 220ms ease-out, background-color 180ms ease-out;
-}
-
-.profileEditorPreviewToggle:hover .profileEditorPreviewChevron {
-  background: color-mix(in srgb, var(--profile-text, #111827) 19%, transparent);
-}
-
 .profileEditorPreviewCamera {
   z-index: 3;
-}
-
-.profileAppearanceEditor {
-  position: relative;
-  z-index: 1;
-  margin-top: 18px;
-  padding-top: 18px;
-  border-top: 1px solid rgba(148, 163, 184, 0.18);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .profileEditorPreviewHeader,
-  .profileEditorPreviewChevron,
-  .profileEditorPreviewToggle {
-    transition: none;
-  }
 }
 
 .profileEditorPreview::after {

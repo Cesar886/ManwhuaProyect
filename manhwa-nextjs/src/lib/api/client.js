@@ -192,6 +192,8 @@ export const logout = (subpath = 'logout') => api.post('auth', subpath)
 // Obtener el usuario autenticado (sesión). Por defecto llama a /api/auth/me
 export const getCurrentUser = (subpath = 'me') => api.get('auth', subpath, { cache: true, cacheTTL: CACHE_TTL_MS })
 
+export const refreshSession = (subpath = 'refresh') => api.post('auth', subpath, {})
+
 // Iniciar sesión (POST /api/auth/login) — backend debe establecer cookie o devolver token
 export const login = (body, subpath = 'login') => api.post('auth', subpath, body)
 

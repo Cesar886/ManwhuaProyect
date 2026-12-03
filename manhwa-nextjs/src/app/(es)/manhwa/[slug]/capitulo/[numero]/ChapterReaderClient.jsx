@@ -843,7 +843,6 @@ export default function ChapterReader({ initialPages = [], initialSeries = null,
       {/* Header Flotante Personalizado */}
       {showHeader && (
         <ReaderHeader
-          chapterNum={chapterNum}
           slug={slug}
           seriesBasePath={seriesBasePath}
           lang={lang}
@@ -853,8 +852,6 @@ export default function ChapterReader({ initialPages = [], initialSeries = null,
           onToggleInfinite={() => {
             setIsInfiniteScrollEnabled((prev) => !prev);
           }}
-          pages={pages}
-          seriesTitle={series?.title || slug.replace(/-/g, ' ')}
         />
       )}
 
