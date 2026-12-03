@@ -148,8 +148,8 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
     doLogout = async () => { },
   } = auth;
   const isAuthLoading = authLoading || authStatus === 'loading';
-  const user = authUser || (isAuthLoading ? sessionPreview : null);
-  const userId = user?.id;
+  const visualUser = authUser || (isAuthLoading ? sessionPreview : null);
+  const userId = authUser?.id;
 
   useEffect(() => {
     let isActive = true;
@@ -180,14 +180,14 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
   }, [userId]);
 
   // Normalize user shape for UI
-  const uiUser = useMemo(() => user ? {
-    id: user.id || user.userId || user._id || null,
-    displayName: user.displayName || user.display_name || user.username || user.name || (user.id ? String(user.id) : ''),
-    email: user.email || user.mail || '',
-    avatarUrl: user.avatarUrl || user.avatar_url || user.avatar || null,
-    level: user.level || 0,
-    createdAt: user.createdAt || user.created_at || null,
-  } : null, [user]);
+  const uiUser = useMemo(() => visualUser ? {
+    id: visualUser.id || visualUser.userId || visualUser._id || null,
+    displayName: visualUser.displayName || visualUser.display_name || visualUser.username || visualUser.name || (visualUser.id ? String(visualUser.id) : ''),
+    email: visualUser.email || visualUser.mail || '',
+    avatarUrl: visualUser.avatarUrl || visualUser.avatar_url || visualUser.avatar || null,
+    level: visualUser.level || 0,
+    createdAt: visualUser.createdAt || visualUser.created_at || null,
+  } : null, [visualUser]);
 
   const memberSinceText = useMemo(() => {
     if (!uiUser?.createdAt) return null

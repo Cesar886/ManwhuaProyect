@@ -1,8 +1,10 @@
 'use client'
 
-import { IconWifiOff } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
+import { usePathname } from 'next/navigation'
+import { useState } from 'react'
+import { IconWifiOff, IconX } from '@tabler/icons-react'
 
 /**
  * Banner que aparece cuando el usuario pierde conexión.
@@ -10,8 +12,13 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus'
  */
 export default function OfflineBanner() {
   const isOnline = useOnlineStatus()
+  const pathname = usePathname() || ''
+  const [dismissed, setDismissed] = useState(false)
 
-  if (isOnline) return null
+  const isDownloadsPage = pathname === '/mis-descargas' || pathname === '/en/mis-descargas'
+  const isDownloadedChapter = /^\/((en)\/)?manhwa\/[^/]+\/(capitulo|chapter)\/[^/]+/.test(pathname)
+
+  if (isOnline || dismissed || isDownloadsPage || isDownloadedChapter) return null
 
   return (
     <div
@@ -37,6 +44,24 @@ export default function OfflineBanner() {
       <IconWifiOff size={21} />
       <span>Sin conexión</span>
       <Link href="/mis-descargas" style={{ color: '#fff', textDecoration: 'underline' }}>Mis descargas</Link>
+      <button
+        type="button"
+        aria-label="Cerrar aviso de conexión"
+        onClick={() => setDismissed(true)}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          margin: '-0.25rem -0.5rem -0.25rem 0',
+          padding: '0.25rem',
+          border: 0,
+          background: 'transparent',
+          color: 'inherit',
+          cursor: 'pointer',
+        }}
+      >
+        <IconX size={20} aria-hidden="true" />
+      </button>
     </div>
   )
 }
