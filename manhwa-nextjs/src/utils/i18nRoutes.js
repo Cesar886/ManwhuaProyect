@@ -18,12 +18,14 @@ const ES_TO_EN = {
   '/manhwa': '/manhwa',
   '/busqueda-ia': '/search-ai',
   '/muro': '/wall',
+  '/notificaciones': '/notifications',
 
   '/buscar': '/buscar',
   '/colecciones': '/collections',
   '/mis-colecciones': '/my-collections',
   '/colecciones': '/collections',
   '/coleccion': '/collection',
+  '/notificaciones': '/notifications',
 }
 
 /**
@@ -64,6 +66,7 @@ export const ROUTE_MAP = {
   '/manga': '/mangas',
   '/buscar': '/buscar',
   '/wall': '/muro',
+  '/notifications': '/notificaciones',
 }
 
 /**

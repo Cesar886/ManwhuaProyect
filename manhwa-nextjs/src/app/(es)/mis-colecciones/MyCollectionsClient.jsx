@@ -68,13 +68,13 @@ export default function MyCollectionsClient({ lang = 'es' }) {
           eyebrow={en ? 'Your personal library' : 'Tu biblioteca personal'}
           title={en ? 'My collections' : 'Mis colecciones'}
           description={en ? 'Keep the stories you love together. Make a list for yourself or share it with other readers.' : 'Reúne las historias que te gustan. Crea listas para ti o compártelas con otros lectores.'}
-          actions={user && <>
+          actions={<>
             <CollectionSecondaryAction href={getLocalizedPath('/colecciones', lang)}>
               {en ? 'Explore community' : 'Explorar comunidad'}
             </CollectionSecondaryAction>
-            <button className={styles.primaryButton} type="button" onClick={() => setShowForm((value) => !value)} aria-expanded={showForm}>
+            {user && <button className={styles.primaryButton} type="button" onClick={() => setShowForm((value) => !value)} aria-expanded={showForm}>
               <IconPlus size={18} stroke={1.8} /> {en ? 'New collection' : 'Nueva colección'}
-            </button>
+            </button>}
           </>}
         />
 

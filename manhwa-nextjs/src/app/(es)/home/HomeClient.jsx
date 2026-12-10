@@ -21,10 +21,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getRecentProgress } from '@/api/progress';
 import { getLastViewedSeries } from '@/utils/lastViewed';
 import { useLang } from '@/hooks/useLang';
-import { buildCatalogFallback, selectValidRows } from '@/lib/homeRowValidation.mjs';
+import { buildCatalogFallback, buildReadingRows, selectValidRows } from '@/lib/homeRowValidation.mjs';
 import { readHomeRows, writeHomeRows, readPublicHomeRows, writePublicHomeRows } from '@/lib/homeStorage.mjs';
 import { getLocalizedPath } from '@/utils/i18nRoutes';
 import { getFirstReadableChapterPath } from '@/lib/home/chapterLink.mjs';
+import HomeAd from './HomeAd';
+import { ownerAnnouncements } from './ownerAnnouncements';
 
 // Portadas verificadas para registros locales que no tienen URL en ninguna
 // columna ni en las recomendaciones cargadas por la home.
@@ -344,6 +346,9 @@ function InitialSeriesLinks({ title, series, className }) {
 export default function HomeClient({ initialSeries = [], initialRecent = [], initialPopular = [], lang: propLang }) {
   const { lang: detectedLang, t } = useLang();
   const lang = propLang || detectedLang;
+  const activeOwnerAnnouncements = ownerAnnouncements.filter((announcement) =>
+    !announcement.expiresAt || Date.now() <= new Date(announcement.expiresAt).getTime()
+  )
   const { user, loading: authLoading } = useAuth()
   const homeScope = authLoading ? '' : `${user?.id ? `user:${user.id}` : 'guest'}:${lang}`
   
@@ -575,16 +580,18 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
 
     const loadPersonalizedRows = async () => {
       if (!homeScope || (user && recentLoading)) return
-      const immediate = buildCatalogFallback(availableSeries, lang, new Set(), 8)
-
       const storedHistory = getSearchHistory(8, { lang, namespace: historyNamespace(user, authLoading) })
-      const recentHistory = storedHistory.length > 0
+      const readingSlugs = user
+        ? recentReads.map((entry) => entry?.series?.slug || entry?.slug).filter(Boolean)
+        : [getLastViewedSeries()?.slug].filter(Boolean)
+      const used = new Set()
+      const readingRows = storedHistory.length === 0
+        ? buildReadingRows(availableSeries, readingSlugs, lang, used, 2)
+        : []
+      const immediate = [...readingRows,
+        ...buildCatalogFallback(availableSeries, lang, used, 8 - readingRows.length)]
+      const historyQueries = Array.isArray(storedHistory)
         ? storedHistory
-        : user
-          ? recentReads.map((entry) => ({ query: `${lang === 'en' ? 'manhwas similar to' : 'manhwas similares a'} ${entry?.series?.title || entry?.title || ''}`, ts: Date.now() }))
-          : []
-      const historyQueries = Array.isArray(recentHistory)
-        ? recentHistory
           .map((entry) => ({
             query: String(entry?.query || '').trim(),
             ts: Number(entry?.ts) || Date.now(),
@@ -592,16 +599,18 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
           .filter((entry) => entry.query)
         : []
 
-      const requestSignature = JSON.stringify([homeScope, historyQueries.map((entry) => entry.query)])
+      const requestSignature = JSON.stringify([homeScope, historyQueries.map((entry) => entry.query), readingSlugs])
       if (lastPersonalizedRequestRef.current === requestSignature) {
         setPersonalizedState((previous) => previous.scope === homeScope && previous.rows.length > 0
-          ? previous : { scope: homeScope, rows: buildCatalogFallback(availableSeries, lang, new Set(), 8) })
+          ? previous : { scope: homeScope, rows: immediate })
         return
       }
       lastPersonalizedRequestRef.current = requestSignature
       let saved = []
-      try { saved = readHomeRows(localStorage, homeScope, lang) }
-      catch { /* almacenamiento bloqueado */ }
+      if (historyQueries.length > 0) {
+        try { saved = readHomeRows(localStorage, homeScope, lang) }
+        catch { /* almacenamiento bloqueado */ }
+      }
       setPersonalizedState({ scope: homeScope, rows: saved.length ? saved : immediate })
       setPersonalizedLoading(false)
 
@@ -616,7 +625,7 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
             },
             credentials: 'same-origin',
             cache: 'no-store',
-            body: JSON.stringify({ history: historyQueries, lang }),
+            body: JSON.stringify({ history: historyQueries, readingSlugs, lang }),
           })
           if (!res.ok) throw new Error(`HTTP ${res.status}`)
           const json = await res.json().catch(() => ({}))
@@ -628,11 +637,11 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
 
           if (!cancelled) {
             setPersistentFeedbackByQuery((prev) => ({ ...prev, ...feedback }))
-            const hasSavedSearches = ranked.some((row) => row.source !== 'postgresql')
-            if ((hasSavedSearches && ranked.length >= saved.length) || saved.length === 0) {
+            const hasPersonalizedRows = ranked.some((row) => row.source !== 'postgresql')
+            if ((hasPersonalizedRows && ranked.length >= saved.length) || saved.length === 0) {
               setPersonalizedState({ scope: homeScope, rows: ranked })
             }
-            if (hasSavedSearches) {
+            if (hasPersonalizedRows && historyQueries.length > 0) {
               try { writeHomeRows(localStorage, homeScope, lang, ranked) }
               catch { /* cuota llena o almacenamiento bloqueado */ }
             }
@@ -1243,6 +1252,43 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
           </span>
         </a>
 
+        {activeOwnerAnnouncements.length > 0 && (
+          <section className={styles.ownerAnnouncements} aria-labelledby="owner-announcements-title">
+            <div className={styles.ownerAnnouncementsHeading}>
+              <span className={styles.ownerAnnouncementsEyebrow}>{lang === 'en' ? 'FROM OUR TEAM' : 'DE NUESTRO EQUIPO'}</span>
+              <h2 id="owner-announcements-title">{lang === 'en' ? 'Our announcements' : 'Nuestros anuncios'}</h2>
+            </div>
+            <div className={styles.ownerAnnouncementsGrid}>
+              {activeOwnerAnnouncements.map((announcement) => {
+                const href = lang === 'en' && announcement.hrefEn ? announcement.hrefEn : announcement.href
+                const isExternal = /^https?:\/\//i.test(href)
+                const AnnouncementLink = isExternal ? 'a' : Link
+                return (
+                  <AnnouncementLink
+                    key={announcement.id}
+                    href={href}
+                    className={styles.ownerAnnouncementCard}
+                    {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  >
+                    <span className={styles.ownerAnnouncementIcon} aria-hidden="true">{announcement.icon || '✦'}</span>
+                    <span className={styles.ownerAnnouncementBody}>
+                      <strong>{announcement.title[lang] || announcement.title.es}</strong>
+                      <span>{announcement.description[lang] || announcement.description.es}</span>
+                      {announcement.code && <span className={styles.ownerAnnouncementCode}>{lang === 'en' ? 'Code' : 'Código'}: {announcement.code}</span>}
+                    </span>
+                    <span className={styles.ownerAnnouncementAction}>
+                      {announcement.action[lang] || announcement.action.es}
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                    </span>
+                  </AnnouncementLink>
+                )
+              })}
+            </div>
+          </section>
+        )}
+
         {isFromCache && (
           <div className={styles.cacheNotice}>
             <button
@@ -1330,6 +1376,8 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
             </div>
           </section>
         )}
+
+        {(top10.loading || top10.series.length > 0) && <HomeAd />}
 
         <div className={styles.querySectionsWrapper}>
 
@@ -1590,22 +1638,23 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
         )}
         {popularCategories.length > 0 && (
           <section className={styles.querySection}>
-
-            {popularCategories.map((cat, catIdx) => {
-              const slug = slugifyQuery(cat.query);
-              const safeTitle = cat.type === 'similar' && cat.originTitleVerified && cat.originTitle
-                ? (lang === 'en' ? `Similar to ${cat.originTitle}` : `Similares a ${cat.originTitle}`)
-                : cat.type === 'popular' && cat.title
-                  ? cat.title
-                  : (lang === 'en' ? 'Popular recommendations' : 'Recomendaciones populares');
-              const catSeries = filterAvailableSeriesForLang(cat.series || [], lang);
-              if (catSeries.length < 3) return null;
-              const catCardCover = pickAiCardCover(
-                catSeries,
-                `${aiDailySeed}-${slug || cat.query || String(catIdx)}`
-              );
-              return (
-                <div key={cat.query} className={styles.queryRow}>
+            {popularCategories
+              .filter((cat) => filterAvailableSeriesForLang(cat.series || [], lang).length >= 3)
+              .map((cat, catIdx, visibleCategories) => {
+                const slug = slugifyQuery(cat.query);
+                const safeTitle = cat.type === 'similar' && cat.originTitleVerified && cat.originTitle
+                  ? (lang === 'en' ? `Similar to ${cat.originTitle}` : `Similares a ${cat.originTitle}`)
+                  : cat.type === 'popular' && cat.title
+                    ? cat.title
+                    : (lang === 'en' ? 'Popular recommendations' : 'Recomendaciones populares');
+                const catSeries = filterAvailableSeriesForLang(cat.series || [], lang);
+                const catCardCover = pickAiCardCover(
+                  catSeries,
+                  `${aiDailySeed}-${slug || cat.query || String(catIdx)}`
+                );
+                return (
+                  <div key={`popular-group-${cat.query}`}>
+                    <div className={styles.queryRow}>
                   <div className={styles.queryHeader}>
                     <h2 className={styles.queryName}>{safeTitle}</h2>
                     {/* SEO: Anchor text descriptivo — nunca "Ver más" solo */}
@@ -1661,9 +1710,11 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
                       </div>
                     </Link>
                   </div>
-                </div>
-              );
-            })}
+                    </div>
+                    {(catIdx + 1) % 3 === 0 && catIdx < visibleCategories.length - 1 && <HomeAd />}
+                  </div>
+                );
+              })}
           </section>
         )}
 

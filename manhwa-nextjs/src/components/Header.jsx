@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -15,6 +15,7 @@ import {
   IconUser,
   IconFolders,
   IconDownload,
+  IconBell,
   IconFlame,
   IconSearch,
   IconCrown,
@@ -40,6 +41,7 @@ import {
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '../contexts/AuthContext'
 import { getStreak } from '../api/progress';
+import { api } from '../api/client';
 import { useLang } from '../hooks/useLang';
 import { getLocalizedPath } from '../utils/i18nRoutes';
 import styles from './Header.module.css';
@@ -50,7 +52,9 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
   const [streakDays, setStreakDays] = useState(null);
   const [searchActive, setSearchActive] = useState(false);
   const [headerSearch, setHeaderSearch] = useState('');
+  const [unreadCount, setUnreadCount] = useState(0);
   const headerRef = useRef(null);
+  const unreadRequestRef = useRef(0);
   const router = useRouter();
   const { lang: detectedLang, t } = useLang();
 
@@ -62,6 +66,7 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
     { label: t.common.home, icon: IconHome, value: 'home', path: getLocalizedPath('/home', lang) },
     { label: t.common.library, icon: IconBooks, value: 'library', path: getLocalizedPath(lang === 'en' ? '/library' : '/biblioteca', lang) },
     { label: t.common.wall, icon: IconMessages, value: 'wall', path: getLocalizedPath('/muro', lang) },
+    { label: lang === 'en' ? 'Collections' : 'Colecciones', icon: IconFolders, value: 'collections', path: getLocalizedPath('/mis-colecciones', lang) },
     { label: 'Ranking', icon: IconTrophy, value: 'ranking', path: getLocalizedPath(lang === 'en' ? '/ranking' : '/ranking', lang) },
     // { label: t.common.profile, icon: IconUser, value: 'profile', path: getLocalizedPath('/perfil', lang) },
   ], [lang, t]);
@@ -69,7 +74,7 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
   // Items del menú del usuario (dinámicos según idioma)
   const USER_MENU_ITEMS = useMemo(() => [
     { icon: IconUser, label: t.common.profile, color: 'blue', action: 'perfil' },
-    { icon: IconFolders, label: lang === 'en' ? 'Collections' : 'Colecciones', color: 'cyan', action: 'colecciones' },
+    { icon: IconBell, label: lang === 'en' ? 'Notifications' : 'Notificaciones', color: 'blue', action: 'notificaciones' },
     { icon: IconDownload, label: lang === 'en' ? 'My downloads' : 'Mis descargas', color: 'blue', action: 'mis_descargas' },
     { icon: IconCrown, label: 'VIP', color: 'yellow', action: 'vip' },
     { icon: IconLogout, label: t.common.logout, color: 'red', action: 'cerrar_sesion' },
@@ -113,6 +118,7 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
   // biblioteca, aunque no tengan literalmente `/biblioteca` en la URL.
   const derivedActiveTab = (hasSegment('biblioteca') || hasSegment('library') || hasSegment('manhwa')) ? 'library'
     : hasSegment('ranking') ? 'ranking'
+    : (hasSegment('mis-colecciones') || hasSegment('my-collections')) ? 'collections'
     : (hasSegment('mangas') || hasSegment('manga')) ? 'manga'
       : (hasSegment('muro') || hasSegment('wall')) ? 'wall'
       : (hasSegment('perfil') || hasSegment('profile')) ? 'profile'
@@ -151,6 +157,43 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
   const visualUser = authUser || (isAuthLoading ? sessionPreview : null);
   const userId = authUser?.id;
 
+  const refreshUnreadCount = useCallback(async () => {
+    if (!userId) return;
+    const requestId = ++unreadRequestRef.current;
+    try {
+      const result = await api.get('notifications', 'unread-count', { cache: false });
+      if (requestId === unreadRequestRef.current) {
+        setUnreadCount(Math.max(0, Number(result?.data?.count) || 0));
+      }
+    } catch {
+      // Keep the last known count if the request temporarily fails.
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) {
+      unreadRequestRef.current += 1;
+      setUnreadCount(0);
+      return undefined;
+    }
+    void refreshUnreadCount();
+    const onVisible = () => { if (document.visibilityState === 'visible') void refreshUnreadCount(); };
+    const onRead = () => void refreshUnreadCount();
+    const timer = window.setInterval(onVisible, 60000);
+    window.addEventListener('focus', onVisible);
+    window.addEventListener('notifications:read', onRead);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      unreadRequestRef.current += 1;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onVisible);
+      window.removeEventListener('notifications:read', onRead);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [userId, refreshUnreadCount]);
+
+  const unreadDisplay = unreadCount > 99 ? '99+' : String(unreadCount);
+
   useEffect(() => {
     let isActive = true;
 
@@ -185,7 +228,6 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
     displayName: visualUser.displayName || visualUser.display_name || visualUser.username || visualUser.name || (visualUser.id ? String(visualUser.id) : ''),
     email: visualUser.email || visualUser.mail || '',
     avatarUrl: visualUser.avatarUrl || visualUser.avatar_url || visualUser.avatar || null,
-    level: visualUser.level || 0,
     createdAt: visualUser.createdAt || visualUser.created_at || null,
   } : null, [visualUser]);
 
@@ -220,9 +262,9 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
   // Stable handler for user menu actions
   const handleUserAction = useMemo(() => ({
     perfil: () => router.push(getLocalizedPath(lang === 'en' ? '/profile' : '/perfil', lang)),
-    colecciones: () => router.push(getLocalizedPath('/mis-colecciones', lang)),
     // A document navigation lets the service worker return the saved page offline.
     mis_descargas: () => window.location.assign(lang === 'en' ? '/en/mis-descargas' : '/mis-descargas'),
+    notificaciones: () => router.push(getLocalizedPath('/notificaciones', lang)),
     vip: () => router.push(getLocalizedPath('/vip', lang)),
     cerrar_sesion: async () => {
       try { await doLogout(); } catch (e) { console.warn('Logout failed', e); }
@@ -328,7 +370,7 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
                   offset={8}
                   transitionProps={{ transition: 'scale-y', duration: 200 }}
                   onClose={() => setUserMenuOpened(false)}
-                  onOpen={() => setUserMenuOpened(true)}
+                  onOpen={() => { setUserMenuOpened(true); void refreshUnreadCount(); }}
                   withinPortal
                   shadow="xl"
                   classNames={{ dropdown: styles.userMenuDropdown }}
@@ -336,28 +378,32 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
                   <Menu.Target>
                     <UnstyledButton
                       className={`${styles.userMenuButton} ${userMenuOpened ? styles.userMenuButtonActive : ''}`}
+                      aria-label={lang === 'en'
+                        ? `${uiUser.displayName}, ${unreadCount} unread notifications. Open account menu`
+                        : `${uiUser.displayName}, ${unreadCount} notificaciones sin leer. Abrir menú de cuenta`}
                     >
                       <Group gap={6} wrap="nowrap">
-                        <Avatar
-                          src={uiUser.avatarUrl}
-                          name={uiUser.displayName || 'Usuario'}
-                          color="initials"
-                          allowedInitialsColors={['blue', 'red', 'cyan', 'indigo', 'pink', 'violet']}
-                          radius="xl"
-                          size={30}
-                          style={{
-                            border: '2px solid var(--accent-cyan-0-25)',
-                            boxShadow: '0 3px 10px rgba(0, 0, 0, 0.08)'
-                          }}
-                        />
+                        <span className={styles.avatarWrap}>
+                          <Avatar
+                            src={uiUser.avatarUrl}
+                            name={uiUser.displayName || 'Usuario'}
+                            color="initials"
+                            allowedInitialsColors={['blue', 'red', 'cyan', 'indigo', 'pink', 'violet']}
+                            radius="xl"
+                            size={30}
+                            style={{
+                              border: '2px solid var(--accent-cyan-0-25)',
+                              boxShadow: '0 3px 10px rgba(0, 0, 0, 0.08)'
+                            }}
+                          />
+                          {unreadCount > 0 && <span className={styles.mobileUnreadBadge} aria-hidden="true">{unreadDisplay}</span>}
+                        </span>
                         <Stack gap={2} className={styles.userInfo}>
                           <Group gap={4}>
                             <Text fw={600} size="sm">
                               {uiUser.displayName}
                             </Text>
-                            <Badge size="xs" variant="filled" color="cyan">
-                              {uiUser.level}
-                            </Badge>
+                            {unreadCount > 0 && <span className={styles.unreadBadge} aria-label={lang === 'en' ? `${unreadCount} unread notifications` : `${unreadCount} notificaciones sin leer`}>{unreadDisplay}</span>}
                           </Group>
                           <Text size="xs" c="dimmed">
                             {uiUser.email}
@@ -389,7 +435,7 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
                               {uiUser.email}
                             </Text>
                           </div>
-                          <Badge color="cyan">{uiUser.level}</Badge>
+                          {unreadCount > 0 && <Badge size="sm" color="cyan">{unreadDisplay} {lang === 'en' ? 'new' : 'nuevas'}</Badge>}
                         </Group>
                         {memberSinceText && (
                           <Text size="xs" c="dimmed">
@@ -423,6 +469,7 @@ function Header({ colorScheme, toggleColorScheme, lang: propLang }) {
                             >
                               <Group justify="space-between" w="100%" gap="md">
                                 <span>{item.label}</span>
+                                {item.action === 'notificaciones' && unreadCount > 0 && <span className={styles.menuUnreadBadge}>{unreadDisplay}</span>}
                                 {isVIP && <Badge size="sm" variant="light" color="yellow">Premium</Badge>}
                               </Group>
                             </Menu.Item>

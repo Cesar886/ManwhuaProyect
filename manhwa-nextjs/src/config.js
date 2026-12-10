@@ -69,6 +69,7 @@ export const ENDPOINTS = {
   presence: apiUrl(`${apiPrefix}presence`),
   track: apiUrl(`${apiPrefix}track`),
   wall: apiUrl(`${apiPrefix}wall`),
+  notifications: apiUrl(`${apiPrefix}notifications`),
 }
 
 export const endpoint = (name, subpath = '') => {

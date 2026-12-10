@@ -22,6 +22,7 @@ import { usePresence } from '@/hooks/usePresence';
 import readerStyles from './ChapterReader.module.css';
 import AnonymousAvatar from '@/components/AnonymousAvatar';
 import ReadingPremiumPrompt from '@/components/ReadingPremiumPrompt';
+import HomeAd from '../../../../home/HomeAd';
 
 // Carga dinámica para evitar que el CSS de Mantine sea preloaded innecesariamente
 const Comentarios = dynamic(() => import('@/components/Comentarios'), { ssr: false });
@@ -1073,6 +1074,8 @@ export default function ChapterReader({ initialPages = [], initialSeries = null,
         </div>
       )}
 
+      <HomeAd />
+
       {/* Rating Section - Calificación PROPIA del capítulo (no de la serie) */}
       <div style={{
         maxWidth: '900px',
@@ -1210,6 +1213,7 @@ export default function ChapterReader({ initialPages = [], initialSeries = null,
 
       {/* Comentarios */}
       {!isInfiniteScrollMode ? (
+        <>
         <div style={{
           maxWidth: '900px',
           margin: '2rem auto',
@@ -1248,6 +1252,8 @@ export default function ChapterReader({ initialPages = [], initialSeries = null,
             </div>
           )}
         </div>
+        <HomeAd />
+        </>
       ) : (
         <div style={{
           maxWidth: '900px',
@@ -1383,9 +1389,10 @@ export default function ChapterReader({ initialPages = [], initialSeries = null,
                     height: 'auto',
                     aspectRatio: '2/3',
                     marginBottom: '0.25rem',
-                  }}
+                }}
                 />
               ))}
+              <HomeAd />
             </div>
             );
           })}
@@ -1461,6 +1468,7 @@ export default function ChapterReader({ initialPages = [], initialSeries = null,
                   </div>
                 </div>
               )}
+              <HomeAd />
             </div>
           )}
         </div>

@@ -40,6 +40,45 @@ export function selectValidRows(candidates, lang, limit = 8, usedSlugs = new Set
   return selected;
 }
 
+export function buildReadingRows(catalog, readingSlugs, lang = 'es', usedSlugs = new Set(), limit = 2) {
+  const valid = (Array.isArray(catalog) ? catalog : []).filter((item) => validSeries(item, lang));
+  const bySlug = new Map(valid.map((item) => [String(item.slug), item]));
+  const read = [...new Set((Array.isArray(readingSlugs) ? readingSlugs : [])
+    .map((slug) => String(slug || '').trim()).filter(Boolean))].slice(0, 8);
+  const readSet = new Set(read);
+  const normalize = (value) => String(value || '').normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const genresOf = (item) => (Array.isArray(item?.genres) ? item.genres : [])
+    .map((genre) => String(typeof genre === 'string' ? genre : genre?.name || '').trim())
+    .filter(Boolean);
+  const scores = new Map();
+  read.forEach((slug, index) => {
+    const series = bySlug.get(slug);
+    if (!series) return;
+    for (const name of genresOf(series)) {
+      const key = normalize(name);
+      if (!key) continue;
+      const current = scores.get(key) || { name, score: 0 };
+      current.score += read.length - index;
+      scores.set(key, current);
+    }
+  });
+
+  const rows = [];
+  for (const [key, { name }] of [...scores].sort((a, b) => b[1].score - a[1].score)) {
+    if (rows.length >= limit) break;
+    const series = valid.filter((item) => !readSet.has(String(item.slug))
+      && !usedSlugs.has(String(item.slug))
+      && genresOf(item).some((genre) => normalize(genre) === key)).slice(0, 10);
+    if (series.length < 3) continue;
+    series.forEach((item) => usedSlugs.add(String(item.slug)));
+    const title = lang === 'en' ? `${name} based on your reading` : `${name} según tus lecturas`;
+    rows.push({ type: 'reading_genre', source: 'reading_history', title,
+      query: lang === 'en' ? `${name} manhwa` : `Manhwas de ${name}`, series });
+  }
+  return rows;
+}
+
 export function buildCatalogFallback(catalog, lang, usedSlugs = new Set(), limit = 8) {
   const valid = (Array.isArray(catalog) ? catalog : []).filter((item) => validSeries(item, lang));
   const title = (es, en) => lang === 'en' ? en : es;

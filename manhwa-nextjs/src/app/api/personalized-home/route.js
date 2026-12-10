@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { buildCatalogFallback, selectValidRows, validSeries } from '@/lib/homeRowValidation.mjs';
+import { buildCatalogFallback, buildReadingRows, selectValidRows, validSeries } from '@/lib/homeRowValidation.mjs';
 import { SERVER_API_BASE, SITE_URL } from '@/config';
 import { visitorApiHeaders } from '@/lib/visitorApiHeaders';
 
@@ -77,6 +77,9 @@ export async function POST(request) {
   const body = await request.json().catch(() => ({}));
   const lang = body?.lang === 'en' || new URL(request.url).searchParams.get('lang') === 'en' ? 'en' : 'es';
   const history = historyFrom(body);
+  const readingSlugs = Array.isArray(body?.readingSlugs)
+    ? body.readingSlugs.map((slug) => String(slug || '').trim()).filter((slug) => slug.length > 0 && slug.length <= 300).slice(0, 8)
+    : [];
   let catalog;
   try {
     catalog = await fetchCatalog(request);
@@ -92,8 +95,9 @@ export async function POST(request) {
   }));
   const used = new Set();
   const aiRows = selectValidRows(candidates, lang, 8, used);
-  const fallback = buildCatalogFallback(catalog, lang, used, 8 - aiRows.length);
-  const data = [...aiRows, ...fallback].slice(0, 8);
+  const readingRows = history.length === 0 ? buildReadingRows(catalog, readingSlugs, lang, used, 2) : [];
+  const fallback = buildCatalogFallback(catalog, lang, used, 8 - aiRows.length - readingRows.length);
+  const data = [...aiRows, ...readingRows, ...fallback].slice(0, 8);
   if (data.length < 8) console.warn('[personalized-home] Missing rows', { lang, count: data.length, catalog: bySlug.size });
   return response(data, lang);
 }

@@ -49,6 +49,7 @@ const achievementRoutes = require('./routes/achievement.routes');
 const presenceRoutes = require('./routes/presence.routes');
 const trackingRoutes = require('./routes/tracking.routes');
 const trackRoutes = require('./routes/track.routes');
+const notificationRoutes = require('./routes/notification.routes');
 
 
 const app = express();
@@ -497,6 +498,7 @@ app.use('/api/achievements', achievementRoutes);
 app.use('/api/presence', presenceRoutes);
 app.use('/api/tracking', trackingRoutes);
 app.use('/api/track', trackRoutes);
+app.use('/api/notifications', notificationRoutes);
 app.use('/api/wall', require('./routes/wall.routes'));
 
 // ============================================

@@ -23,7 +23,7 @@ declare -A old
 service_user="${MANHWA_SERVICE_USER:-www-data}"
 archive_dir="${MANHWA_ARCHIVE_DIR:-/tmp}"
 
-for tool in tar npm node pg_dump pg_restore curl systemctl runuser; do
+for tool in tar npm node python3 pg_dump pg_restore curl systemctl runuser; do
   command -v "$tool" >/dev/null || { printf 'Missing remote command: %s\n' "$tool" >&2; exit 1; }
 done
 for component in "${components[@]}"; do
@@ -127,6 +127,35 @@ for attempt in {1..12}; do
        http://127.0.0.1:4001/)" == 101 ]]; then
     printf 'Release %s passed health checks; previous releases retained\n' "$release_id"
     trap - ERR
+    # Keep the active release, recent rollback candidates, and the initial release.
+    # Old unpacked releases and uploaded archives otherwise fill the same disk as PostgreSQL.
+    python3 - "$release_root" "${current[api]}" "${current[frontend]}" "${current[presence]}" <<'PY' || printf 'Warning: old release cleanup failed\n' >&2
+from pathlib import Path
+import os
+import shutil
+import sys
+
+root = Path(sys.argv[1])
+links = dict(zip(('api', 'frontend', 'presence'), sys.argv[2:]))
+for component, link in links.items():
+    directory = root / component / 'releases'
+    releases = sorted(
+        (path for path in directory.iterdir() if path.is_dir() and not path.is_symlink()),
+        key=lambda path: path.name,
+        reverse=True,
+    )
+    active = Path(os.path.realpath(link))
+    keep = set(path for path in releases if not path.name.startswith('initial-'))
+    keep = set(sorted(keep, key=lambda path: path.name, reverse=True)[:4]) | {active} | {
+        path for path in releases if path.name.startswith('initial-')
+    }
+    for path in releases:
+        if path not in keep:
+            shutil.rmtree(path)
+PY
+    for component in "${components[@]}"; do
+      rm -f -- "$archive_dir/manhwa-$release_id-$component.tar.gz"
+    done
     exit 0
   fi
   sleep 2

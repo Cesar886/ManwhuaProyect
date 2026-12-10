@@ -44,6 +44,7 @@ import { SITE_URL } from '@/config';
 import PushNotificationButton from '@/components/PushNotificationButton';
 import SaveToCollectionDrawer from './SaveToCollectionDrawer';
 import { useSeriesDownloads } from '@/components/SeriesDownloads';
+import HomeAd from '../../home/HomeAd';
 
 const ADMIN_CHAPTERS_BATCH_SIZE = 40;
 
@@ -1403,6 +1404,8 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
         );
       })()}
 
+      <HomeAd />
+
       {/* Tabs de navegación */}
       <div className={styles.tabsContainer} ref={tabsRef}>
         <div className={styles.tabs}>
@@ -1577,6 +1580,8 @@ export default function ManhwaDetail({ initialSeries, basePath = '/manhwa', lang
                 </p>
               </div>
             )}
+
+            <HomeAd />
           </div>
         )}
 
