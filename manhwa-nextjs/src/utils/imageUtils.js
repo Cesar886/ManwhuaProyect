@@ -50,7 +50,7 @@ export function getSeriesCovers(series) {
     item.image,
   ]
 
-  return [...new Set(candidates.filter((value) => {
+  const urls = [...new Set(candidates.filter((value) => {
     if (!value) return false
     const normalized = String(value).trim()
     return normalized && !['undefined', 'null', 'false', '0'].includes(normalized)
@@ -58,6 +58,19 @@ export function getSeriesCovers(series) {
     const cover = String(value).trim()
     return normalizeImageUrl(cover.startsWith('//') ? `https:${cover}` : cover)
   }).filter(Boolean))]
+
+  // Este host devuelve 503 cuando está offline. Si la serie tiene una
+  // portada en otro origen, úsala antes de intentar la copia caída.
+  return urls.filter(url => !isImagesOlympCover(url))
+    .concat(urls.filter(isImagesOlympCover))
+}
+
+function isImagesOlympCover(url) {
+  try {
+    return new URL(url).hostname === 'media.imagesolymp.xyz'
+  } catch {
+    return false
+  }
 }
 
 export const getCoverUrls = getSeriesCovers;

@@ -102,6 +102,8 @@ function Footer({ lang: propLang }) {
           { label: t.linkPrivacy, link: getLocalizedPath(lang === 'en' ? '/privacy-policy' : '/politica-de-privacidad', lang) },
           { label: t.linkDmca, link: getLocalizedPath('/dmca', lang) },
           { label: t.linkLegalNotice, link: getLocalizedPath(lang === 'en' ? '/legal-notice' : '/aviso-legal', lang) },
+          { label: lang === 'en' ? 'AI site guide' : 'Guía del sitio para IA', link: '/llms.txt' },
+          { label: lang === 'en' ? 'Full AI site guide' : 'Guía completa para IA', link: '/llms-full.txt' },
         ],
       },
     ];

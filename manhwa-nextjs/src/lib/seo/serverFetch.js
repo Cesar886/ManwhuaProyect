@@ -3,6 +3,7 @@ import { SERVER_API_BASE, SITE_URL } from '@/config'
 const TIMEOUT_MS = 4500
 
 export async function fetchInternalJson(path, options = {}) {
+  const { noStore = false, ...fetchOptions } = options
   const base = (SERVER_API_BASE || 'http://127.0.0.1:3000').replace(/\/$/, '')
   const url = `${base}/${String(path).replace(/^\//, '')}`
   let lastError
@@ -12,17 +13,17 @@ export async function fetchInternalJson(path, options = {}) {
     const timer = setTimeout(() => controller.abort(), options.timeout || TIMEOUT_MS)
     try {
       const response = await fetch(url, {
-        ...options,
-        // Explicit cache is required because the route itself is dynamic.
-        // Next keeps the last successful response when background revalidation fails.
-        cache: 'force-cache',
+        ...fetchOptions,
+        // En desarrollo, permitir comprobar cambios en la BD local al recargar.
+        // En producción conservar la respuesta durante la revalidación.
+        cache: noStore ? 'no-store' : 'force-cache',
         headers: {
           Accept: 'application/json',
           Origin: SITE_URL,
           ...(options.headers || {}),
         },
         signal: controller.signal,
-        next: { revalidate: options.revalidate || 300 },
+        ...(!noStore ? { next: { revalidate: options.revalidate || 300 } } : {}),
       })
       if (response.status === 404 && options.allowNotFound) return null
       if (!response.ok) throw new Error(`Internal API ${response.status}: ${url}`)

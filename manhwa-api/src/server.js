@@ -558,16 +558,19 @@ const startServer = async () => {
                     logger.info('Precarga del catálogo desde DigitalOcean Spaces activada para desarrollo');
                     spacesController.preloadCache();
                 } else {
-                    logger.info('Integraciones externas desactivadas en desarrollo');
+                    logger.info('Precarga de Spaces e IndexNow desactivados en desarrollo');
                 }
-            } else {
+            } else if (process.env.NODE_ENV !== 'test') {
                 spacesController.preloadCache();
                 spacesController.startAutoPreload();
 
-                // Iniciar daemons de indexación
-                startIndexingDaemon();
+                // IndexNow se mantiene solo fuera del entorno de desarrollo.
                 startIndexNowDaemon();
             }
+
+            // Google Indexing se ejecuta en cada arranque local o de producción.
+            // Los tests no deben enviar solicitudes externas.
+            if (process.env.NODE_ENV !== 'test') startIndexingDaemon();
 
             // Limpieza de registros antiguos del límite de IA para invitados
             cleanupAiGuestUsage();

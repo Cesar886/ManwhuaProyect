@@ -67,15 +67,6 @@ function selectInitialPopular(series) {
     .map(({ item }) => item)
 }
 
-function getFirstCover(series) {
-  for (const s of series) {
-    const url = s?.cover_url || s?.cover_url_web || s?.cover_url_tmo || s?.cover_url_oni || s?.coverUrl || s?.coverUrlWeb || s?.coverUrlTmo || s?.coverUrlOni || s?.cover || s?.image
-    if (url && s?.slug) return url
-    if (s?.slug) return `https://oni.ntr-files.online/public/archivos/mangas/${encodeURIComponent(s.slug)}/cover.jpg`
-  }
-  return null
-}
-
 async function prioritizeSeriesWithAvailableOniCover(series) {
   const candidates = series.slice(0, 30).filter((item) => item?.slug && !(
     item.cover_url || item.cover_url_web || item.cover_url_tmo || item.cover_url_oni ||
@@ -104,20 +95,6 @@ async function prioritizeSeriesWithAvailableOniCover(series) {
   return [series[index], ...series.slice(0, index), ...series.slice(index + 1)]
 }
 
-function getHeroPreloadUrl(url) {
-  if (!url) return ''
-  if (process.env.NODE_ENV === 'development') return url
-
-  try {
-    const imageUrl = new URL(url)
-    if (imageUrl.hostname !== 'oni.ntr-files.online') return url
-
-    return `/_next/image?url=${encodeURIComponent(url)}&w=828&q=55`
-  } catch {
-    return url
-  }
-}
-
 export default async function Home() {
   const fetchedSeries = filterAvailableSeriesForLang(await getInitialSeries(), 'es')
   const prioritizedSeries = await prioritizeSeriesWithAvailableOniCover(fetchedSeries)
@@ -126,14 +103,9 @@ export default async function Home() {
   // nunca incluyen historial, geolocalización ni personalización del visitante.
   const initialRecent = initialSeries.filter(item => item?.slug && item?.title).slice(0, 6)
   const initialPopular = selectInitialPopular(initialSeries)
-  const firstCover = getFirstCover(initialSeries)
 
   return (
     <>
-      {/* Preload del cover hero para mejorar LCP */}
-      {firstCover && (
-        <link rel="preload" as="image" href={getHeroPreloadUrl(firstCover)} fetchPriority="high" />
-      )}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(generateHomePageJsonLd()) }}

@@ -1,6 +1,7 @@
 import { SERVER_API_BASE, SITE_URL } from '@/config'
 import { fetchInternalJson } from './serverFetch'
-import { visitorApiHeaders, currentVisitorApiHeaders } from '@/lib/visitorApiHeaders'
+import { currentVisitorApiHeaders } from '@/lib/visitorApiHeaders'
+import { createSitemapCache } from './sitemapCache.mjs'
 
 
 /** Headers comunes para todos los fetches SSR internos */
@@ -87,12 +88,12 @@ export async function fetchChapterRatingForSEO(slug, chapterNum) {
   }
 }
 
-export async function fetchAllSeriesForSitemap(request) {
+const loadSeriesForSitemap = async () => {
   try {
     const url = `${SERVER_API_BASE}/spaces/manhwas`
     const res = await fetch(url, {
-      cache: 'no-store',
-      headers: { ...sseHeaders(), ...visitorApiHeaders(request) },
+      signal: AbortSignal.timeout(10_000),
+      headers: sseHeaders(),
     })
 
     if (!res.ok) {
@@ -111,3 +112,5 @@ export async function fetchAllSeriesForSitemap(request) {
     throw error
   }
 }
+
+export const fetchAllSeriesForSitemap = createSitemapCache(loadSeriesForSitemap)

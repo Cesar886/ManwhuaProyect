@@ -11,7 +11,7 @@ import { META_TEMPLATES } from '@/lib/seo/constants'
  * 5. manhwa gratis
  */
 export const metadata = {
-  title: META_TEMPLATES.home.title,
+  title: { absolute: META_TEMPLATES.home.title },
   description: META_TEMPLATES.home.description,
   alternates: {
     canonical: '/',

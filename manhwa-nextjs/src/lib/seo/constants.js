@@ -120,6 +120,11 @@ export const PAGE_KEYWORDS = {
 // Mapeo de géneros a keywords SEO optimizadas
 // ============================================================================
 export const GENRE_SEO = {
+  'webtoon': {
+    title: 'Manhwa Webtoon',
+    keywords: ['webtoon en español', 'leer webtoon', 'manhwa webtoon'],
+    description: 'historias en formato webtoon para leer en español',
+  },
   'accion': {
     title: 'Manhwa de Acción',
     keywords: ['manhwa de acción', 'manhwa accion español', 'mejores manhwas de acción', 'leer manhwa acción', 'manhwa peleas', 'manhwa combates', 'webtoon acción español'],
@@ -313,8 +318,8 @@ export const SEO_CONTENT = {
 // ============================================================================
 export const META_TEMPLATES = {
   home: {
-    title: `Leer Manhwa Online Gratis en Español - ${SITE_NAME}`,
-    description: 'Lee manhwa online gratis en español. Miles de manhwas y webtoons coreanos actualizados a diario. Tu biblioteca de manhwas en español favorita.',
+    title: `${SITE_NAME} | Manhwa web en español`,
+    description: 'En Manhwa Imperial encontrarás manhwa web en español. Explora series por título y género, descubre lecturas populares y consulta los capítulos disponibles.',
     keywords: PAGE_KEYWORDS.home,
   },
   
@@ -376,8 +381,8 @@ export const META_TEMPLATES = {
   },
   
   biblioteca: {
-    title: `Biblioteca Manhwa Imperial | Lee Manhwas en Español Gratis`,
-    description: 'Explora la biblioteca completa de manhwas en español. Filtra por género, busca tus series favoritas y lee manhwa online gratis. ¡Miles de títulos actualizados!',
+    title: `Biblioteca de manhwas en español | ${SITE_NAME}`,
+    description: 'Explora la biblioteca de Manhwa Imperial: busca series por título, filtra el catálogo y descubre manhwas de acción, romance y fantasía en español.',
     keywords: PAGE_KEYWORDS.biblioteca,
   },
 
@@ -386,8 +391,8 @@ export const META_TEMPLATES = {
     const genreData = GENRE_SEO[genreLower] || {}
     
     return {
-      title: `Manhwa de ${genre} en Español - Leer Online Gratis | ${SITE_NAME}`,
-      description: `Los mejores manhwas de ${genre} para leer gratis en español. Encuentra manhwas de ${genreData.description || genre} actualizados diariamente. Tu biblioteca de manhwas de ${genre}.`,
+      title: `Manhwa de ${genre} en español | ${SITE_NAME}`,
+      description: `Explora manhwas de ${genre.toLowerCase()} en español en ${SITE_NAME}. Descubre ${genreData.description || `historias de ${genre.toLowerCase()}`} y consulta las series y capítulos disponibles.`,
       keywords: genreData.keywords || [
         `manhwa de ${genreLower}`,
         `manhwa ${genreLower} español`,

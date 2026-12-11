@@ -4,6 +4,37 @@
   padding-top: var(--header-height, 80px);
 }
 
+.catalogIntro {
+  margin: 0 0 1.5rem;
+  max-width: 850px;
+}
+
+.catalogIntro h1 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.catalogIntro p {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.catalogIntro nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-top: 0.75rem;
+}
+
+.catalogIntro a {
+  color: var(--text-primary);
+  text-underline-offset: 3px;
+}
+
 .filterCard {
   background-color: var(--subtle-bg);
   border: none;
@@ -449,29 +480,9 @@
    ============================================ */
 .iaSearchRow {
   display: flex;
-  gap: 0.5rem;
   align-items: stretch;
 }
-
-@media (max-width: 768px) {
-  .iaSearchRow {
-    position: relative;
-    display: block;
-  }
-
-  /* El input ocupa todo el ancho */
-  .iaSearchRow > div:first-child {
-    width: 100%;
-  }
-
-  /* El icono de filtros flota arriba a la derecha */
-  .iaSearchRow > :last-child {
-    position: absolute;
-    top: -2.2rem;
-    right: 0;
-    z-index: 10;
-  }
-}
+.iaSearchRow > div:first-child { width: 100%; min-width: 0; }
 
 /* ============================================
    ARQUITECTURA HÍBRIDA - CARGA PROGRESIVA
@@ -807,8 +818,8 @@
 
 @media (max-width: 600px) {
   .gridReleases {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.75rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
   }
 }
 
@@ -1071,7 +1082,7 @@
 }
 
 /* ============================================ */
-/* Chapter Count Badge (posición izquierda)     */
+/* Chapter Count Badge                         */
 /* ============================================ */
 .chapterBadge {
   position: absolute;
@@ -1152,4 +1163,66 @@
   font-weight: 600;
   z-index: 5;
   border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.catalogTabs {
+  position: relative;
+  display: flex;
+  gap: 0.75rem;
+  padding: 0;
+  background: transparent;
+}
+.catalogTab, .catalogTabActive {
+  border: 0;
+  border-radius: 0;
+  padding: 0.45rem 0.15rem;
+  color: var(--text-color);
+  background: transparent;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.catalogTabActive { color: var(--text-color); }
+.catalogTabIndicator {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #06b6d4, #22d3ee);
+  box-shadow: 0 0 8px rgba(6, 182, 212, 0.35);
+  pointer-events: none;
+  opacity: 0;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), width 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.catalogTabIndicator[data-ready="true"] { opacity: 1; }
+.catalogTab:focus-visible, .catalogTabActive:focus-visible { outline: 2px solid rgb(6, 182, 212); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .catalogTabIndicator { transition: none; }
+}
+
+.catalogHeader { row-gap: 0.6rem; }
+.catalogFilters { margin-left: auto; }
+
+@media (max-width: 600px) {
+  .chapterBadge {
+    top: 6px;
+    left: auto;
+    right: 6px;
+    padding: 0.2rem 0.35rem;
+    font-size: 0.6rem;
+  }
+
+  .releaseCoverWrapper .mobileTypeBadge {
+    display: none;
+  }
+
+  .releaseOverlay {
+    padding: 0.4rem 0.4rem 0;
+  }
+
+  .releaseTitle {
+    font-size: 0.8rem;
+  }
 }

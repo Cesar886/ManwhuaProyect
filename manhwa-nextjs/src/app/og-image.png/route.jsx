@@ -1,3 +1,4 @@
+
 import { ImageResponse } from 'next/og';
 
 // Ruta física `/og-image.png` generada dinámicamente con ImageResponse (PNG 1200×630).

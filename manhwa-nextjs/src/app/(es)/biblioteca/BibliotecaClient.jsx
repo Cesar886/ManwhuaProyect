@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import {
@@ -120,7 +120,6 @@ import classes from './Biblioteca.module.css';
 
 // Usar la utilidad centralizada para detectar contenido adulto
 import { isAdultSeries, hasAvailableChapters, filterByLanguage } from '@/utils/adultContent';
-import { useLang } from '@/hooks/useLang';
 
 const getSeriesTypeLabel = (series) => {
         const rawType =
@@ -168,6 +167,13 @@ import dynamic from 'next/dynamic';
 import homeStyles from '../home/Home.module.css';
 import { getLocalizedPath } from '@/utils/i18nRoutes';
 import { getTranslations } from '@/i18n/translations';
+import { useAuth } from '@/contexts/AuthContext';
+import { getRecentProgress } from '@/api/progress';
+import { getBookmarks } from '@/api/requests';
+import { getLastViewedSeries } from '@/utils/lastViewed';
+import { getSearchHistory, historyNamespace } from '@/utils/iaSearchHistory';
+import { sortForReader, sortNewest } from '@/lib/libraryCatalog.mjs';
+import { filterLibrarySeries, sortLibrarySeries } from '@/lib/libraryFilters.mjs';
 const ChatIA = dynamic(() => import('@/components/ia-minicpm'), { ssr: false });
 
 /**
@@ -182,12 +188,20 @@ const ChatIA = dynamic(() => import('@/components/ia-minicpm'), { ssr: false });
 export default function BibliotecaClient({ initialSeries = [], lang = 'es' }) {
     const t = getTranslations(lang).biblioteca;
     const [currentPage, setCurrentPage] = useState(1);
+    const [catalogTab, setCatalogTab] = useState('for-you');
+    const [appliedFilters, setAppliedFilters] = useState(null);
+    const [filterResetKey, setFilterResetKey] = useState(0);
+    const [readerSignals, setReaderSignals] = useState({ owner: null, searches: [], readingSlugs: [], favoriteSlugs: [], aiRows: [] });
+    const { user, loading: authLoading } = useAuth();
+    const userId = user?.id;
+    const readerOwner = historyNamespace(userId ? { id: userId } : null, false);
     const [isInitialLoad, setIsInitialLoad] = useState(initialSeries.length === 0);
     const [navigatingToIA, setNavigatingToIA] = useState(false);
     const [mounted, setMounted] = useState(false);
     const itemsPerPage = 32;
     const gridTopRef = useRef(null);
-    const chatRef = useRef(null);
+    const catalogTabsRef = useRef(null);
+    const catalogIndicatorRef = useRef(null);
     const router = useRouter();
     const pathname = usePathname();
 
@@ -231,6 +245,41 @@ export default function BibliotecaClient({ initialSeries = [], lang = 'es' }) {
         });
     }, [spacesData, initialSeries]);
 
+    useEffect(() => {
+        if (authLoading) return undefined;
+        let cancelled = false;
+        const owner = readerOwner;
+        const loadSignals = async () => {
+            const searches = getSearchHistory(8, { lang, namespace: owner });
+            let readingSlugs = [];
+            let favoriteSlugs = [];
+            if (userId) {
+                const [progress, bookmarks] = await Promise.all([
+                    getRecentProgress(20).catch(() => []),
+                    getBookmarks({ page: 1, limit: 50 }).catch(() => null),
+                ]);
+                readingSlugs = (Array.isArray(progress) ? progress : []).map((entry) => entry?.series?.slug || entry?.slug).filter(Boolean);
+                favoriteSlugs = (bookmarks?.data?.bookmarks || []).map((entry) => entry?.series?.slug).filter(Boolean);
+            } else {
+                readingSlugs = [getLastViewedSeries()?.slug].filter(Boolean);
+            }
+            if (!cancelled) setReaderSignals({ owner, searches, readingSlugs, favoriteSlugs, aiRows: [] });
+            if (!searches.length) return;
+            try {
+                const response = await fetch(`/api/personalized-home?lang=${lang}`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Lang': lang },
+                    credentials: 'same-origin', cache: 'no-store',
+                    body: JSON.stringify({ history: searches, readingSlugs, lang }),
+                });
+                if (!response.ok) return;
+                const json = await response.json();
+                if (!cancelled) setReaderSignals({ owner, searches, readingSlugs, favoriteSlugs, aiRows: Array.isArray(json?.data) ? json.data : [] });
+            } catch { /* Usar coincidencias locales de búsquedas y géneros. */ }
+        };
+        loadSignals();
+        return () => { cancelled = true; };
+    }, [lang, userId, authLoading, readerOwner]);
+
     // 3. Lógica de Filtrado
     const searchParams = useSearchParams();
     const querySearch = searchParams.get('search') || '';
@@ -242,25 +291,55 @@ export default function BibliotecaClient({ initialSeries = [], lang = 'es' }) {
         const withAvailableChapters = nonAdultSeries.filter((s) => hasAvailableChapters(s));
         const raw = withAvailableChapters.length > 0 ? withAvailableChapters : nonAdultSeries;
         // Filtrar por idioma según la URL (/en → 'en', / → 'es')
-        const base = filterByLanguage(raw, lang);
+        const base = appliedFilters?.idioma?.length ? raw : filterByLanguage(raw, lang);
 
         // Si hay query `search` en la URL, filtrar por título (case-insensitive)
-        if (querySearch && querySearch.trim().length > 0) {
-            const q = querySearch.trim().toLowerCase();
-            return base.filter((s) => (s.title || '').toLowerCase().includes(q));
-        }
+        const searched = querySearch.trim()
+            ? base.filter((s) => (s.title || '').toLowerCase().includes(querySearch.trim().toLowerCase()))
+            : base;
+        return appliedFilters ? filterLibrarySeries(searched, appliedFilters) : searched;
+    }, [seriesData, querySearch, lang, appliedFilters]);
 
-        return base;
-    }, [seriesData, querySearch, lang]);
+    const orderedSeries = useMemo(() => {
+        const signals = !authLoading && readerSignals.owner === readerOwner
+            ? readerSignals : { searches: [], readingSlugs: [], favoriteSlugs: [], aiRows: [] };
+        const tabOrder = catalogTab === 'new'
+            ? sortNewest(filteredSeries)
+            : sortForReader(filteredSeries, signals.searches, signals.readingSlugs, signals.aiRows, signals.favoriteSlugs);
+        return appliedFilters ? sortLibrarySeries(tabOrder, appliedFilters.orden) : tabOrder;
+    }, [filteredSeries, catalogTab, readerSignals, appliedFilters, authLoading, readerOwner]);
 
     // 4. Memoización de Paginación
     // Evita recalcular tajadas de array en cada render si los datos no cambian
     const paginatedSeries = useMemo(() => {
         const start = (currentPage - 1) * itemsPerPage;
-        return filteredSeries.slice(start, start + itemsPerPage);
-    }, [filteredSeries, currentPage]);
+        return orderedSeries.slice(start, start + itemsPerPage);
+    }, [orderedSeries, currentPage]);
 
-    const totalPages = Math.ceil(filteredSeries.length / itemsPerPage);
+    const totalPages = Math.ceil(orderedSeries.length / itemsPerPage);
+    // Las pestañas se montan después del skeleton cuando no hay datos SSR.
+    const isLoading = isInitialLoad && initialSeries.length === 0;
+    const hasError = spacesError && seriesData.length === 0;
+
+    useLayoutEffect(() => {
+        const tabs = catalogTabsRef.current;
+        const indicator = catalogIndicatorRef.current;
+        if (!tabs || !indicator) return undefined;
+
+        const updateIndicator = () => {
+            const activeTab = tabs.querySelector('[aria-selected="true"]');
+            if (!activeTab) return;
+            indicator.style.width = `${activeTab.offsetWidth}px`;
+            indicator.style.transform = `translate3d(${activeTab.offsetLeft}px, 0, 0)`;
+            indicator.dataset.ready = 'true';
+        };
+
+        updateIndicator();
+        const observer = new ResizeObserver(updateIndicator);
+        observer.observe(tabs);
+        tabs.querySelectorAll('[role="tab"]').forEach((tab) => observer.observe(tab));
+        return () => observer.disconnect();
+    }, [catalogTab, lang, isLoading, hasError]);
 
     // 5. Manejo de Estados de Carga Progresivo
     // Si tenemos datos SSR, no mostrar skeleton — el contenido ya está en el HTML
@@ -286,19 +365,19 @@ export default function BibliotecaClient({ initialSeries = [], lang = 'es' }) {
 
     useEffect(() => { setMounted(true); }, []);
 
-    // Cuando se aplican filtros: escribe la query en el input de la IA con efecto typewriter,
-    // luego navega automáticamente al terminar de escribir.
-    const handleFilterApply = useCallback((query) => {
-        if (chatRef.current?.typeText) {
-            chatRef.current.typeText(query, () => {
-                handleIASearch(query);
-            });
-        } else {
-            handleIASearch(query);
-        }
-    }, [handleIASearch]);
+    const handleFilterApply = useCallback((filters) => {
+        setAppliedFilters(filters);
+        setCurrentPage(1);
+    }, []);
+
+    const clearCatalogFilters = useCallback(() => {
+        setAppliedFilters(null);
+        setCurrentPage(1);
+    }, []);
 
     const handleClearFilters = useCallback(() => {
+        setAppliedFilters(null);
+        setFilterResetKey((key) => key + 1);
         setCurrentPage(1);
         const params = new URLSearchParams(searchParams.toString());
         params.delete('search');
@@ -313,14 +392,22 @@ export default function BibliotecaClient({ initialSeries = [], lang = 'es' }) {
         }
     }, []);
 
-    // Solo mostrar skeleton si no hay datos SSR Y el hook está cargando
-    const isLoading = isInitialLoad && initialSeries.length === 0;
-    const hasError = spacesError && seriesData.length === 0;
-
     return (
-        <Box className={classes.pageWrapper} bg="var(--page-bg)" c="var(--text-color)" mih="100vh">
+        <Box component="main" className={classes.pageWrapper} bg="var(--page-bg)" c="var(--text-color)" mih="100vh">
             <Container size="lg" py="sm" className="siteContainer">
                 <Header lang={lang} />
+
+                <section className={classes.catalogIntro}>
+                    <h1>{lang === 'en' ? 'Manhwa library in English' : 'Biblioteca de manhwas en español'}</h1>
+                    <p>{lang === 'en'
+                        ? 'Explore the Manhwa Imperial catalog by title and use the filters to find a series. Open a series page to read its synopsis and see available chapters.'
+                        : 'Explora el catálogo de Manhwa Imperial por título o usa los filtros para encontrar una serie. En cada ficha puedes leer la sinopsis y consultar los capítulos disponibles.'}</p>
+                    <nav aria-label={lang === 'en' ? 'Browse by genre' : 'Explorar por género'}>
+                        <Link href={getLocalizedPath('/genero/accion', lang)}>{lang === 'en' ? 'Action manhwa' : 'Manhwa de acción'}</Link>
+                        <Link href={getLocalizedPath('/genero/romance', lang)}>{lang === 'en' ? 'Romance manhwa' : 'Manhwa de romance'}</Link>
+                        <Link href={getLocalizedPath('/genero/fantasia', lang)}>{lang === 'en' ? 'Fantasy manhwa' : 'Manhwa de fantasía'}</Link>
+                    </nav>
+                </section>
 
                 {/* Skeleton State - solo si no hay datos SSR */}
                 {isLoading && (
@@ -366,7 +453,6 @@ export default function BibliotecaClient({ initialSeries = [], lang = 'es' }) {
                                 <div style={{ flex: 1, minWidth: 0 }}>
                                     {mounted && (
                                         <ChatIA
-                                            ref={chatRef}
                                             onSearch={handleIASearch}
                                             loading={navigatingToIA}
                                             explanation={null}
@@ -374,7 +460,6 @@ export default function BibliotecaClient({ initialSeries = [], lang = 'es' }) {
                                         />
                                     )}
                                 </div>
-                                <FiltersPanel onApply={handleFilterApply} />
                             </div>
                         </Stack>
                         {!navigatingToIA && !querySearch && (
@@ -391,15 +476,22 @@ export default function BibliotecaClient({ initialSeries = [], lang = 'es' }) {
                         )}
 
                         {/* Manhwa Grid */}
-                        {paginatedSeries.length > 0 ? (
-                            <Stack gap="sm">
-                                <Group ref={gridTopRef} justify="space-between">
-                                    <Group gap="xs">
-                                        <IconBook size={22} className={classes.sectionIcon} />
-                                        <Text size="lg" fw={700}>{t.imperialCatalog}</Text>
-                                    </Group>
+                        <Stack gap="sm">
+                                <Group ref={gridTopRef} justify="space-between" className={classes.catalogHeader}>
+                                    <div ref={catalogTabsRef} className={classes.catalogTabs} role="tablist" aria-label={lang === 'en' ? 'Catalog order' : 'Orden del catálogo'}>
+                                        {[['for-you', lang === 'en' ? 'For you' : 'Para ti'], ['new', lang === 'en' ? 'New' : 'Nuevos']].map(([tab, label]) => (
+                                            <button key={tab} type="button" role="tab" aria-selected={catalogTab === tab}
+                                                className={catalogTab === tab ? classes.catalogTabActive : classes.catalogTab}
+                                                onClick={() => { setCatalogTab(tab); setCurrentPage(1); }}>{label}</button>
+                                        ))}
+                                        <span ref={catalogIndicatorRef} className={classes.catalogTabIndicator} aria-hidden="true" />
+                                    </div>
+                                    <div className={classes.catalogFilters}>
+                                        <FiltersPanel key={filterResetKey} onApply={handleFilterApply} onClear={clearCatalogFilters} />
+                                    </div>
                                 </Group>
 
+                                {paginatedSeries.length > 0 ? (<>
                                 <div className={classes.gridReleases}>
                                     {paginatedSeries.map((series, index) => (
                                         <div key={series.slug || series.id} className={classes.releaseCard}>
@@ -408,7 +500,7 @@ export default function BibliotecaClient({ initialSeries = [], lang = 'es' }) {
                                                     <span className={classes.chapterBadge}>
                                                         {getSeriesChapterCount(series)} {t.chaptersShort}
                                                     </span>
-                                                    <span className={homeStyles.statusBadge}>
+                                                    <span className={`${homeStyles.statusBadge} ${classes.mobileTypeBadge}`}>
                                                         {getSeriesTypeLabel(series)}
                                                     </span>
                                                     <ManhwaCover
@@ -423,7 +515,7 @@ export default function BibliotecaClient({ initialSeries = [], lang = 'es' }) {
                                                         alt={t.coverAlt.replace('{title}', series.title)}
                                                         className={classes.popularImg}
                                                         priority={currentPage === 1 && index < 8}
-                                                        sizes="(max-width: 480px) 45vw, (max-width: 768px) 30vw, (max-width: 1200px) 22vw, 200px"
+                                                        sizes="(max-width: 600px) 30vw, (max-width: 768px) 30vw, (max-width: 1200px) 22vw, 200px"
                                                     />
                                                     <div className={classes.releaseOverlay}>
                                                         <h3 className={classes.releaseTitle}>{series.title}</h3>
@@ -445,14 +537,13 @@ export default function BibliotecaClient({ initialSeries = [], lang = 'es' }) {
                                         />
                                     </Center>
                                 )}
-                            </Stack>
-                        ) : (
+                                </>) : (
                             <Transition mounted={paginatedSeries.length === 0} transition="pop" duration={400}>
                                 {(styles) => (
                                     <Card p="xl" radius="lg" bg="rgba(255,255,255,0.02)" style={{ ...styles, textAlign: 'center', border: '1px dashed var(--border-subtle)' }}>
                                         <Stack align="center" gap="sm">
-                                            <Text fw={600}>{t.noMatches}</Text>
-                                            <Text size="sm" c="dimmed">{t.noMatchesHint}</Text>
+                                            <Text fw={600}>{appliedFilters ? (lang === 'en' ? 'No series match these filters' : 'No hay obras con estos filtros') : t.noMatches}</Text>
+                                            <Text size="sm" c="dimmed">{appliedFilters ? (lang === 'en' ? 'Try adjusting or clearing the filters.' : 'Prueba a cambiar o limpiar los filtros.') : t.noMatchesHint}</Text>
                                             <Button variant="light" color="cyan" radius="md" onClick={handleClearFilters}>
                                                 {t.resetLibrary}
                                             </Button>
@@ -461,6 +552,7 @@ export default function BibliotecaClient({ initialSeries = [], lang = 'es' }) {
                                 )}
                             </Transition>
                         )}
+                        </Stack>
                     </Stack>
                 )}
             </Container>

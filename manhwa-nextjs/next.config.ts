@@ -4,6 +4,7 @@ import path from 'node:path'
 const isDevelopment = process.env.NODE_ENV !== 'production'
 
 const nextConfig: NextConfig = {
+  htmlLimitedBots: /.*/,
   output: 'standalone',
   distDir: process.env.NEXT_BUILD_DIST_DIR || '.next',
   // Publica mapas de los bundles del navegador para facilitar el diagnóstico

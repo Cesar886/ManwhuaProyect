@@ -1,10 +1,13 @@
 import { Container, Skeleton, Stack, Box, Group } from '@mantine/core';
 import { PremiumSkeletonGrid } from '@/components/PremiumSkeleton';
+import Header from '@/components/Header';
 import styles from './loading.module.css';
 
 export default function Loading() {
   return (
-    <div className={styles.pageWrapper}>
+    <>
+      <Header />
+      <div className={styles.pageWrapper}>
       <Container size="lg" py="xl">
         {/* Section 1: Colección */}
         <Box mb="3rem">
@@ -92,6 +95,7 @@ export default function Loading() {
           </div>
         </Box>
       </Container>
-    </div>
+      </div>
+    </>
   );
 }

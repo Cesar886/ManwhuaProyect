@@ -11,7 +11,7 @@ export function canonicalGenreSlug(value) {
 export const CANONICAL_GENRE_SLUGS = new Set([
   'accion', 'romance', 'fantasia', 'drama', 'comedia', 'escolar',
   'artes-marciales', 'terror', 'ciencia-ficcion', 'aventura',
-  'supernatural', 'misterio', 'historico', 'venganza', 'isekai', 'sistema',
+  'supernatural', 'misterio', 'historico', 'venganza', 'isekai', 'sistema', 'webtoon',
 ])
 
 export function canonicalGenrePathname(pathname) {

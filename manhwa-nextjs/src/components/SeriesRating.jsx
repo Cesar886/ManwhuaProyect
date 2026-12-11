@@ -148,7 +148,6 @@ export default function SeriesRating({
     try {
       // Usar apiUrl para construir la URL correcta al backend
       const url = apiUrl(`series/${slug}/rate`);
-      console.log('Rating series at:', url);
 
       const response = await fetch(url, {
         method: 'POST',

@@ -1,5 +1,5 @@
-import LoadingSpinner from '@/components/LoadingSpinner'
+import RouteLoading from '@/components/RouteLoading'
 
 export default function EnLoading() {
-  return <LoadingSpinner fullscreen />
+  return <RouteLoading />
 }

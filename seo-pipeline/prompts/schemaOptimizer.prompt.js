@@ -1,3 +1,4 @@
+
 /**
  * IMPERIAL-AGENT v3: Prompt para optimizacion de Schema Markup
  */

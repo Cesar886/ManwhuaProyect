@@ -62,7 +62,7 @@ export const metadata = {
     type: 'website',
     locale: 'es_MX',
     url: '/',
-    siteName: 'Manhwa Imperial · By AI Imperial',
+    siteName: 'Manhwa Imperial',
     title: 'Manhwa Imperial — Leer manhwa en español',
     description: 'Explora el catálogo de manhwa en español por géneros, títulos y novedades.',
     images: [
@@ -205,7 +205,7 @@ export default function RootLayout({ children }) {
               "itemListElement": [{
                 "@type": "ListItem",
                 "position": 1,
-                "name": "Manhwa & Webtoons",
+                "name": "Manhwa Imperial",
                 "item": "https://manhwa.website"
               }]
             })

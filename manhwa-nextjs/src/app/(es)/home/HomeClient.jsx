@@ -346,6 +346,10 @@ function InitialSeriesLinks({ title, series, className }) {
 export default function HomeClient({ initialSeries = [], initialRecent = [], initialPopular = [], lang: propLang }) {
   const { lang: detectedLang, t } = useLang();
   const lang = propLang || detectedLang;
+  const homeSeoTitle = lang === 'en' ? t.home.h1 : 'Manhwa Imperial: manhwa web en español'
+  const homeSeoIntro = lang === 'en'
+    ? 'Explore the catalog by title, genre, popular picks and recent updates.'
+    : 'Manhwa Imperial reúne series de manhwa para explorar en español. Busca un título, recorre el catálogo por género y descubre las lecturas populares o las actualizaciones recientes. En la ficha de cada serie puedes consultar su sinopsis y los capítulos disponibles.'
   const activeOwnerAnnouncements = ownerAnnouncements.filter((announcement) =>
     !announcement.expiresAt || Date.now() <= new Date(announcement.expiresAt).getTime()
   )
@@ -981,11 +985,8 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
 
   const heroSeries = isSurpriseSlide ? null : (realHeroPool[heroIndex] || null)
   const heroSynopsis = getSeriesSynopsis(heroSeries, lang)
-  const inferredOniCover = heroSeries?.slug
-    ? `https://oni.ntr-files.online/public/archivos/mangas/${encodeURIComponent(heroSeries.slug)}/cover.jpg`
-    : ''
   const heroCover = heroSeries
-    ? normalizeImageUrl(heroSeries.cover_url || heroSeries.cover_url_web || heroSeries.cover_url_tmo || heroSeries.cover_url_oni || heroSeries.coverUrl || heroSeries.coverUrlWeb || heroSeries.coverUrlTmo || heroSeries.coverUrlOni || heroSeries.cover || inferredOniCover) || ''
+    ? normalizeImageUrl(heroSeries.cover_url || heroSeries.cover_url_web || heroSeries.cover_url_tmo || heroSeries.cover_url_oni || heroSeries.coverUrl || heroSeries.coverUrlWeb || heroSeries.coverUrlTmo || heroSeries.coverUrlOni || heroSeries.cover) || ''
     : ''
   // La portada se muestra a ~239 px en escritorio; 256 px cubre esa caja
   // sin descargar la variante de 384 px en pantallas de densidad normal.
@@ -1024,12 +1025,13 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
         <main className={styles.content}>
           <Header title={t.common.home} lang={lang} />
           <header className={styles.seoHeader}>
-            <h1 className={styles.seoH1}>Leer manhwa en español</h1>
-            <p className={styles.seoIntro}>Explora el catálogo por títulos, géneros y selecciones de lectura.</p>
+            <h1 className={styles.seoH1}>{homeSeoTitle}</h1>
+            <p className={styles.seoIntro}>{homeSeoIntro}</p>
             <nav aria-label="Explorar Manhwa Imperial" className={styles.seoLinks}>
-              <Link href="/biblioteca">Biblioteca</Link>
-              <Link href="/ranking/series">Populares</Link>
-              <Link href="/genero/accion">Géneros</Link>
+              <Link href={getLocalizedPath('/biblioteca', lang)}>{lang === 'en' ? 'Manhwa library' : 'Biblioteca de manhwas'}</Link>
+              <Link href="/ranking/series">{lang === 'en' ? 'Popular manhwa' : 'Manhwas populares'}</Link>
+              <Link href={getLocalizedPath('/genero/accion', lang)}>{lang === 'en' ? 'Action manhwa' : 'Manhwa de acción'}</Link>
+              <Link href={getLocalizedPath('/genero/romance', lang)}>{lang === 'en' ? 'Romance manhwa' : 'Manhwa de romance'}</Link>
             </nav>
           </header>
 
@@ -1082,7 +1084,7 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
             {heroCover && !isSurpriseSlide && (
               <div className={styles.heroBgLayers} aria-hidden="true">
                 <div className={styles.heroBgBlur}>
-                  <ManhwaCover src={heroSeries} fallbackSrc={[heroSeries.cover_url_web, heroSeries.cover_url_tmo, heroSeries.cover_url_oni, heroSeries.coverUrlWeb, heroSeries.coverUrlTmo, heroSeries.coverUrlOni, ...(homeCoversBySlug.get(String(heroSeries.slug)) || []), inferredOniCover].map(normalizeImageUrl).filter(Boolean)} slug={heroSeries.slug} alt="" className={styles.heroBgImage} priority />
+                  <ManhwaCover src={heroSeries} fallbackSrc={[heroSeries.cover_url_web, heroSeries.cover_url_tmo, heroSeries.cover_url_oni, heroSeries.coverUrlWeb, heroSeries.coverUrlTmo, heroSeries.coverUrlOni, ...(homeCoversBySlug.get(String(heroSeries.slug)) || [])].map(normalizeImageUrl).filter(Boolean)} slug={heroSeries.slug} alt="" className={styles.heroBgImage} priority />
                 </div>
               </div>
             )}
@@ -1198,7 +1200,7 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
                   </div>
 
                   <Link href={getLocalizedPath(`/manhwa/${heroSeries.slug}`, lang)} className={styles.heroCoverWrap} tabIndex={-1}>
-                    <ManhwaCover src={heroSeries} fallbackSrc={[heroSeries.cover_url_web, heroSeries.cover_url_tmo, heroSeries.cover_url_oni, heroSeries.coverUrlWeb, heroSeries.coverUrlTmo, heroSeries.coverUrlOni, ...(homeCoversBySlug.get(String(heroSeries.slug)) || []), inferredOniCover].map(normalizeImageUrl).filter(Boolean)} slug={heroSeries.slug} alt={getImageAlt.cover(heroSeries.title, lang)} className={styles.heroCoverImg} priority sizes="(max-width: 640px) 130px, (max-width: 1024px) 160px, 270px" />
+                    <ManhwaCover src={heroSeries} fallbackSrc={[heroSeries.cover_url_web, heroSeries.cover_url_tmo, heroSeries.cover_url_oni, heroSeries.coverUrlWeb, heroSeries.coverUrlTmo, heroSeries.coverUrlOni, ...(homeCoversBySlug.get(String(heroSeries.slug)) || [])].map(normalizeImageUrl).filter(Boolean)} slug={heroSeries.slug} alt={getImageAlt.cover(heroSeries.title, lang)} className={styles.heroCoverImg} priority sizes="(max-width: 640px) 130px, (max-width: 1024px) 160px, 270px" />
                     <div className={styles.heroCoverGlow} style={{ backgroundImage: `url(${heroBackgroundCover})` }} />
                   </Link>
                 </>
@@ -1751,14 +1753,13 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
 
         <section className={styles.seoBottomContent} aria-label="Explorar el catálogo de manhwa">
           <header className={styles.seoHeader}>
-            <h1 className={styles.seoH1}>{t.home.h1}</h1>
-            <p className={styles.seoIntro}>
-              Lee manhwa en español y explora el catálogo por títulos, géneros y selecciones de lectura.
-            </p>
+            <h1 className={styles.seoH1}>{homeSeoTitle}</h1>
+            <p className={styles.seoIntro}>{homeSeoIntro}</p>
             <nav aria-label="Explorar Manhwa Imperial" className={styles.seoLinks}>
-              <Link href="/biblioteca">Biblioteca</Link>
-              <Link href="/ranking/series">Populares</Link>
-              <Link href="/genero/accion">Géneros</Link>
+              <Link href={getLocalizedPath('/biblioteca', lang)}>{lang === 'en' ? 'Manhwa library' : 'Biblioteca de manhwas'}</Link>
+              <Link href="/ranking/series">{lang === 'en' ? 'Popular manhwa' : 'Manhwas populares'}</Link>
+              <Link href={getLocalizedPath('/genero/accion', lang)}>{lang === 'en' ? 'Action manhwa' : 'Manhwa de acción'}</Link>
+              <Link href={getLocalizedPath('/genero/romance', lang)}>{lang === 'en' ? 'Romance manhwa' : 'Manhwa de romance'}</Link>
             </nav>
           </header>
 

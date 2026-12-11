@@ -67,7 +67,7 @@ export async function generateMetadata({ params, searchParams }) {
   const metaData = META_TEMPLATES.genre(genreName)
   
   return {
-    title: metaData.title,
+    title: { absolute: metaData.title },
     description: metaData.description,
     alternates: {
       canonical: `https://manhwa.website/genero/${canonicalSlug}${pageSuffix}`,
@@ -125,7 +125,7 @@ export default async function GenrePage({ params, searchParams }) {
 
   const collectionJsonLd = generateCollectionPageJsonLd(genreName, series, series.length)
   const breadcrumbJsonLd = generateBreadcrumbJsonLd([
-    { name: 'Inicio', url: '/home' },
+    { name: 'Inicio', url: '/' },
     { name: 'Biblioteca de Manhwas', url: '/biblioteca' },
     { name: `Manhwa de ${genreName}`, url: `/genero/${canonicalSlug}` },
   ])
@@ -150,20 +150,11 @@ export default async function GenrePage({ params, searchParams }) {
             {SEO_CONTENT.genre.getH1(genreName)}
           </h1>
           
-          {/* SEO: Párrafo introductorio con keywords */}
+          {/* Introducción específica del género y enlace al catálogo general. */}
           <p className={styles.introText}>
-            {SEO_CONTENT.genre.getDescription(genreName, genreData.description)}
+            Si buscas {genreData.description || `historias de ${genreName.toLowerCase()}`}, explora los manhwas de {genreName.toLowerCase()} de Manhwa Imperial. Abre la ficha de cada serie para conocer su sinopsis y consultar los capítulos disponibles.{' '}
+            <Link href="/biblioteca" className={styles.link}>Ver biblioteca completa</Link>
           </p>
-          
-          {/* SEO: Sección ¿Qué es un Manhwa de [Género]? */}
-          <section className={styles.infoSection}>
-            <h2 className={styles.sectionTitle}>
-              {SEO_CONTENT.genre.getWhatIs(genreName)}
-            </h2>
-            <p className={styles.infoText}>
-              {SEO_CONTENT.genre.getWhatIsText(genreName, genreData.description)}
-            </p>
-          </section>
 
           {totalPages > 1 && (
             <nav aria-label={`Paginación de manhwa de ${genreName}`} className={styles.pagination}>

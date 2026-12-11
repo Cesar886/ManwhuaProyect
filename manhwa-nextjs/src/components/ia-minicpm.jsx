@@ -11,9 +11,6 @@ import { getLocalizedPath } from '@/utils/i18nRoutes';
 import { api } from '@/api/client';
 import './ia-minicpm.css';
 
-const AI_BASE_URL = (process.env.NEXT_PUBLIC_AI_API_URL || 'https://ai.manhwa.website/api/read')
-    .replace('/api/read', '');
-
 const EMPTY_PLACEHOLDER_PHRASES = Object.freeze([]);
 
 // Frases de respaldo si la API aún no tiene datos
@@ -674,7 +671,7 @@ const ChatIA = forwardRef(({ onSearch, loading, explanation, onClear, initialQue
                 const searchQuery = query.trim() || lastSearchedQuery.current;
                 const qParam = searchQuery ? `&q=${encodeURIComponent(searchQuery)}` : '';
                 const response = await fetch(
-                    `${AI_BASE_URL}/api/search-suggestions?lang=${lang}${qParam}`,
+                    `/api/search-suggestions?lang=${lang}${qParam}`,
                     { cache: 'no-store', signal: controller.signal }
                 );
                 if (!response.ok) {
@@ -999,11 +996,10 @@ const ChatIA = forwardRef(({ onSearch, loading, explanation, onClear, initialQue
         return () => clearTimeout(timeoutRef.current);
     }, [phrases, placeholderAnimationActive]);
 
-    // --- Cerrar dropdown al hacer scroll, Escape, o click fuera del wrapper ---
+    // --- Cerrar dropdown con Escape o al hacer click fuera del wrapper ---
     useEffect(() => {
         const closeDropdown = () => setIsFocused(false);
 
-        const handleScroll = () => closeDropdown();
         const handleKeyDown = (e) => { if (e.key === 'Escape') closeDropdown(); };
         const handleClickOutside = (e) => {
             if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
@@ -1011,12 +1007,10 @@ const ChatIA = forwardRef(({ onSearch, loading, explanation, onClear, initialQue
             }
         };
 
-        window.addEventListener('scroll', handleScroll, { passive: true });
         document.addEventListener('keydown', handleKeyDown);
         document.addEventListener('mousedown', handleClickOutside);
 
         return () => {
-            window.removeEventListener('scroll', handleScroll);
             document.removeEventListener('keydown', handleKeyDown);
             document.removeEventListener('mousedown', handleClickOutside);
         };
@@ -1232,11 +1226,11 @@ const ChatIA = forwardRef(({ onSearch, loading, explanation, onClear, initialQue
                         // que el input pierda el foco real (así el teclado móvil se cierra) pero
                         // mantenemos el dropdown abierto.
                         const next = e.relatedTarget;
-                        if (next instanceof Node && wrapperRef.current && wrapperRef.current.contains(next)) {
+                        if (!(next instanceof Node) || wrapperRef.current?.contains(next)) {
                             return;
                         }
-                        // Foco fuera del wrapper (o desconocido): cerrar dropdown con un pequeño
-                        // delay para permitir que clicks en links del dropdown se completen.
+                        // El foco pasó a otro elemento. Los toques fuera se gestionan con
+                        // pointerdown; un blur sin destino también ocurre al desplazar en móvil.
                         setTimeout(() => setIsFocused(false), 150);
                     }}
                     className="ia-input"

@@ -195,6 +195,7 @@
     overflow: hidden;
     max-height: 380px;
     overflow-y: auto;
+    overscroll-behavior-y: contain;
 
     /* Sombra premium adaptada al tema */
     box-shadow:

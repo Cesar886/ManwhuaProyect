@@ -8,7 +8,7 @@ import { extractSeries, fetchInternalJson } from '@/lib/seo/serverFetch'
 export const dynamic = 'force-dynamic'
 
 export const metadata = {
-  title: META_TEMPLATES.biblioteca.title,
+  title: { absolute: META_TEMPLATES.biblioteca.title },
   description: META_TEMPLATES.biblioteca.description,
   // SEO: canonical relativo para consistencia con el resto del sitio (metadataBase lo resuelve)
   alternates: {
@@ -57,7 +57,11 @@ export const revalidate = 300
 
 async function getInitialSeries() {
   try {
-    const result = await fetchInternalJson('/spaces/manhwas', { revalidate: 300, requireNonEmpty: true })
+    const result = await fetchInternalJson('/spaces/manhwas', {
+      revalidate: 300,
+      requireNonEmpty: true,
+      noStore: process.env.NODE_ENV === 'development',
+    })
     return extractSeries(result)
   } catch (error) {
     // Keep the route usable when the catalog API is temporarily unavailable.
@@ -74,13 +78,13 @@ export default async function BibliotecaPage() {
 
   // SEO: JSON-LD schemas para crawlers
   const breadcrumbJsonLd = generateBreadcrumbJsonLd([
-    { name: 'Inicio', url: '/home' },
+    { name: 'Inicio', url: '/' },
     { name: 'Biblioteca de Manhwas', url: '/biblioteca' },
   ])
   const webPageJsonLd = generateWebPageJsonLd(
     'CollectionPage',
-    'Biblioteca de Manhwas en Español - Catálogo Completo',
-    'Explora nuestra biblioteca completa de manhwas en español. Miles de manhwas disponibles para leer gratis.',
+    META_TEMPLATES.biblioteca.title,
+    META_TEMPLATES.biblioteca.description,
     '/biblioteca'
   )
 

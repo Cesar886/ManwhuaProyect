@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Popover, RangeSlider, Switch } from '@mantine/core';
+import { Modal, RangeSlider, Switch } from '@mantine/core';
 import {
   IconAdjustmentsHorizontal, IconX, IconFilter,
   IconChevronDown, IconSortAscending, IconCircleDot,
@@ -82,286 +82,21 @@ function Section({ icon, title, count, expanded, onToggle, children }) {
 }
 
 /* ─── componente principal ───────────────────────────── */
-/* ─── buildQuery: convierte filtros en lenguaje natural optimizado para IA semántica ── */
-function buildQuery({ orden, estado, tipos, demografias, generos, tags, anios, score, caps, origen, idioma, opciones, actualizacion }) {
-
-  // ── helpers ───────────────────────────────────────────────────────────────
-  const joinNatural = (arr, conj = 'y') => {
-    if (!arr.length) return '';
-    if (arr.length === 1) return arr[0];
-    return arr.slice(0, -1).join(', ') + ` ${conj} ` + arr[arr.length - 1];
-  };
-  const has = (...items) => items.some(i => generos.includes(i) || tags.includes(i));
-
-  // ── 1. Tipo, origen y demografía ─────────────────────────────────────────
-  const TIPO_MAP = {
-    Manhwa: 'manhwa', Manga: 'manga', Manhua: 'manhua',
-    Webtoon: 'webtoon', Comic: 'cómic', Novela: 'novela ligera',
-  };
-  const ORIGEN_MAP = {
-    Corea: 'coreano', Japón: 'japonés', China: 'chino',
-    HK: 'hongkonés', Occidente: 'occidental', Otro: 'de origen indie',
-  };
-  const DEMO_MAP = {
-    Shounen: 'shounen',
-    Shoujo:  'shoujo',
-    Seinen:  'seinen',
-    Josei:   'josei',
-    'All Ages': 'para todo público',
-  };
-
-  const origenClean = origen.map(o => o.replace(/^\S+\s*/, '').trim());
-  const tipoStr  = tipos.length      ? joinNatural(tipos.map(t => TIPO_MAP[t] ?? t.toLowerCase()), 'o')      : null;
-  const origStr  = origenClean.length ? joinNatural(origenClean.map(o => ORIGEN_MAP[o] ?? o.toLowerCase()), 'o') : null;
-  const demoStr  = demografias.length ? joinNatural(demografias.map(d => DEMO_MAP[d]  ?? d.toLowerCase()), 'o')  : null;
-
-  // Sujeto compuesto: "manhwa coreano seinen" / "manga o manhwa"
-  const sujetoBase = tipoStr ?? 'manhwa';
-  const sujetoDesc = [origStr, demoStr].filter(Boolean).join(', ');
-  const sujeto = sujetoDesc ? `${sujetoBase} ${sujetoDesc}` : sujetoBase;
-
-  // ── 2. Combinaciones de géneros con sinergias detectadas ─────────────────
-  // Detectar combos conocidos para generar frases más ricas
-  const SINERGIAS = [
-    { check: () => has('Acción','Aventura') && has('Sistema','Mazmorras','Gremio','Overpowered'),
-      frase: 'de fantasía de acción con sistema de progresión, cazadores, mazmorras y un protagonista que se vuelve imparable' },
-    { check: () => has('Romance') && has('Fantasía') && (has('Nobleza','Contrato','Villana') || demografias.includes('Josei') || demografias.includes('Shoujo')),
-      frase: 'de romance de fantasía ambientado en la nobleza, con protagonistas en un contrato o relación compleja' },
-    { check: () => has('Acción') && has('Venganza') && has('Regresión'),
-      frase: 'de acción y venganza donde el protagonista regresa al pasado para reescribir su destino' },
-    { check: () => has('Murim') && (has('Acción','Artes Marciales') || has('Cultivación')),
-      frase: 'de artes marciales en el mundo del Murim, con cultivación de energía interna y peleas de alto nivel' },
-    { check: () => has('Psicológico','Thriller') && has('Horror','Misterio'),
-      frase: 'de terror psicológico y thriller, con atmósfera oscura y giros perturbadores' },
-    { check: () => has('Isekai','Reencarnación') && has('Romance'),
-      frase: 'isekai romántico donde el protagonista se reencarna en otro mundo con elementos de romance y fantasía' },
-    { check: () => has('Comedia') && has('Slice of Life') && !has('Acción','Aventura'),
-      frase: 'de comedia ligera y slice of life, con situaciones cotidianas divertidas y personajes carismáticos' },
-    { check: () => has('Horror','Sobrenatural') && has('Acción'),
-      frase: 'de acción sobrenatural con criaturas oscuras, exorcismos o poderes demoníacos' },
-  ];
-
-  let generoFrase = null;
-  for (const sin of SINERGIAS) {
-    if (sin.check()) { generoFrase = sin.frase; break; }
-  }
-
-  // Sin sinergia detectada: construir frase genérica limpia
-  if (!generoFrase && generos.length) {
-    const gl = generos.map(g => g.toLowerCase());
-    generoFrase = gl.length === 1
-      ? `de ${gl[0]}`
-      : `de ${joinNatural(gl)}`;
-  }
-
-  // ── 3. Tags → tropos narrativos descriptivos ──────────────────────────────
-  const TAG_MAP = {
-    Sistema:             'sistema de niveles / habilidades',
-    Regresión:           'protagonista que regresa al pasado (regresión)',
-    Reencarnación:       'reencarnación en otro mundo o cuerpo',
-    Overpowered:         'protagonista extremadamente poderoso desde el inicio o que escala muy rápido',
-    Murim:               'mundo del Murim (artes marciales coreanas)',
-    Gremio:              'gremios de aventureros o cazadores',
-    Mazmorras:           'mazmorras, raids y portales',
-    Monstruos:           'criaturas, bestias y monstruos que combatir',
-    Venganza:            'historia de venganza implacable',
-    Magia:               'magia y hechizos como elemento central',
-    Espadas:             'combate con espadas y armas blancas',
-    Apocalipsis:         'mundo post-apocalíptico o en el fin del mundo',
-    Villana:             'protagonista femenina que es la villana de la historia',
-    Contrato:            'contrato matrimonial, de trabajo o pacto entre personajes',
-    'Protagonista frío': 'protagonista de carácter frío, distante e impasible',
-    Cultivación:         'cultivación de energía vital (qi/mana interno)',
-    Nobleza:             'nobleza, aristocracia y política de corte en mundo de fantasía',
-    Torre:               'torre que los personajes deben escalar piso a piso',
-    Academia:            'academia de magia, cazadores o combate donde estudian los personajes',
-    Vampiros:            'vampiros y criaturas de la noche',
-    Demonios:            'demonios, señores oscuros y el inframundo',
-    Dioses:              'dioses, constelaciones o seres supremos que intervienen en la trama',
-  };
-
-  // Agrupar tags que se combinan bien juntos para no repetir "con X, con Y, con Z"
-  const tagDescriptions = tags.map(t => TAG_MAP[t] ?? t);
-
-  // Si la sinergia de géneros ya cubre algunos tags, evitar redundancia
-  const tagsFiltrados = generoFrase && (
-    (generoFrase.includes('sistema') && tags.includes('Sistema')) ||
-    (generoFrase.includes('regresa') && tags.includes('Regresión')) ||
-    (generoFrase.includes('mazmorra') && tags.includes('Mazmorras')) ||
-    (generoFrase.includes('venganza') && tags.includes('Venganza')) ||
-    (generoFrase.includes('Murim') && tags.includes('Murim')) ||
-    (generoFrase.includes('nobleza') && tags.includes('Nobleza')) ||
-    (generoFrase.includes('reencarna') && tags.includes('Reencarnación')) ||
-    (generoFrase.includes('contrato') && tags.includes('Contrato'))
-  ) ? tagDescriptions.filter((_, i) => {
-    const t = tags[i];
-    const covered = ['Sistema','Regresión','Mazmorras','Venganza','Murim','Nobleza','Reencarnación','Contrato'];
-    return !covered.includes(t) || !generoFrase.toLowerCase().includes(TAG_MAP[t]?.split(' ')[0]?.toLowerCase() ?? '___');
-  }) : tagDescriptions;
-
-  const tagStr = tagsFiltrados.length
-    ? `con los tropos: ${joinNatural(tagsFiltrados)}`
-    : null;
-
-  // ── 4. Estado de publicación ──────────────────────────────────────────────
-  const ESTADO_MAP = {
-    en_emision: 'que esté actualmente en emisión (salen capítulos nuevos regularmente)',
-    completado: 'que esté completamente terminado (historia cerrada y sin más capítulos)',
-    en_pausa:   'que esté en hiatus o pausa temporal',
-    cancelado:  'que haya sido cancelado antes de terminar',
-    proximo:    'que esté anunciado y próximo a publicarse',
-  };
-  const estadoStr = ESTADO_MAP[estado] ?? null;
-
-  // ── 5. Época / año de publicación ─────────────────────────────────────────
-  const anioStr = (() => {
-    const [min, max] = anios;
-    if (min === 2000 && max === 2025) return null;
-    if (min === 2000) return max <= 2010
-      ? 'publicado en la era clásica (anterior a 2010)'
-      : `publicado antes de ${max}`;
-    if (max === 2025) return min >= 2022
-      ? 'muy reciente, publicado en los últimos años (2022 en adelante)'
-      : min >= 2018
-      ? `moderno, publicado a partir de ${min}`
-      : `publicado a partir de ${min}`;
-    if (max - min <= 4) return `publicado entre ${min} y ${max}`;
-    return `publicado durante el período ${min}–${max}`;
-  })();
-
-  // ── 6. Calidad / puntuación ───────────────────────────────────────────────
-  const scoreStr = (() => {
-    const [sMin, sMax] = score;
-    if (sMin === 0 && sMax === 10) return null;
-    if (sMin >= 9.0)  return 'con puntuación perfecta o casi perfecta, considerado una joya absoluta del género';
-    if (sMin >= 8.5)  return 'con puntuación muy alta (8.5+), altamente recomendado por la comunidad';
-    if (sMin >= 8.0)  return 'bien valorado, con nota superior a 8 en comunidades de lectores';
-    if (sMin >= 7.5)  return 'con buena puntuación (7.5+), recomendable según la comunidad';
-    if (sMin >= 7.0)  return 'con puntuación sólida, entretenido y bien recibido';
-    if (sMin >= 6.0)  return 'de calidad decente, aunque no necesariamente popular';
-    if (sMax <= 5.0)  return 'con puntuación baja, posiblemente un guilty pleasure o desconocido';
-    return `con puntuación entre ${sMin.toFixed(1)} y ${sMax.toFixed(1)}`;
-  })();
-
-  // ── 7. Extensión / número de capítulos ───────────────────────────────────
-  const capsStr = (() => {
-    const [cMin, cMax] = caps;
-    if (cMin === 1 && cMax === 500) return null;
-    if (cMax <= 20)  return 'de lectura muy corta (menos de 20 capítulos), ideal para terminar rápido';
-    if (cMax <= 50)  return 'de historia corta (menos de 50 capítulos)';
-    if (cMax <= 100) return 'de extensión media-corta (hasta 100 capítulos)';
-    if (cMin >= 300) return 'épico y extenso, con más de 300 capítulos para sumergirse largo tiempo';
-    if (cMin >= 200) return 'largo, con más de 200 capítulos, ideal para una inmersión profunda';
-    if (cMin >= 100) return 'con más de 100 capítulos, suficiente para enganchar bien';
-    if (cMax <= 200) return 'de extensión moderada, entre 50 y 200 capítulos';
-    return `con entre ${cMin} y ${cMax >= 500 ? '500 o más' : cMax} capítulos`;
-  })();
-
-  // ── 8. Idioma y extras de plataforma ─────────────────────────────────────
-  const idiomaStr = idioma.length
-    ? `disponible en ${joinNatural(idioma.map(l => l.toLowerCase()))}`
-    : null;
-
-  const OPCIONES_MAP = {
-    'Solo con portada':       'con portada oficial publicada',
-    'Solo completados':       'completamente terminado',
-    'Excluir hiatus':         'sin hiatus, con publicación continua',
-    'Nuevos esta semana':     'con capítulos lanzados esta misma semana',
-    'Traducción al español':  'con traducción al español disponible',
-    'Populares (+1k vistas)': 'popular, con más de mil lectores activos',
-    'Full color':             'con arte en full color (no en blanco y negro)',
-    'Formato vertical':       'en formato webtoon vertical (scroll continuo)',
-  };
-  const opcionesStr = opciones.length
-    ? joinNatural(opciones.map(o => OPCIONES_MAP[o] ?? o))
-    : null;
-
-  // ── 9. Frecuencia de actualización ────────────────────────────────────────
-  const ACTUALIZACION_MAP = {
-    hoy:         'actualizado hoy mismo (capítulo fresco)',
-    esta_semana: 'con capítulo nuevo esta semana',
-    este_mes:    'con actividad reciente este mes',
-    ultimos_3:   'activo en los últimos 3 meses',
-    este_anio:   'publicado o actualizado a lo largo de este año',
-  };
-  const actualizacionStr = ACTUALIZACION_MAP[actualizacion] ?? null;
-
-  // ── 10. Preferencia de orden → cierre de frase ───────────────────────────
-  const ORDEN_CIERRE = {
-    'Más populares':  'priorizando los más populares y conocidos',
-    'Más recientes':  'priorizando los lanzamientos más recientes',
-    'Más valorados':  'priorizando los mejor valorados por la comunidad lectora',
-    'Más capítulos':  'priorizando los que tienen mayor cantidad de capítulos',
-    'Actualizados':   'priorizando los que se actualizan con más frecuencia',
-  };
-  const ordenStr = ORDEN_CIERRE[orden] ?? null;
-
-  // ── 11. Contexto de vibes: mood general basado en géneros + tags ──────────
-  const vibeStr = (() => {
-    if (has('Horror','Psicológico','Thriller') && !has('Romance','Comedia'))
-      return 'La historia debe tener un tono oscuro, perturbador y con tensión constante.';
-    if (has('Comedia','Slice of Life') && !has('Acción','Horror'))
-      return 'Busco algo ligero, divertido y con buen humor, que se pueda leer sin demasiado drama.';
-    if (has('Romance') && has('Drama') && !has('Acción'))
-      return 'Quiero una historia con mucho desarrollo emocional, relaciones complejas y tensión romántica bien construida.';
-    if (has('Acción') && has('Overpowered','Sistema') && !has('Romance'))
-      return 'Que tenga secuencias de acción intensas, escala de poder progresiva y momentos donde el protagonista demuestra su poderío.';
-    if (has('Misterio','Thriller') && has('Sobrenatural'))
-      return 'Busco una historia con misterios sobrenaturales, giros inesperados y una atmósfera que genere intriga.';
-    return null;
-  })();
-
-  // ── 12. Ensamblado final en bloques de oraciones ──────────────────────────
-  const hayContenido = [generoFrase, tagStr, estadoStr, anioStr, scoreStr,
-                        capsStr, idiomaStr, opcionesStr, actualizacionStr].some(Boolean);
-
-  if (!hayContenido) {
-    const cierreOrden = ordenStr ? `, ${ordenStr}` : '';
-    return `Recomiéndame los mejores ${sujeto} del catálogo${cierreOrden}. Dame títulos icónicos, bien valorados y que valga la pena leer.`;
-  }
-
-  // Bloque principal: sujeto + género
-  const bloqueIdentidad = generoFrase
-    ? `Recomiéndame ${sujeto} ${generoFrase}.`
-    : `Recomiéndame ${sujeto}.`;
-
-  // Bloque de tropos
-  const bloqueTropos = tagStr ? `${tagStr}.` : null;
-
-  // Bloque de contexto / condiciones
-  const condiciones = [estadoStr, anioStr, scoreStr, capsStr, idiomaStr, opcionesStr, actualizacionStr].filter(Boolean);
-  const bloqueCondiciones = condiciones.length
-    ? `Que sea ${joinNatural(condiciones)}.`
-    : null;
-
-  // Bloque de preferencia de orden
-  const bloqueOrden = ordenStr ? `En los resultados, ${ordenStr}.` : null;
-
-  // Bloque de vibe/atmósfera
-  const bloqueVibe = vibeStr ?? null;
-
-  const parrafo = [bloqueIdentidad, bloqueTropos, bloqueCondiciones, bloqueOrden, bloqueVibe]
-    .filter(Boolean)
-    .join(' ');
-
-  return parrafo;
-}
-
-export default function FiltersPanel({ onApply } = {}) {
+export default function FiltersPanel({ onApply, onClear } = {}) {
   const [opened, setOpened]   = useState(false);
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
 
   /* filter state */
-  const [orden,         setOrden]         = useState('Más populares');
+  const [orden,         setOrden]         = useState('Según la pestaña');
   const [estado,        setEstado]        = useState('todos');
   const [tipos,         setTipos]         = useState([]);
   const [demografias,   setDemografias]   = useState([]);
   const [generos,       setGeneros]       = useState([]);
   const [tags,          setTags]          = useState([]);
-  const [anios,         setAnios]         = useState([2000, 2025]);
-  const [score,         setScore]         = useState([7, 10]);
-  const [caps,          setCaps]          = useState([10, 500]);
+  const [anios,         setAnios]         = useState([2000, new Date().getFullYear()]);
+  const [score,         setScore]         = useState([0, 10]);
+  const [caps,          setCaps]          = useState([1, 500]);
   const [origen,        setOrigen]        = useState([]);
   const [idioma,        setIdioma]        = useState([]);
   const [opciones,      setOpciones]      = useState([]);
@@ -380,12 +115,12 @@ export default function FiltersPanel({ onApply } = {}) {
 
   /* active filter count */
   const counts = {
-    orden:        orden !== 'Más populares' ? 1 : 0,
+    orden:        orden !== 'Según la pestaña' ? 1 : 0,
     estado:       estado !== 'todos' ? 1 : 0,
     tipo:         tipos.length + demografias.length,
     generos:      generos.length,
     tags:         tags.length,
-    rangos:       (anios[0]!==2000||anios[1]!==2025?1:0) + (score[0]!==0||score[1]!==10?1:0) + (caps[0]!==1||caps[1]!==500?1:0),
+    rangos:       (anios[0]!==2000||anios[1]!==new Date().getFullYear()?1:0) + (score[0]!==0||score[1]!==10?1:0) + (caps[0]!==1||caps[1]!==500?1:0),
     avanzado:     origen.length + idioma.length + opciones.length,
     actualizacion:actualizacion !== 'cualquier_fecha' ? 1 : 0,
   };
@@ -393,7 +128,7 @@ export default function FiltersPanel({ onApply } = {}) {
 
   /* active filter chips for the strip */
   const activeChips = [
-    ...(orden !== 'Más populares' ? [{ label: orden, clear: () => setOrden('Más populares') }] : []),
+    ...(orden !== 'Según la pestaña' ? [{ label: orden, clear: () => setOrden('Según la pestaña') }] : []),
     ...(estado !== 'todos' ? [{ label: ESTADOS.find(e=>e.value===estado)?.label, clear: () => setEstado('todos') }] : []),
     ...tipos.map(t    => ({ label: t, clear: () => toggleArr(tipos, setTipos, t) })),
     ...demografias.map(d => ({ label: d, clear: () => toggleArr(demografias, setDemografias, d) })),
@@ -405,9 +140,9 @@ export default function FiltersPanel({ onApply } = {}) {
   ];
 
   const handleClear = () => {
-    setOrden('Más populares'); setEstado('todos');
+    setOrden('Según la pestaña'); setEstado('todos');
     setTipos([]); setDemografias([]); setGeneros([]); setTags([]);
-    setAnios([2000,2025]); setScore([0,10]); setCaps([1,500]);
+    setAnios([2000,new Date().getFullYear()]); setScore([0,10]); setCaps([1,500]);
     setOrigen([]); setIdioma([]); setOpciones([]);
     setActualizacion('cualquier_fecha');
   };
@@ -419,7 +154,7 @@ export default function FiltersPanel({ onApply } = {}) {
     markLabel: { fontSize: '0.65rem', color: 'var(--text-muted,#9ca3af)', marginTop: 4 },
   };
 
-  /* SSR: botón plano sin Popover */
+  /* SSR: botón plano hasta que el modal esté disponible en el cliente */
   if (!mounted) {
     return (
       <button className={classes.filterBtn} aria-label="Abrir filtros">
@@ -430,46 +165,35 @@ export default function FiltersPanel({ onApply } = {}) {
   }
 
   return (
-    <Popover
-      opened={opened}
-      onChange={setOpened}
-      position="bottom-end"
-      offset={8}
-      withArrow
-      arrowSize={10}
-      shadow="xl"
-      radius="md"
-      withinPortal
-      styles={{
-        dropdown: {
-          background: 'var(--modal-bg, rgba(13,13,18,0.98))',
-          border: '1px solid rgba(99,102,241,0.2)',
-          boxShadow: '0 12px 48px rgba(0,0,0,0.6), 0 0 0 1px rgba(99,102,241,0.06)',
-          backdropFilter: 'blur(24px)',
-          padding: 0,
-          width: 400,
-        },
-        arrow: {
-          background: 'rgba(99,102,241,0.08)',
-          borderColor: 'rgba(99,102,241,0.2)',
-        },
-      }}
-    >
-      {/* ── Trigger ── */}
-      <Popover.Target>
-        <button
-          suppressHydrationWarning
-          onClick={() => setOpened(o => !o)}
-          className={classes.filterBtn}
-          aria-label="Abrir filtros"
-        >
-          <IconAdjustmentsHorizontal size={16} stroke={2} className={classes.filterBtnIcon} />
-          <span className={classes.filterBtnText}>Filtros</span>
-        </button>
-      </Popover.Target>
-
-      {/* ── Dropdown ── */}
-      <Popover.Dropdown>
+    <>
+      <button
+        suppressHydrationWarning
+        onClick={() => setOpened(true)}
+        className={classes.filterBtn}
+        aria-label="Abrir filtros"
+        aria-haspopup="dialog"
+        aria-expanded={opened}
+      >
+        <IconAdjustmentsHorizontal size={16} stroke={2} className={classes.filterBtnIcon} />
+        <span className={classes.filterBtnText}>Filtros</span>
+      </button>
+      <Modal
+        opened={opened}
+        onClose={() => setOpened(false)}
+        centered
+        size={380}
+        title="Filtros de búsqueda"
+        withCloseButton={false}
+        padding={0}
+        radius="lg"
+        keepMounted
+        overlayProps={{ backgroundOpacity: 0.55, blur: 3 }}
+        styles={{
+          content: { background: 'var(--modal-bg, #171a24)', border: '1px solid var(--border-subtle, #323746)', overflow: 'hidden', width: 'min(380px, calc(100vw - 48px))', maxHeight: 'calc(100dvh - 80px)' },
+          body: { padding: 0 },
+          header: { display: 'none' },
+        }}
+      >
         <div className={classes.panel}>
 
           {/* Header */}
@@ -509,6 +233,7 @@ export default function FiltersPanel({ onApply } = {}) {
             <Section icon={<IconSortAscending size={13}/>} title="Ordenar por" count={counts.orden} expanded={open.orden} onToggle={()=>toggle('orden')}>
               <div className={classes.ordenGrid}>
                 {[
+                  { value: 'Según la pestaña', icon: <IconLayoutGrid size={14}/> },
                   { value: 'Más populares', icon: <IconFlame size={14}/>      },
                   { value: 'Más recientes', icon: <IconSparkles size={14}/>   },
                   { value: 'Más valorados', icon: <IconStar size={14}/>       },
@@ -619,8 +344,8 @@ export default function FiltersPanel({ onApply } = {}) {
                     </div>
                     <div className={classes.rangeCardRight}>
                       <span className={classes.rangeValueDisplay}>{anios[0]} – {anios[1]}</span>
-                      {(anios[0] !== 2000 || anios[1] !== 2025) && (
-                        <button className={classes.rangeResetBtn} onClick={() => setAnios([2000, 2025])} aria-label="Resetear año">
+                      {(anios[0] !== 2000 || anios[1] !== new Date().getFullYear()) && (
+                        <button className={classes.rangeResetBtn} onClick={() => setAnios([2000, new Date().getFullYear()])} aria-label="Resetear año">
                           <IconX size={10}/>
                         </button>
                       )}
@@ -631,7 +356,7 @@ export default function FiltersPanel({ onApply } = {}) {
                       { label: 'Clásico',    range: [2000, 2010] },
                       { label: 'Consagrado', range: [2010, 2017] },
                       { label: 'Moderno',    range: [2017, 2022] },
-                      { label: 'Reciente',   range: [2022, 2025] },
+                      { label: 'Reciente',   range: [2022, new Date().getFullYear()] },
                     ].map(p => {
                       const active = anios[0] === p.range[0] && anios[1] === p.range[1];
                       return (
@@ -644,9 +369,9 @@ export default function FiltersPanel({ onApply } = {}) {
                     })}
                   </div>
                   <div className={classes.rangeSliderWrap}>
-                    <RangeSlider min={2000} max={2025} step={1} value={anios} onChange={setAnios}
+                    <RangeSlider min={2000} max={new Date().getFullYear()} step={1} value={anios} onChange={setAnios}
                       color="cyan" minRange={1}
-                      marks={[{value:2000,label:'2000'},{value:2012,label:'2012'},{value:2025,label:'2025'}]}
+                      marks={[{value:2000,label:'2000'},{value:2012,label:'2012'},{value:new Date().getFullYear(),label:String(new Date().getFullYear())}]}
                       styles={sliderBase}/>
                   </div>
                 </div>
@@ -826,19 +551,18 @@ export default function FiltersPanel({ onApply } = {}) {
             <button className={classes.applyBtn} onClick={() => {
               setOpened(false);
               if (onApply) {
-                const query = buildQuery({ orden, estado, tipos, demografias, generos, tags, anios, score, caps, origen, idioma, opciones, actualizacion });
-                onApply(query);
+                onApply({ orden, estado, tipos, demografias, generos, tags, anios, score, caps, origen, idioma, opciones, actualizacion });
               }
             }}>
               Aplicar filtros
             </button>
-            <button className={classes.clearBtn} onClick={handleClear}>
+            <button className={classes.clearBtn} onClick={() => { handleClear(); onClear?.(); }}>
               Limpiar todo
             </button>
           </div>
 
         </div>
-      </Popover.Dropdown>
-    </Popover>
+      </Modal>
+    </>
   );
 }

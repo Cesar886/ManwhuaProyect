@@ -3258,14 +3258,66 @@
 }
 
 @media (max-width: 600px) {
+  .ownerAnnouncements {
+    margin: 1rem 0 1.4rem;
+  }
+
+  .ownerAnnouncementsHeading {
+    margin-bottom: 0.6rem;
+  }
+
   .ownerAnnouncementCard {
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    padding: 1rem;
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.6rem;
+    row-gap: 0.35rem;
+    padding: 0.75rem;
+    border-radius: 12px;
+  }
+
+  .ownerAnnouncementIcon {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    width: 34px;
+    height: 34px;
+    font-size: 1.2rem;
+  }
+
+  .ownerAnnouncementBody {
+    display: contents;
+  }
+
+  .ownerAnnouncementBody strong,
+  .ownerAnnouncementBody > span:not(.ownerAnnouncementCode) {
+    grid-column: 2 / -1;
+  }
+
+  .ownerAnnouncementBody strong {
+    font-size: 0.92rem;
+  }
+
+  .ownerAnnouncementBody > span:not(.ownerAnnouncementCode) {
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+
+  .ownerAnnouncementBody > .ownerAnnouncementCode {
+    grid-column: 2;
+    margin-top: 0;
+    padding: 0.2rem 0.45rem;
+    font-size: 0.68rem;
   }
 
   .ownerAnnouncementAction {
-    margin-left: 56px;
+    grid-column: 3;
+    justify-self: end;
+    font-size: 0.75rem;
+  }
+
+  .ownerAnnouncementAction svg {
+    width: 14px;
+    height: 14px;
   }
 }
 

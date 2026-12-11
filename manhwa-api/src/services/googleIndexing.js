@@ -374,7 +374,7 @@ async function notifyChapterPublished(seriesSlug, chapterNumber) {
 async function fetchSitemapUrls() {
     try {
         const response = await axios.get(SITEMAP_URL, {
-            timeout: 15000,
+            timeout: 30000,
             headers: { 'User-Agent': 'ManhwaImperial-Indexer/1.0' }
         });
         const xml = response.data;
@@ -404,7 +404,7 @@ async function parseSitemapIndex(xml) {
         const sitemapUrl = match[1].trim();
         try {
             const subResponse = await axios.get(sitemapUrl, {
-                timeout: 15000,
+                timeout: 30000,
                 headers: { 'User-Agent': 'ManhwaImperial-Indexer/1.0' }
             });
             const subUrls = extractUrlsFromSitemap(subResponse.data);

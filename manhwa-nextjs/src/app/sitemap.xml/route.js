@@ -65,10 +65,10 @@ function seriesAlternates(slug, languages) {
   return alt
 }
 
-export async function GET(request) {
+export async function GET() {
   let allSeries
   try {
-    allSeries = filterAvailableSeries(await fetchAllSeriesForSitemap(request))
+    allSeries = filterAvailableSeries(await fetchAllSeriesForSitemap())
     if (allSeries.length === 0) {
       return xmlServiceUnavailable('Series sitemap data temporarily unavailable')
     }
@@ -89,6 +89,10 @@ export async function GET(request) {
   for (const p of ES_ONLY_PAGES) {
     urls.push(urlEntry(`${SITE_URL}${p.path}`, p.lastmod || null, p.freq, p.priority))
   }
+
+  // Documentos públicos para agentes de IA; ambos se sirven desde /public.
+  urls.push(urlEntry(`${SITE_URL}/llms.txt`, null, 'monthly', '0.3'))
+  urls.push(urlEntry(`${SITE_URL}/llms-full.txt`, null, 'monthly', '0.3'))
 
   // 3) Páginas de género (solo existen en ES actualmente)
   for (const slug of GENRE_SLUGS) {

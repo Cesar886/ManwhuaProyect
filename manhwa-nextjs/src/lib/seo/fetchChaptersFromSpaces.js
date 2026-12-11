@@ -1,33 +1,32 @@
 import { SERVER_API_BASE, SITE_URL } from '@/config'
 import { isAdultSeries, getSeriesLanguages, DEFAULT_LANG } from '@/utils/adultContent'
-import { visitorApiHeaders } from '@/lib/visitorApiHeaders'
+import { createSitemapCache } from './sitemapCache.mjs'
 
 
 // Series actualizadas en los últimos 14 días se consideran "recientes"
 const RECENT_DAYS = 14
 
-export async function fetchAllChaptersFromSpaces(request) {
+const loadChapters = async () => {
   try {
     const url = `${SERVER_API_BASE}/spaces/manhwas`
     const res = await fetch(url, {
-      cache: 'no-store',
+      signal: AbortSignal.timeout(10_000),
       headers: {
         'Accept': 'application/json',
         'Origin': SITE_URL,
-        ...visitorApiHeaders(request),
       },
     })
 
     if (!res.ok) {
       console.error('[SITEMAP] Error obteniendo series desde Spaces:', res.status)
-      return { available: false, totalChapters: 0, allChapters: [] }
+      throw new Error(`API responded ${res.status}`)
     }
 
     const result = await res.json()
     const series = result.data?.series || result.series || []
 
     if (!Array.isArray(series) || series.length === 0) {
-      return { available: false, totalChapters: 0, allChapters: [] }
+      throw new Error('API returned no chapters for sitemap')
     }
 
     const recentCutoff = Date.now() - RECENT_DAYS * 24 * 60 * 60 * 1000
@@ -71,11 +70,21 @@ export async function fetchAllChaptersFromSpaces(request) {
 
     console.log(`[SITEMAP] ${sorted.length} series → ${allChapters.length} capítulos`)
     if (allChapters.length === 0) {
-      return { available: false, totalChapters: 0, allChapters: [] }
+      throw new Error('API returned no chapters for sitemap')
     }
     return { available: true, totalChapters: allChapters.length, allChapters }
   } catch (error) {
     console.error('[SITEMAP] Error en fetchAllChaptersFromSpaces:', error.message)
+    throw error
+  }
+}
+
+const getCachedChapters = createSitemapCache(loadChapters)
+
+export async function fetchAllChaptersFromSpaces() {
+  try {
+    return await getCachedChapters()
+  } catch {
     return { available: false, totalChapters: 0, allChapters: [] }
   }
 }
