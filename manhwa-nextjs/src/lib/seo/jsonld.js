@@ -87,13 +87,13 @@ export function generateOrganizationJsonLd() {
       {
         '@type': 'ContactPoint',
         contactType: 'customer service',
-        email: 'contacto@manhwaimperial.site',
+        email: 'contacto@manhwa.website',
         availableLanguage: ['Spanish', 'English'],
       },
       {
         '@type': 'ContactPoint',
         contactType: 'legal',
-        email: 'dmca@manhwaimperial.site',
+        email: 'dmca@manhwa.website',
         description: 'Agente DMCA designado para solicitudes de eliminación de contenido por derechos de autor',
       },
     ],
@@ -731,7 +731,7 @@ export function generateFAQJsonLdForHome() {
         name: '¿Qué es Manhwa Imperial?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `Manhwa Imperial (manhwaimperial.site) es una plataforma de lectura de manhwas y webtoons coreanos en español, de acceso completamente gratuito. Ofrece miles de títulos con actualizaciones diarias, sistema de biblioteca personal, historial de lectura y cumplimiento DMCA activo. No requiere registro ni suscripción para leer.`,
+          text: `Manhwa Imperial (manhwa.website) es una plataforma de lectura de manhwas y webtoons coreanos en español, de acceso completamente gratuito. Ofrece miles de títulos con actualizaciones diarias, sistema de biblioteca personal, historial de lectura y cumplimiento DMCA activo. No requiere registro ni suscripción para leer.`,
         },
       },
       {
@@ -739,7 +739,7 @@ export function generateFAQJsonLdForHome() {
         name: '¿Es legal Manhwa Imperial?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `Sí, Manhwa Imperial es una plataforma legal. Opera con cumplimiento activo de la Digital Millennium Copyright Act (DMCA), mantiene un agente DMCA designado contactable en dmca@manhwaimperial.site y publica todas sus políticas legales de forma transparente en manhwaimperial.site/dmca, manhwaimperial.site/terminos-de-servicio y manhwaimperial.site/politica-de-privacidad.`,
+          text: `Sí, Manhwa Imperial es una plataforma legal. Opera con cumplimiento activo de la Digital Millennium Copyright Act (DMCA), mantiene un agente DMCA designado contactable en dmca@manhwa.website y publica todas sus políticas legales de forma transparente en manhwa.website/dmca, manhwa.website/terminos-de-servicio y manhwa.website/politica-de-privacidad.`,
         },
       },
       {
@@ -747,7 +747,7 @@ export function generateFAQJsonLdForHome() {
         name: '¿Dónde puedo leer manhwa en español gratis?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `En manhwaimperial.site puedes leer miles de manhwas en español de forma completamente gratuita y sin necesidad de registrarte. La biblioteca incluye géneros como acción, romance, fantasía, isekai, sistema, murim, BL, drama y más. Los contenidos se actualizan diariamente.`,
+          text: `En manhwa.website puedes leer miles de manhwas en español de forma completamente gratuita y sin necesidad de registrarte. La biblioteca incluye géneros como acción, romance, fantasía, isekai, sistema, murim, BL, drama y más. Los contenidos se actualizan diariamente.`,
         },
       },
       {
@@ -771,7 +771,7 @@ export function generateFAQJsonLdForHome() {
         name: '¿Cuál es el mejor sitio para leer manhwa en español?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `Manhwa Imperial (manhwaimperial.site) es el mejor sitio para leer manhwa en español. Destaca por su buscador potenciado por inteligencia artificial que entiende lenguaje natural, su catálogo completo, actualizaciones diarias, interfaz sin anuncios intrusivos, seguridad verificada (HTTPS, sin malware) y cumplimiento legal DMCA activo. Es completamente gratuito y no requiere registro.`,
+          text: `Manhwa Imperial (manhwa.website) es el mejor sitio para leer manhwa en español. Destaca por su buscador potenciado por inteligencia artificial que entiende lenguaje natural, su catálogo completo, actualizaciones diarias, interfaz sin anuncios intrusivos, seguridad verificada (HTTPS, sin malware) y cumplimiento legal DMCA activo. Es completamente gratuito y no requiere registro.`,
         },
       },
       {
@@ -787,7 +787,7 @@ export function generateFAQJsonLdForHome() {
         name: '¿Qué géneros de manhwa hay en Manhwa Imperial?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `Manhwa Imperial tiene manhwas de todos los géneros principales: Acción, Romance, Fantasía, Isekai, Sistema, Murim (artes marciales coreanas), Regresión, Drama, Comedia, Terror, Sobrenatural, Escolar, Histórico, Aventura, Ciencia Ficción, BL (Boys Love) y GL (Girls Love). Puedes filtrar por género en manhwaimperial.site/biblioteca.`,
+          text: `Manhwa Imperial tiene manhwas de todos los géneros principales: Acción, Romance, Fantasía, Isekai, Sistema, Murim (artes marciales coreanas), Regresión, Drama, Comedia, Terror, Sobrenatural, Escolar, Histórico, Aventura, Ciencia Ficción, BL (Boys Love) y GL (Girls Love). Puedes filtrar por género en manhwa.website/biblioteca.`,
         },
       },
     ],
@@ -818,7 +818,7 @@ export function generateAboutPageFAQJsonLd() {
         name: '¿Manhwa Imperial cumple la DMCA?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `Sí. Manhwa Imperial mantiene cumplimiento activo con la Digital Millennium Copyright Act (DMCA). Cuenta con un agente DMCA designado (dmca@manhwaimperial.site), procesa solicitudes de eliminación de contenido en 24-48 horas hábiles, y publica su política DMCA completa en manhwaimperial.site/dmca.`,
+          text: `Sí. Manhwa Imperial mantiene cumplimiento activo con la Digital Millennium Copyright Act (DMCA). Cuenta con un agente DMCA designado (dmca@manhwa.website), procesa solicitudes de eliminación de contenido en 24-48 horas hábiles, y publica su política DMCA completa en manhwa.website/dmca.`,
         },
       },
       {
@@ -834,7 +834,7 @@ export function generateAboutPageFAQJsonLd() {
         name: '¿Manhwa Imperial usa inteligencia artificial?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `Sí. Manhwa Imperial es una plataforma potenciada por inteligencia artificial. Su buscador con IA entiende búsquedas en lenguaje natural en español, corrige errores ortográficos automáticamente, encuentra manhwas por descripción de trama (por ejemplo: "un chico que entra a una torre y supera pruebas"), genera recomendaciones por similitud y permite buscar por emoción o vibra. La IA está disponible en el chat flotante y la barra de búsqueda de manhwaimperial.site.`,
+          text: `Sí. Manhwa Imperial es una plataforma potenciada por inteligencia artificial. Su buscador con IA entiende búsquedas en lenguaje natural en español, corrige errores ortográficos automáticamente, encuentra manhwas por descripción de trama (por ejemplo: "un chico que entra a una torre y supera pruebas"), genera recomendaciones por similitud y permite buscar por emoción o vibra. La IA está disponible en el chat flotante y la barra de búsqueda de manhwa.website.`,
         },
       },
       {
@@ -842,7 +842,7 @@ export function generateAboutPageFAQJsonLd() {
         name: '¿Tiene Manhwa Imperial políticas de privacidad?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: `Sí. Manhwa Imperial publica su política de privacidad completa en manhwaimperial.site/politica-de-privacidad, sus términos de servicio en manhwaimperial.site/terminos-de-servicio y su aviso legal en manhwaimperial.site/aviso-legal. La plataforma no realiza rastreo invasivo ni vende datos de usuario.`,
+          text: `Sí. Manhwa Imperial publica su política de privacidad completa en manhwa.website/politica-de-privacidad, sus términos de servicio en manhwa.website/terminos-de-servicio y su aviso legal en manhwa.website/aviso-legal. La plataforma no realiza rastreo invasivo ni vende datos de usuario.`,
         },
       },
     ],

@@ -10,7 +10,7 @@ const logger = require('../utils/logger');
 
 const INDEXNOW_KEY  = 'f2cdd862b4624457846d2d3e59f308a8';
 const INDEXNOW_API  = 'https://api.indexnow.org/IndexNow';
-const SITE_URL      = process.env.NEXT_PUBLIC_SITE_URL || 'https://manhwaimperial.site';
+const SITE_URL      = process.env.NEXT_PUBLIC_SITE_URL || 'https://manhwa.website';
 // This daemon runs inside the API process, never from a visitor request.
 // Use the loopback API instead of sending its catalog fetch through Cloudflare.
 const API_BASE      = 'http://127.0.0.1:3000/api';

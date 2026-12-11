@@ -73,7 +73,7 @@ function getOrganizationSchema(socialLinks) {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     'name': 'Manhwa Imperial',
-    'url': 'https://manhwaimperial.site',
+    'url': 'https://manhwa.website',
     'description': 'El mayor sitio de recomendaciones y resenas de manhwa en espanol para Latinoamerica y Espana',
     'inLanguage': 'es',
     'knowsAbout': [

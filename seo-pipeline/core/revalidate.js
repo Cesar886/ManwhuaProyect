@@ -10,7 +10,7 @@
 
 const axios = require('axios')
 
-const SITE_URL = process.env.SITE_URL || 'https://manhwaimperial.site'
+const SITE_URL = process.env.SITE_URL || 'https://manhwa.website'
 const SECRET = process.env.REVALIDATE_SECRET || ''
 const TIMEOUT_MS = 8000
 const MAX_RETRIES = 2

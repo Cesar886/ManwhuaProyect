@@ -22,7 +22,7 @@ const sections = [
         content: (
             <p className={styles.sectionText}>
                 Al acceder y utilizar <span className={styles.highlight}>Manhwa Imperial</span>, disponible
-                en manhwaimperial.site, usted acepta cumplir y estar sujeto a los presentes Términos de
+                en manhwa.website, usted acepta cumplir y estar sujeto a los presentes Términos de
                 Servicio. Si no está de acuerdo con alguno de estos términos, le rogamos que no utilice la
                 Plataforma.
             </p>
@@ -202,8 +202,8 @@ export default function TerminosPage() {
                         <p className={styles.sectionText}>
                             Para consultas sobre estos Términos de Servicio:
                         </p>
-                        <a href="mailto:contacto@manhwaimperial.site" className={styles.contactEmail}>
-                            contacto@manhwaimperial.site
+                        <a href="mailto:contacto@manhwa.website" className={styles.contactEmail}>
+                            contacto@manhwa.website
                         </a>
                     </div>
 

@@ -118,14 +118,14 @@ export default function AvisoLegalPage() {
                         <p className={styles.sectionText} style={{ marginBottom: '6px' }}>
                             Asuntos generales:
                         </p>
-                        <a href="mailto:contacto@manhwaimperial.site" className={styles.contactEmail}>
-                            contacto@manhwaimperial.site
+                        <a href="mailto:contacto@manhwa.website" className={styles.contactEmail}>
+                            contacto@manhwa.website
                         </a>
                         <p className={styles.sectionText} style={{ marginTop: '10px', marginBottom: '6px' }}>
                             Reclamaciones DMCA:
                         </p>
-                        <a href="mailto:dmca@manhwaimperial.site" className={styles.contactEmail}>
-                            dmca@manhwaimperial.site
+                        <a href="mailto:dmca@manhwa.website" className={styles.contactEmail}>
+                            dmca@manhwa.website
                         </a>
                     </div>
 

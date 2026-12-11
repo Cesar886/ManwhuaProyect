@@ -21,7 +21,7 @@ export const SERVER_API_BASE =
       .replace(/\/$/, '')
     : (API_BASE || '').replace(/\/$/, '')
 
-export const PRODUCTION_SITE_URL = 'https://manhwaimperial.site'
+export const PRODUCTION_SITE_URL = 'https://manhwa.website'
 
 const configuredSiteUrl = (process.env['NEXT_PUBLIC_' + 'SITE_URL'] || '').trim().replace(/\/+$/, '')
 const isLocalSiteUrl = /^(https?:\/\/)?(localhost|127\.0\.0\.1)(:\d+)?(?:\/|$)/i.test(configuredSiteUrl)

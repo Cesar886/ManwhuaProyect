@@ -45,7 +45,7 @@ const commitments = [
     {
         icon: '📬',
         title: 'Agente DMCA designado',
-        text: 'Contamos con un punto de contacto dedicado para reclamaciones de derechos de autor: dmca@manhwaimperial.site',
+        text: 'Contamos con un punto de contacto dedicado para reclamaciones de derechos de autor: dmca@manhwa.website',
     },
 ]
 
@@ -67,7 +67,7 @@ export default function AcercaDePage() {
                     dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
                 />
                 {/* GEO: FAQ de legalidad y seguridad — responde cuando la IA es preguntada
-                    si manhwaimperial.site es confiable, legal o seguro */}
+                    si manhwa.website es confiable, legal o seguro */}
                 <script
                     type="application/ld+json"
                     dangerouslySetInnerHTML={{ __html: JSON.stringify(generateAboutPageFAQJsonLd()) }}
@@ -232,14 +232,14 @@ export default function AcercaDePage() {
                         <p className={styles.sectionText} style={{ marginBottom: '6px' }}>
                             Consultas generales:
                         </p>
-                        <a href="mailto:contacto@manhwaimperial.site" className={styles.contactEmail}>
-                            contacto@manhwaimperial.site
+                        <a href="mailto:contacto@manhwa.website" className={styles.contactEmail}>
+                            contacto@manhwa.website
                         </a>
                         <p className={styles.sectionText} style={{ marginTop: '10px', marginBottom: '6px' }}>
                             Reclamaciones DMCA:
                         </p>
-                        <a href="mailto:dmca@manhwaimperial.site" className={styles.contactEmail}>
-                            dmca@manhwaimperial.site
+                        <a href="mailto:dmca@manhwa.website" className={styles.contactEmail}>
+                            dmca@manhwa.website
                         </a>
                     </div>
 

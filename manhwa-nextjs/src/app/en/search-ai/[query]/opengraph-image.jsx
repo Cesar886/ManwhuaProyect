@@ -11,7 +11,7 @@ export const size = { width: 1200, height: 630 };
 // rarely change in that window.
 export const revalidate = 86400;
 
-const AI_API_URL = process.env.NEXT_PUBLIC_AI_API_URL || 'https://ai.manhwaimperial.site/api/read';
+const AI_API_URL = process.env.NEXT_PUBLIC_AI_API_URL || 'https://ai.manhwa.website/api/read';
 const FETCH_TIMEOUT_MS = 4500;
 const MAX_COVERS = 3;
 
@@ -123,7 +123,7 @@ export default async function OpengraphImage({ params }) {
                                 Manhwa Imperial
                             </span>
                             <span style={{ fontSize: '16px', color: PALETTE.subtext, letterSpacing: '0.5px' }}>
-                                manhwaimperial.site/en
+                                manhwa.website/en
                             </span>
                         </div>
                     </div>

@@ -28,11 +28,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return {
     title: `${resultado.query} - IA Imperial`,
-    description: 'IA Imperial encontró estas recomendaciones para ti · manhwaimperial.site',
+    description: 'IA Imperial encontró estas recomendaciones para ti · manhwa.website',
     alternates: { canonical: pageUrl },
     openGraph: {
       title: resultado.query,
-      description: 'IA Imperial encontró estas recomendaciones para ti · manhwaimperial.site',
+      description: 'IA Imperial encontró estas recomendaciones para ti · manhwa.website',
       url: pageUrl,
       siteName: 'Manhwa Imperial',
       type: 'website',
@@ -48,7 +48,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     twitter: {
       card: 'summary_large_image',
       title: resultado.query,
-      description: 'IA Imperial encontró estas recomendaciones para ti · manhwaimperial.site',
+      description: 'IA Imperial encontró estas recomendaciones para ti · manhwa.website',
       images: [ogImageUrl],
     },
   }

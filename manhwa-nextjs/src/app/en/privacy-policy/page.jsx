@@ -115,7 +115,7 @@ export default function EnPrivacyPage() {
                 For privacy-related questions:
               </p>
               <p className={styles.sectionText}>
-                <strong>Email:</strong> contacto@manhwaimperial.site
+                <strong>Email:</strong> contacto@manhwa.website
               </p>
             </section>
           </div>

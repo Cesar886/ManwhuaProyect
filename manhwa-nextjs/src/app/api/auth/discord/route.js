@@ -10,12 +10,12 @@ function getDiscordConfig(request) {
   // Determine redirect URI based on environment
   const origin = request.headers.get('origin') || request.headers.get('referer')
   let redirectUri = process.env.NODE_ENV === 'production'
-    ? (process.env.DISCORD_REDIRECT_URI_PROD || 'https://manhwaimperial.site/auth/discord/callback')
+    ? (process.env.DISCORD_REDIRECT_URI_PROD || 'https://manhwa.website/auth/discord/callback')
     : process.env.NEXT_PUBLIC_DISCORD_REDIRECT_URI
 
   // For production, use the production URL
-  if (process.env.NODE_ENV === 'production' || (origin && origin.includes('manhwaimperial.site'))) {
-    redirectUri = process.env.DISCORD_REDIRECT_URI_PROD || 'https://manhwaimperial.site/auth/discord/callback'
+  if (process.env.NODE_ENV === 'production' || (origin && origin.includes('manhwa.website'))) {
+    redirectUri = process.env.DISCORD_REDIRECT_URI_PROD || 'https://manhwa.website/auth/discord/callback'
   }
 
   return { clientId, clientSecret, redirectUri }

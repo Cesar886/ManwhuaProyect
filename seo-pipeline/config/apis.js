@@ -9,7 +9,7 @@ const GSC = {
   API_BASE: 'https://searchconsole.googleapis.com/webmasters/v3',
   SCOPE: 'https://www.googleapis.com/auth/webmasters.readonly',
   INDEXING_SCOPE: 'https://indexing.googleapis.com/v3/urlNotifications:publish',
-  SITE_URL: process.env.GSC_SITE_URL || 'https://manhwaimperial.site',
+  SITE_URL: process.env.GSC_SITE_URL || 'https://manhwa.website',
   CREDENTIALS_PATH: (() => {
     const raw = process.env.GOOGLE_CREDENTIALS_PATH || 'service-account.json'
     return path.isAbsolute(raw) ? raw : path.resolve(__dirname, '..', raw)
@@ -23,7 +23,7 @@ const GSC = {
 // Bing Webmaster Tools API
 const BWT = {
   API_BASE: 'https://ssl.bing.com/webmaster/api.svc/json',
-  SITE_URL: process.env.BWT_SITE_URL || process.env.GSC_SITE_URL || 'https://manhwaimperial.site',
+  SITE_URL: process.env.BWT_SITE_URL || process.env.GSC_SITE_URL || 'https://manhwa.website',
   API_KEY: process.env.BWT_API_KEY || '',
   ENDPOINTS: {
     QUERY_STATS: '/GetQueryStats',

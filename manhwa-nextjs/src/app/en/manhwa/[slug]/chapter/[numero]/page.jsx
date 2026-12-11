@@ -63,11 +63,11 @@ export async function generateMetadata({ params }) {
     title: { absolute: metaTitle },
     description: description,
     alternates: {
-      canonical: `https://manhwaimperial.site/en/manhwa/${slug}/chapter/${numero}`,
+      canonical: `https://manhwa.website/en/manhwa/${slug}/chapter/${numero}`,
       languages: {
-        'es': `https://manhwaimperial.site/manhwa/${slug}/capitulo/${numero}`,
-        'en': `https://manhwaimperial.site/en/manhwa/${slug}/chapter/${numero}`,
-        'x-default': `https://manhwaimperial.site/manhwa/${slug}/capitulo/${numero}`,
+        'es': `https://manhwa.website/manhwa/${slug}/capitulo/${numero}`,
+        'en': `https://manhwa.website/en/manhwa/${slug}/chapter/${numero}`,
+        'x-default': `https://manhwa.website/manhwa/${slug}/capitulo/${numero}`,
       },
     },
     openGraph: {

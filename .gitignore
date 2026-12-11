@@ -4,3 +4,6 @@
 !.env.example
 !**/.env.example
 *.tar.gz
+*.conf
+/deploy/
+/deploy.sh

@@ -182,8 +182,8 @@ export default function RootLayout({ children }) {
         {/* mylead-verification ya se inyecta vía metadata.other */}
         {/* === GEO: señales legales para crawlers de IA — Next.js metadata API no genera estos === */}
         {/* rating: ya se inyecta vía metadata.other, este es el fallback explícito */}
-        <link rel="terms-of-service" href="https://manhwaimperial.site/terminos-de-servicio" />
-        <link rel="privacy-policy" href="https://manhwaimperial.site/politica-de-privacidad" />
+        <link rel="terms-of-service" href="https://manhwa.website/terminos-de-servicio" />
+        <link rel="privacy-policy" href="https://manhwa.website/politica-de-privacidad" />
         <script
           suppressHydrationWarning
           type="application/ld+json"
@@ -206,7 +206,7 @@ export default function RootLayout({ children }) {
                 "@type": "ListItem",
                 "position": 1,
                 "name": "Manhwa & Webtoons",
-                "item": "https://manhwaimperial.site"
+                "item": "https://manhwa.website"
               }]
             })
           }}

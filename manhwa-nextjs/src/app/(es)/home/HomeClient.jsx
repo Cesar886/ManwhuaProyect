@@ -349,7 +349,8 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
   const activeOwnerAnnouncements = ownerAnnouncements.filter((announcement) =>
     !announcement.expiresAt || Date.now() <= new Date(announcement.expiresAt).getTime()
   )
-  const { user, loading: authLoading } = useAuth()
+  const { user, loading: authLoading, authStatus } = useAuth()
+  const canTrackRecommendations = authStatus === 'authenticated' && Boolean(user?.id)
   const homeScope = authLoading ? '' : `${user?.id ? `user:${user.id}` : 'guest'}:${lang}`
   
   const [series, setSeries] = useState(initialSeries)
@@ -599,7 +600,7 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
           .filter((entry) => entry.query)
         : []
 
-      const requestSignature = JSON.stringify([homeScope, historyQueries.map((entry) => entry.query), readingSlugs])
+      const requestSignature = JSON.stringify([homeScope, historyQueries.map((entry) => entry.query), readingSlugs, canTrackRecommendations])
       if (lastPersonalizedRequestRef.current === requestSignature) {
         setPersonalizedState((previous) => previous.scope === homeScope && previous.rows.length > 0
           ? previous : { scope: homeScope, rows: immediate })
@@ -632,7 +633,9 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
           const rows = selectValidRows(json?.data, lang, 8)
           if (cancelled || rows.length === 0) return
           const queryList = rows.map((r) => String(r?.query || '').trim().toLowerCase()).filter(Boolean)
-          const feedback = await fetchPersistentFeedbackByQuery(queryList)
+          const feedback = canTrackRecommendations
+            ? await fetchPersistentFeedbackByQuery(queryList)
+            : {}
           const ranked = rankRowsWithFeedback(rows, feedback)
 
           if (!cancelled) {
@@ -662,7 +665,7 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
     return () => {
       cancelled = true
     }
-  }, [lang, homeScope, user, authLoading, recentReads, recentLoading, availableSeries])
+  }, [lang, homeScope, user, authLoading, canTrackRecommendations, recentReads, recentLoading, availableSeries])
 
   // ── Top 10 por país (estilo Netflix) ────────────────────────────────
   // Robustez:
@@ -808,7 +811,7 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
   }, [personalizedRows])
 
   useEffect(() => {
-    if (!Array.isArray(personalizedRows) || personalizedRows.length === 0) return
+    if (!canTrackRecommendations || !Array.isArray(personalizedRows) || personalizedRows.length === 0) return
 
     for (let rowIdx = 0; rowIdx < personalizedRows.length; rowIdx++) {
       const row = personalizedRows[rowIdx]
@@ -822,7 +825,7 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
         const seriesId = String(item?.id || '').trim()
         if (!isUuid(seriesId)) continue
 
-        const itemKey = `${carouselFeedbackKey(rowQuery)}::${seriesId}`
+        const itemKey = `${user.id}::${carouselFeedbackKey(rowQuery)}::${seriesId}`
         if (seenCarouselItemImpressionsRef.current.has(itemKey)) continue
         seenCarouselItemImpressionsRef.current.add(itemKey)
 
@@ -843,7 +846,7 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
         }
       }
     }
-  }, [personalizedRows])
+  }, [personalizedRows, canTrackRecommendations, user?.id])
 
   const handlePersonalizedItemClick = useCallback((row, item, itemIndex) => {
     const query = String(row?.query || '').trim()
@@ -864,10 +867,10 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
 
     const queryKey = carouselFeedbackKey(query.toLowerCase())
     const seriesId = String(item?.id || '').trim()
-    const itemKey = `${queryKey}::${seriesId}`
+    const itemKey = `${user?.id}::${queryKey}::${seriesId}`
 
     let knownImpressionId = impressionIdByItemRef.current[itemKey]
-    if (isUuid(seriesId) && !isUuid(knownImpressionId)) {
+    if (canTrackRecommendations && isUuid(seriesId) && !isUuid(knownImpressionId)) {
       const fallbackImpressionId = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
         ? crypto.randomUUID()
         : ''
@@ -885,7 +888,7 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
       }
     }
 
-    if (isUuid(seriesId) && isUuid(knownImpressionId)) {
+    if (canTrackRecommendations && isUuid(seriesId) && isUuid(knownImpressionId)) {
       sendPersistentRecommendationClick({
         impressionId: knownImpressionId,
         seriesId,
@@ -900,7 +903,7 @@ export default function HomeClient({ initialSeries = [], initialRecent = [], ini
         clicks: (Number(prev[String(query || '').trim().toLowerCase()]?.clicks) || 0) + 1,
       },
     }))
-  }, [])
+  }, [canTrackRecommendations, user?.id])
 
 
   const refresh = useCallback(async () => {

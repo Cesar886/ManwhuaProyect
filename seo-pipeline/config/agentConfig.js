@@ -60,7 +60,7 @@ const AGENT = {
   },
 
   // Site URL
-  SITE_URL: process.env.GSC_SITE_URL || 'https://manhwaimperial.site',
+  SITE_URL: process.env.GSC_SITE_URL || 'https://manhwa.website',
 
   // Notificaciones de drafts (en admin CMS)
   NOTIFY_ON_DRAFT: process.env.NOTIFY_ON_DRAFT !== 'false',

@@ -68,7 +68,7 @@ async function getAccessToken() {
  * @returns {Promise<Object[]>} Filas de datos de GSC
  */
 async function querySearchAnalytics(params) {
-  const siteUrl = process.env.GSC_SITE_URL || 'https://manhwaimperial.site'
+  const siteUrl = process.env.GSC_SITE_URL || 'https://manhwa.website'
   const encodedSite = encodeURIComponent(siteUrl)
   const url = `${GSC_API_BASE}/sites/${encodedSite}/searchAnalytics/query`
 

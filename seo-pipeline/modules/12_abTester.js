@@ -1,6 +1,6 @@
 /**
  * AB-TESTER v1: Autonomous A/B Testing Engine
- * Manhwa Imperial (manhwaimperial.site)
+ * Manhwa Imperial (manhwa.website)
  *
  * Extension de CURATOR-AGENT. En vez de publicar HTML curado
  * directamente, crea un A/B test para medir impacto real.

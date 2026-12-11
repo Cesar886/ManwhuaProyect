@@ -75,7 +75,7 @@ export async function GET() {
                                 Manhwa Imperial
                             </span>
                             <span style={{ fontSize: '18px', color: BRAND.subtext, letterSpacing: '1px' }}>
-                                manhwaimperial.site
+                                manhwa.website
                             </span>
                         </div>
                     </div>
@@ -112,7 +112,7 @@ export async function GET() {
                             <Badge text="Actualizado diariamente" />
                         </div>
                         <span style={{ fontSize: '22px', color: BRAND.accent, fontWeight: 600 }}>
-                            manhwaimperial.site
+                            manhwa.website
                         </span>
                     </div>
                 </div>

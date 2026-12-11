@@ -5,7 +5,7 @@ import { visitorApiHeaders } from '@/lib/visitorApiHeaders';
 
 export const dynamic = 'force-dynamic';
 
-const AI_BASE_URL = (process.env.NEXT_PUBLIC_AI_API_URL || 'https://ai.manhwaimperial.site/api/read').replace('/api/read', '');
+const AI_BASE_URL = (process.env.NEXT_PUBLIC_AI_API_URL || 'https://ai.manhwa.website/api/read').replace('/api/read', '');
 const API_BASE = (SERVER_API_BASE || 'http://127.0.0.1:3000/api').replace(/\/$/, '');
 const CATALOG_URL = `${API_BASE}${API_BASE.endsWith('/api') ? '' : '/api'}/spaces/manhwas`;
 const headers = { 'Cache-Control': 'private, no-store', Vary: 'Cookie' };

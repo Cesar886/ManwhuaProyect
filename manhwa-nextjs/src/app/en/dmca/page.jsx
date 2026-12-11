@@ -25,7 +25,7 @@ export default function EnDMCAPage() {
               work has been copied in a way that constitutes copyright infringement, please submit your claim via email to:
             </p>
             <p className={styles.highlight}>
-              <strong>dmca@manhwaimperial.site</strong>
+              <strong>dmca@manhwa.website</strong>
             </p>
             <p>Your DMCA notice must include:</p>
             <ul>
@@ -65,7 +65,7 @@ export default function EnDMCAPage() {
             <h2>Contact</h2>
             <p>For all DMCA-related inquiries:</p>
             <p className={styles.highlight}>
-              <strong>Email:</strong> dmca@manhwaimperial.site
+              <strong>Email:</strong> dmca@manhwa.website
             </p>
           </section>
         </div>

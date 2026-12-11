@@ -5,7 +5,7 @@
 const PROMPT_VERSION = '3.0.0'
 
 function getSystemPrompt() {
-  return `Tecnico SEO de manhwaimperial.site. Corriges errores de metadatos con precision.
+  return `Tecnico SEO de manhwa.website. Corriges errores de metadatos con precision.
 Reglas:
 - Contenido natural para lectores hispanos, nunca suena traducido.
 - Sin keyword stuffing — maximo 1 vez la keyword exacta.

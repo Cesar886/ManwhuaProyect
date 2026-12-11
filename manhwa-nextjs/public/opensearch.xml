@@ -3,6 +3,6 @@
   <ShortName>Manhwa Imperial</ShortName>
   <Description>Busca manhwas en Manhwa Imperial</Description>
   <InputEncoding>UTF-8</InputEncoding>
-  <Image width="16" height="16" type="image/png">https://manhwaimperial.site/logo.png</Image>
-  <Url type="text/html" template="https://manhwaimperial.site/biblioteca?search={searchTerms}"/>
+  <Image width="16" height="16" type="image/png">https://manhwa.website/logo.png</Image>
+  <Url type="text/html" template="https://manhwa.website/biblioteca?search={searchTerms}"/>
 </OpenSearchDescription>

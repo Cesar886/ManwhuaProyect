@@ -10,7 +10,7 @@
 
 ## 1. Context
 
-Manhwa Imperial (`manhwaimperial.site`) is a Spanish-language manhwa reading platform. This spec covers the Flutter mobile app that consumes the existing Express REST API at `https://manhwaimperial.site/api`.
+Manhwa Imperial (`manhwa.website`) is a Spanish-language manhwa reading platform. This spec covers the Flutter mobile app that consumes the existing Express REST API at `https://manhwa.website/api`.
 
 The existing codebase lives at `~/ManwhuasProyect/`:
 - `manhwa-api/` — Express backend (source of truth for all endpoints)
@@ -126,7 +126,7 @@ manhwa-flutter/
 ## 5. API Layer
 
 ### Base config
-- **Production URL**: `https://manhwaimperial.site/api`
+- **Production URL**: `https://manhwa.website/api`
 - **Headers on every request**:
   - `Authorization: Bearer <jwt>` (if authenticated)
   - `x-timezone: <device_timezone>`

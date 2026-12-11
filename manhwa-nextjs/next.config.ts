@@ -36,7 +36,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: 'manhwaimperial.site',
+        hostname: 'manhwa.website',
       },
       {
         protocol: 'https',

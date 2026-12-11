@@ -252,8 +252,8 @@ Disallow: /
 # ===================================
 # ARCHIVOS DE CONTEXTO PARA IA
 # ===================================
-# https://manhwaimperial.site/llms.txt
-# https://manhwaimperial.site/llms-full.txt
+# https://manhwa.website/llms.txt
+# https://manhwa.website/llms-full.txt
 
 # ===================================
 # SITEMAP

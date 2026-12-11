@@ -36,7 +36,7 @@ function generateReportText(data) {
   // Acción 1: Quick Win más impactante
   if (quickWinsAlta.length > 0) {
     const top = quickWinsAlta[0]
-    const pagePath = (top.page || '').replace('https://manhwaimperial.site', '')
+    const pagePath = (top.page || '').replace('https://manhwa.website', '')
     const fuente = top.fuente ? ` [${top.fuente}]` : ''
     acciones.push(
       `Optimizar "${top.query}" en ${pagePath}${fuente} ` +
@@ -47,7 +47,7 @@ function generateReportText(data) {
   // Acción 2: Página en caída más crítica
   if (caidasCriticas.length > 0) {
     const top = caidasCriticas[0]
-    const pagePath = (top.page || '').replace('https://manhwaimperial.site', '')
+    const pagePath = (top.page || '').replace('https://manhwa.website', '')
     const caidaG = top.caida_google_pct || top.caida_clics_porcentaje || 0
     acciones.push(
       `Investigar caída de ${caidaG}% en ${pagePath} (${top.diagnostico || 'revisar'})`

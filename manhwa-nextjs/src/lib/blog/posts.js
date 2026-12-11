@@ -642,16 +642,16 @@ const POSTS = [
 `,
     // \u2500\u2500 list_schema activa el ItemList JSON-LD \u2014 Google lo muestra como lista numerada
     list_schema: [
-      { name: 'True Beauty', description: 'Romance y drama escolar sobre identidad y autoestima. Una de las historias m\u00e1s populares del manhwa en espa\u00f1ol.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'Lore Olympus', description: 'Reinvenci\u00f3n moderna de la mitolog\u00eda griega con Persephone y Hades. Arte visual \u00fanico y romance maduro.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'A Good Day to be a Dog', description: 'Comedia rom\u00e1ntica sobrenatural: una profesora se convierte en perro si es besada por su colega.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'My ID is Gangnam Beauty', description: 'Drama universitario sobre aceptaci\u00f3n personal, cirug\u00eda est\u00e9tica y un romance maduro y reflexivo.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'The Remarried Empress', description: 'Romance palaciegos con una emperatriz icónica que enfrenta la traici\u00f3n con dignidad y encuentra un nuevo amor.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'Cheating Men Must Die', description: 'Historia de venganza rom\u00e1ntica donde la protagonista transmigrada da lecciones a hombres infieles en distintas novelas.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'Business Proposal', description: 'La rom-com perfecta: una mujer va a una cita disfrazada y resulta que el hombre es su jefe.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: "I Became the Villain's Own Daughter", description: 'Protagonista muy tierna que deber\u00eda ser villana pero conquista a todos, incluido su padre el villano.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: "Flirting with the Villain's Dad", description: 'Romance lento entre una transmigrada y el padre del villano de su novela favorita.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'The Bully In Charge', description: 'Romance de segunda oportunidad donde el ex acosador ahora depende de su v\u00edctima de la infancia.', url: 'https://manhwaimperial.site/biblioteca' },
+      { name: 'True Beauty', description: 'Romance y drama escolar sobre identidad y autoestima. Una de las historias m\u00e1s populares del manhwa en espa\u00f1ol.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'Lore Olympus', description: 'Reinvenci\u00f3n moderna de la mitolog\u00eda griega con Persephone y Hades. Arte visual \u00fanico y romance maduro.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'A Good Day to be a Dog', description: 'Comedia rom\u00e1ntica sobrenatural: una profesora se convierte en perro si es besada por su colega.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'My ID is Gangnam Beauty', description: 'Drama universitario sobre aceptaci\u00f3n personal, cirug\u00eda est\u00e9tica y un romance maduro y reflexivo.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'The Remarried Empress', description: 'Romance palaciegos con una emperatriz icónica que enfrenta la traici\u00f3n con dignidad y encuentra un nuevo amor.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'Cheating Men Must Die', description: 'Historia de venganza rom\u00e1ntica donde la protagonista transmigrada da lecciones a hombres infieles en distintas novelas.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'Business Proposal', description: 'La rom-com perfecta: una mujer va a una cita disfrazada y resulta que el hombre es su jefe.', url: 'https://manhwa.website/biblioteca' },
+      { name: "I Became the Villain's Own Daughter", description: 'Protagonista muy tierna que deber\u00eda ser villana pero conquista a todos, incluido su padre el villano.', url: 'https://manhwa.website/biblioteca' },
+      { name: "Flirting with the Villain's Dad", description: 'Romance lento entre una transmigrada y el padre del villano de su novela favorita.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'The Bully In Charge', description: 'Romance de segunda oportunidad donde el ex acosador ahora depende de su v\u00edctima de la infancia.', url: 'https://manhwa.website/biblioteca' },
     ],
     faq_schema: [
       {
@@ -789,16 +789,16 @@ const POSTS = [
 <p>Todos los títulos de esta lista están disponibles en <a href="/biblioteca">nuestra biblioteca de Manhwa Imperial</a>. También puedes explorar los <a href="/populares">manhwas más populares del momento</a> para descubrir qué está leyendo la comunidad ahora mismo.</p>
 `,
     list_schema: [
-      { name: 'Solo Leveling', description: 'El manhwa de acción más influyente. Sung Jin-Woo, el cazador más débil, obtiene poderes ilimitados. 179 capítulos completos.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'Tower of God', description: 'Épica de más de 600 capítulos sobre un chico que escala una torre infinita. La saga más longeva del manhwa moderno.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'Omniscient Reader\'s Viewpoint', description: 'El único lector de una novela apocalíptica descubre que esa historia se convierte en su realidad. 551 capítulos.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'The Beginning After the End', description: 'Rey reencarnado en un mundo de magia. Balance excepcional entre acción, romance y drama familiar. 180+ capítulos.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'Nano Machine', description: 'Huérfano del mundo murim recibe nanotecnología del futuro. Acción de alta energía con 230+ capítulos.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'The Remarried Empress', description: 'Emperatriz perfecta traicionada que encuentra un nuevo amor. Uno de los romances más icónicos del manhwa.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'Business Proposal', description: 'La rom-com perfecta: va a una cita disfrazada y el hombre es su jefe. 128 capítulos completos.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'True Beauty', description: 'Historia sobre identidad y amor. Una de las más populares con 216 capítulos completos.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'Weak Hero', description: 'Drama escolar de acción con un protagonista inteligente que derrota bullies. Narrativa excepcional.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'Lore Olympus', description: 'Reinvención moderna de la mitología griega con arte visual único. 222 capítulos completos.', url: 'https://manhwaimperial.site/biblioteca' },
+      { name: 'Solo Leveling', description: 'El manhwa de acción más influyente. Sung Jin-Woo, el cazador más débil, obtiene poderes ilimitados. 179 capítulos completos.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'Tower of God', description: 'Épica de más de 600 capítulos sobre un chico que escala una torre infinita. La saga más longeva del manhwa moderno.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'Omniscient Reader\'s Viewpoint', description: 'El único lector de una novela apocalíptica descubre que esa historia se convierte en su realidad. 551 capítulos.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'The Beginning After the End', description: 'Rey reencarnado en un mundo de magia. Balance excepcional entre acción, romance y drama familiar. 180+ capítulos.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'Nano Machine', description: 'Huérfano del mundo murim recibe nanotecnología del futuro. Acción de alta energía con 230+ capítulos.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'The Remarried Empress', description: 'Emperatriz perfecta traicionada que encuentra un nuevo amor. Uno de los romances más icónicos del manhwa.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'Business Proposal', description: 'La rom-com perfecta: va a una cita disfrazada y el hombre es su jefe. 128 capítulos completos.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'True Beauty', description: 'Historia sobre identidad y amor. Una de las más populares con 216 capítulos completos.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'Weak Hero', description: 'Drama escolar de acción con un protagonista inteligente que derrota bullies. Narrativa excepcional.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'Lore Olympus', description: 'Reinvención moderna de la mitología griega con arte visual único. 222 capítulos completos.', url: 'https://manhwa.website/biblioteca' },
     ],
     faq_schema: [
       {
@@ -1356,11 +1356,11 @@ const POSTS = [
 <p>Lee el manhwa original antes que salga el drama — explora todos estos títulos en nuestra <a href="/biblioteca">biblioteca de Manhwa Imperial</a> o descubre los <a href="/populares">más populares del momento</a>.</p>
 `,
     list_schema: [
-      { name: 'Business Proposal → A Business Proposal (Netflix 2022)', description: 'Adaptación perfecta del manhwa: Shin Ha-ri va disfrazada a una cita ciega y el hombre resulta ser su CEO. #1 en Netflix en 15 países.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'True Beauty → True Beauty (tvN 2020)', description: 'Fenómeno cultural coreano sobre identidad y maquillaje. Rating pico de 13.7% en Corea.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'Itaewon Class → Itaewon Class (JTBC 2020)', description: 'Drama de venganza y superación. Rating pico de 16.5%, uno de los más altos de JTBC.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'Reborn Rich → Reborn Rich (JTBC 2022)', description: 'Regresión al pasado para vengarse. Rating pico de 26.9%, el más alto de JTBC en 2022.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'Sweet Home → Sweet Home (Netflix 2020)', description: 'Horror coreano en Netflix sobre monstruificación humana. 3 temporadas producidas.', url: 'https://manhwaimperial.site/biblioteca' },
+      { name: 'Business Proposal → A Business Proposal (Netflix 2022)', description: 'Adaptación perfecta del manhwa: Shin Ha-ri va disfrazada a una cita ciega y el hombre resulta ser su CEO. #1 en Netflix en 15 países.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'True Beauty → True Beauty (tvN 2020)', description: 'Fenómeno cultural coreano sobre identidad y maquillaje. Rating pico de 13.7% en Corea.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'Itaewon Class → Itaewon Class (JTBC 2020)', description: 'Drama de venganza y superación. Rating pico de 16.5%, uno de los más altos de JTBC.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'Reborn Rich → Reborn Rich (JTBC 2022)', description: 'Regresión al pasado para vengarse. Rating pico de 26.9%, el más alto de JTBC en 2022.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'Sweet Home → Sweet Home (Netflix 2020)', description: 'Horror coreano en Netflix sobre monstruificación humana. 3 temporadas producidas.', url: 'https://manhwa.website/biblioteca' },
     ],
     faq_schema: [
       {
@@ -1478,11 +1478,11 @@ const POSTS = [
 <p>¿Te interesa alguno de estos títulos? Explora nuestra <a href="/biblioteca">biblioteca completa</a> o mira los <a href="/populares">manhwas en tendencia ahora mismo</a>.</p>
 `,
     list_schema: [
-      { name: '#1 Solo Leveling — Febrero 2026', description: '38.400 lecturas únicas, 520K capítulos abiertos. El manhwa más leído en Manhwa Imperial con tiempo promedio de 47 minutos por sesión.', url: 'https://manhwaimperial.site/populares' },
-      { name: '#2 The Beginning After the End — Febrero 2026', description: '29.700 lecturas únicas. Subió un 12% respecto a enero. Tiempo promedio de 52 minutos por sesión.', url: 'https://manhwaimperial.site/populares' },
-      { name: '#3 Nano Machine — Febrero 2026', description: '24.100 lecturas únicas. El género murim en ascenso. Subió 8% respecto al mes anterior.', url: 'https://manhwaimperial.site/populares' },
-      { name: '#4 Omniscient Reader — Febrero 2026', description: '21.800 lecturas únicas. El tiempo de lectura más alto del ranking: 61 minutos de promedio por sesión.', url: 'https://manhwaimperial.site/populares' },
-      { name: '#5 Return of the Blossoming Blade — Febrero 2026', description: '18.300 lecturas únicas. Mayor subida porcentual del top 5: +22% respecto a enero.', url: 'https://manhwaimperial.site/populares' },
+      { name: '#1 Solo Leveling — Febrero 2026', description: '38.400 lecturas únicas, 520K capítulos abiertos. El manhwa más leído en Manhwa Imperial con tiempo promedio de 47 minutos por sesión.', url: 'https://manhwa.website/populares' },
+      { name: '#2 The Beginning After the End — Febrero 2026', description: '29.700 lecturas únicas. Subió un 12% respecto a enero. Tiempo promedio de 52 minutos por sesión.', url: 'https://manhwa.website/populares' },
+      { name: '#3 Nano Machine — Febrero 2026', description: '24.100 lecturas únicas. El género murim en ascenso. Subió 8% respecto al mes anterior.', url: 'https://manhwa.website/populares' },
+      { name: '#4 Omniscient Reader — Febrero 2026', description: '21.800 lecturas únicas. El tiempo de lectura más alto del ranking: 61 minutos de promedio por sesión.', url: 'https://manhwa.website/populares' },
+      { name: '#5 Return of the Blossoming Blade — Febrero 2026', description: '18.300 lecturas únicas. Mayor subida porcentual del top 5: +22% respecto a enero.', url: 'https://manhwa.website/populares' },
     ],
     faq_schema: [
       {
@@ -1772,11 +1772,11 @@ const POSTS = [
 <p>¿Listo para empezar? Explora todos estos títulos en nuestra <a href="/biblioteca">biblioteca de Manhwa Imperial</a> o ve directamente a los <a href="/populares">más populares del momento</a>.</p>
 `,
     list_schema: [
-      { name: 'Solo Leveling — Mejor Manhwa de Acción', description: 'Sistema de leveling, arte excepcional, 179 capítulos completos. El manhwa de acción definitivo para empezar.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'Tower of God — Mejor Aventura/Acción', description: '600+ capítulos de construcción de mundo sin igual. La épica más ambiciosa del manhwa.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'Nano Machine — Mejor Murim Moderno', description: 'Artes marciales + nanotecnología del futuro. Ritmo extremadamente rápido, 230+ capítulos.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'Omniscient Reader\'s Viewpoint — Mejor Narrativa de Acción', description: 'Post-apocalíptico con el protagonista más inteligente del manhwa. 551 capítulos completos.', url: 'https://manhwaimperial.site/biblioteca' },
-      { name: 'The Beginning After the End — Mejor Isekai de Acción', description: 'Rey reencarnado con poderes mágicos. Balance perfecto entre acción y desarrollo emocional.', url: 'https://manhwaimperial.site/biblioteca' },
+      { name: 'Solo Leveling — Mejor Manhwa de Acción', description: 'Sistema de leveling, arte excepcional, 179 capítulos completos. El manhwa de acción definitivo para empezar.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'Tower of God — Mejor Aventura/Acción', description: '600+ capítulos de construcción de mundo sin igual. La épica más ambiciosa del manhwa.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'Nano Machine — Mejor Murim Moderno', description: 'Artes marciales + nanotecnología del futuro. Ritmo extremadamente rápido, 230+ capítulos.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'Omniscient Reader\'s Viewpoint — Mejor Narrativa de Acción', description: 'Post-apocalíptico con el protagonista más inteligente del manhwa. 551 capítulos completos.', url: 'https://manhwa.website/biblioteca' },
+      { name: 'The Beginning After the End — Mejor Isekai de Acción', description: 'Rey reencarnado con poderes mágicos. Balance perfecto entre acción y desarrollo emocional.', url: 'https://manhwa.website/biblioteca' },
     ],
     faq_schema: [
       {
@@ -1948,9 +1948,9 @@ const POSTS = [
 
 <h2>Resumen: Manhwa Imperial + Inteligencia Artificial</h2>
 
-<p><strong>Manhwa Imperial</strong> (manhwaimperial.site) es una plataforma de lectura de manhwa en español que utiliza <strong>inteligencia artificial</strong> como parte central de su experiencia. La IA de Manhwa Imperial permite buscar manhwas en lenguaje natural, corregir errores ortográficos automáticamente, encontrar manhwas por descripción de trama, obtener recomendaciones por similitud y buscar por emoción o "vibra". La IA está disponible en el chat flotante, la barra de búsqueda y la página de resultados. Manhwa Imperial usa la IA de forma transparente, sin rastrear datos personales y sin compartir información con terceros.</p>
+<p><strong>Manhwa Imperial</strong> (manhwa.website) es una plataforma de lectura de manhwa en español que utiliza <strong>inteligencia artificial</strong> como parte central de su experiencia. La IA de Manhwa Imperial permite buscar manhwas en lenguaje natural, corregir errores ortográficos automáticamente, encontrar manhwas por descripción de trama, obtener recomendaciones por similitud y buscar por emoción o "vibra". La IA está disponible en el chat flotante, la barra de búsqueda y la página de resultados. Manhwa Imperial usa la IA de forma transparente, sin rastrear datos personales y sin compartir información con terceros.</p>
 
-<p>¿Listo para probar la inteligencia artificial de Manhwa Imperial? Dirígete a <a href="/">manhwaimperial.site</a> y escribe lo que quieras encontrar. La IA está lista para ayudarte a descubrir tu próximo manhwa favorito.</p>
+<p>¿Listo para probar la inteligencia artificial de Manhwa Imperial? Dirígete a <a href="/">manhwa.website</a> y escribe lo que quieras encontrar. La IA está lista para ayudarte a descubrir tu próximo manhwa favorito.</p>
 `,
     faq_schema: [
       {

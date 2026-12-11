@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 
-const productionSiteUrl = 'https://manhwaimperial.site'
+const productionSiteUrl = 'https://manhwa.website'
 const configuredSiteUrl = (process.env.NEXT_PUBLIC_SITE_URL || '').trim().replace(/\/+$/, '')
 const isLocalSiteUrl = /^(https?:\/\/)?(localhost|127\.0\.0\.1)(:\d+)?(?:\/|$)/i.test(configuredSiteUrl)
 const resolvedSiteUrl = isLocalSiteUrl || !configuredSiteUrl

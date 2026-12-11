@@ -2,7 +2,7 @@
 
 /**
  * IMPERIAL-AGENT v3 — SEO/GEO Autonomous Agent
- * Manhwa Imperial (manhwaimperial.site)
+ * Manhwa Imperial (manhwa.website)
  *
  * Ciclo semanal de 9 modulos:
  *   FASE 1 (Recoleccion)  : M1 — GSC + BWT datos crudos

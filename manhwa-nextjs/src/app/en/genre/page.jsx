@@ -12,7 +12,7 @@ const genres = [
 export const metadata = {
   title: 'Manhwa Genres in English | Manhwa Imperial',
   description: 'Explore English manhwa by genre, including action, romance, fantasy, martial arts, and more.',
-  alternates: { canonical: 'https://manhwaimperial.site/en/genre', languages: { en: 'https://manhwaimperial.site/en/genre', es: 'https://manhwaimperial.site/genero' } },
+  alternates: { canonical: 'https://manhwa.website/en/genre', languages: { en: 'https://manhwa.website/en/genre', es: 'https://manhwa.website/genero' } },
   openGraph: { title: 'Manhwa Genres in English | Manhwa Imperial', description: 'Explore English manhwa by genre.', type: 'website', url: '/en/genre', siteName: 'Manhwa Imperial', locale: 'en_US', images: [{ url: '/og-image.png', width: 1200, height: 630 }] },
   twitter: { card: 'summary_large_image', title: 'Manhwa Genres | Manhwa Imperial', description: 'Explore English manhwa by genre.', images: ['/og-image.png'] },
 }

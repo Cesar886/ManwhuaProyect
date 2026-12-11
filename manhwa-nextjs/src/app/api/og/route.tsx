@@ -147,7 +147,7 @@ export async function GET(request: NextRequest) {
             letterSpacing: '0.02em',
           }}
         >
-          IA Imperial · manhwaimperial.site
+          IA Imperial · manhwa.website
         </div>
       </div>
     ),

@@ -52,8 +52,8 @@ export default function DMCAPage() {
                         </h2>
                         <div className={styles.contactRow}>
                             <span className={styles.contactLabel}>Correo electrónico</span>
-                            <a href="mailto:dmca@manhwaimperial.site" className={styles.contactEmail}>
-                                dmca@manhwaimperial.site
+                            <a href="mailto:dmca@manhwa.website" className={styles.contactEmail}>
+                                dmca@manhwa.website
                             </a>
                             <span className={styles.subjectHint}>
                                 Asunto recomendado: <strong>DMCA Takedown Notice – [Nombre de la obra]</strong>

@@ -5,7 +5,7 @@
 const PROMPT_VERSION = '3.0.0'
 
 function getSystemPrompt() {
-  return `Experto en Schema Markup y Rich Snippets para manhwaimperial.site.
+  return `Experto en Schema Markup y Rich Snippets para manhwa.website.
 
 Reglas:
 - Genera SOLO JSON-LD valido segun schema.org

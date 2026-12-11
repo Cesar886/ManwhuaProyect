@@ -158,8 +158,8 @@ export default function PrivacidadPage() {
                             </ul>
                             <p className={styles.sectionText}>
                                 Para ejercer estos derechos, contacte a{' '}
-                                <a href="mailto:contacto@manhwaimperial.site" className={styles.contactEmail}>
-                                    contacto@manhwaimperial.site
+                                <a href="mailto:contacto@manhwa.website" className={styles.contactEmail}>
+                                    contacto@manhwa.website
                                 </a>
                             </p>
                         </section>
@@ -193,8 +193,8 @@ export default function PrivacidadPage() {
                     {/* Contacto */}
                     <div className={styles.contactBox}>
                         <p className={styles.contactBoxTitle}>Contacto sobre privacidad</p>
-                        <a href="mailto:contacto@manhwaimperial.site" className={styles.contactEmail}>
-                            contacto@manhwaimperial.site
+                        <a href="mailto:contacto@manhwa.website" className={styles.contactEmail}>
+                            contacto@manhwa.website
                         </a>
                     </div>
 

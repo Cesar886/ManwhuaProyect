@@ -165,7 +165,7 @@ async function createBillingPortalSession(req, res) {
             return res.status(404).json({ success: false, message: 'No encontramos una suscripción de Stripe para tu cuenta.' });
         }
 
-        const frontend = (process.env.FRONTEND_URL || 'https://manhwaimperial.site').replace(/\/$/, '');
+        const frontend = (process.env.FRONTEND_URL || 'https://manhwa.website').replace(/\/$/, '');
         const session = await stripe.billingPortal.sessions.create({
             customer: customerId,
             return_url: `${frontend}/vip`,

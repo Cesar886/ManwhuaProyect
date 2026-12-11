@@ -1,6 +1,6 @@
 /**
  * CURATOR-AGENT v1: Content Curation Specialist
- * Manhwa Imperial (manhwaimperial.site)
+ * Manhwa Imperial (manhwa.website)
  *
  * Analiza paginas con alto ranking pero bajo CTR y reescribe
  * su content_html para mejorar engagement.

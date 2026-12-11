@@ -99,7 +99,7 @@ export default function EnTermsPage() {
                 For questions about these Terms of Service:
               </p>
               <p className={styles.sectionText}>
-                <strong>Email:</strong> contacto@manhwaimperial.site
+                <strong>Email:</strong> contacto@manhwa.website
               </p>
             </section>
           </div>

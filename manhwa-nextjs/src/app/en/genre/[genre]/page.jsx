@@ -50,7 +50,7 @@ export async function generateMetadata({ params, searchParams }) {
   const description = `Explore ${name.toLowerCase()} manhwa in English. Browse available series and chapters in the Manhwa Imperial catalog.`
   return {
     title, description,
-    alternates: { canonical: `https://manhwaimperial.site/en/genre/${slug}${suffix}`, languages: { en: `https://manhwaimperial.site/en/genre/${slug}`, es: `https://manhwaimperial.site/genero/${slug}` } },
+    alternates: { canonical: `https://manhwa.website/en/genre/${slug}${suffix}`, languages: { en: `https://manhwa.website/en/genre/${slug}`, es: `https://manhwa.website/genero/${slug}` } },
     openGraph: { title, description, type: 'website', url: `/en/genre/${slug}`, siteName: 'Manhwa Imperial', locale: 'en_US', images: [{ url: '/og-image.png', width: 1200, height: 630, alt: `${name} manhwa in English` }] },
     twitter: { card: 'summary_large_image', title, description, images: ['/og-image.png'] },
   }
@@ -74,9 +74,9 @@ export default async function EnglishGenrePage({ params, searchParams }) {
   const canonical = `/en/genre/${slug}`
   const collection = {
     '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${name} Manhwa in English`,
-    description: `Browse ${name.toLowerCase()} manhwa in English.`, url: `https://manhwaimperial.site${canonical}`,
+    description: `Browse ${name.toLowerCase()} manhwa in English.`, url: `https://manhwa.website${canonical}`,
     inLanguage: 'en', numberOfItems: allSeries.length,
-    mainEntity: { '@type': 'ItemList', itemListElement: series.slice(0, 10).map((item, index) => ({ '@type': 'ListItem', position: index + 1, item: { '@type': 'ComicSeries', name: item.title, url: `https://manhwaimperial.site/en/manhwa/${item.slug}` } })) },
+    mainEntity: { '@type': 'ItemList', itemListElement: series.slice(0, 10).map((item, index) => ({ '@type': 'ListItem', position: index + 1, item: { '@type': 'ComicSeries', name: item.title, url: `https://manhwa.website/en/manhwa/${item.slug}` } })) },
   }
   return <>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(collection) }} />

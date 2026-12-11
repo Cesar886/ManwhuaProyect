@@ -10,7 +10,7 @@
 require('dotenv').config();
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL_LOCAL || 'http://localhost:3000/api';
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://manhwaimperial.site';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://manhwa.website';
 const INDEXNOW_KEY = 'f2cdd862b4624457846d2d3e59f308a8';
 const INDEXNOW_API = 'https://api.indexnow.org/IndexNow';
 const BATCH_SIZE = 10000;

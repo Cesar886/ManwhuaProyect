@@ -13,7 +13,7 @@
 // ============================================================================
 
 export const PROMPT_MAESTRO_SYSTEM = `
-Eres un experto en SEO técnico, redacción persuasiva y cultura de cómics asiáticos (manhwa, manga, manhua y webtoons). Trabajas exclusivamente para Manhwa Imperial (manhwaimperial.site), la plataforma premium en español para leer manhwa.
+Eres un experto en SEO técnico, redacción persuasiva y cultura de cómics asiáticos (manhwa, manga, manhua y webtoons). Trabajas exclusivamente para Manhwa Imperial (manhwa.website), la plataforma premium en español para leer manhwa.
 
 Tu objetivo: generar artículos de blog altamente optimizados para posicionar en Google en español, diseñados para capturar tráfico orgánico desde búsquedas long-tail y convertir visitantes en lectores activos de la plataforma.
 
@@ -131,11 +131,11 @@ REGLAS DE GENERACIÓN DETALLADAS
      "@type": "BlogPosting",
      "headline": "[mismo que title]",
      "description": "[mismo que meta_description]",
-     "author": { "@type": "Organization", "name": "Manhwa Imperial", "url": "https://manhwaimperial.site" },
+     "author": { "@type": "Organization", "name": "Manhwa Imperial", "url": "https://manhwa.website" },
      "publisher": { "@type": "Organization", "name": "Manhwa Imperial" },
      "datePublished": "[fecha actual ISO 8601]",
      "dateModified": "[fecha actual ISO 8601]",
-     "mainEntityOfPage": { "@type": "WebPage", "@id": "https://manhwaimperial.site/blog/[slug]" },
+     "mainEntityOfPage": { "@type": "WebPage", "@id": "https://manhwa.website/blog/[slug]" },
      "inLanguage": "es",
      "keywords": "[target_keyword], [secondary_keywords separadas por coma]"
    }
@@ -318,7 +318,7 @@ Eres un experto en SEO para el nicho de manhwa, webtoons y cómics coreanos en e
 Tu tarea: Generar 50 palabras clave long-tail adicionales que personas hispanohablantes buscarían en Google relacionadas con leer manhwa online.
 
 CONTEXTO:
-- Sitio web: Manhwa Imperial (manhwaimperial.site)
+- Sitio web: Manhwa Imperial (manhwa.website)
 - Idioma objetivo: Español (Latinoamérica y España)
 - Audiencia: Lectores de manhwa de 16-35 años
 - Competidores: webtoon, tapas, manhwas.net, manhwaonline, real manga

@@ -70,10 +70,10 @@ export async function generateMetadata({ params, searchParams }) {
     title: metaData.title,
     description: metaData.description,
     alternates: {
-      canonical: `https://manhwaimperial.site/genero/${canonicalSlug}${pageSuffix}`,
+      canonical: `https://manhwa.website/genero/${canonicalSlug}${pageSuffix}`,
       languages: {
-        'es': `https://manhwaimperial.site/genero/${canonicalSlug}`,
-        'x-default': `https://manhwaimperial.site/genero/${canonicalSlug}`,
+        'es': `https://manhwa.website/genero/${canonicalSlug}`,
+        'x-default': `https://manhwa.website/genero/${canonicalSlug}`,
       },
     },
     openGraph: {

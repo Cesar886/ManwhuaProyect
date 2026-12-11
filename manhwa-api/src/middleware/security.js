@@ -1,6 +1,6 @@
 const allowedOrigins = [
-  'https://manhwaimperial.site',
-  'https://www.manhwaimperial.site',
+  'https://manhwa.website',
+  'https://www.manhwa.website',
   'http://localhost:3000',
   'http://localhost:5173'
 ];

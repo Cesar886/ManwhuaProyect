@@ -19,7 +19,7 @@ export default function EnLegalNoticePage() {
                 <h2 className={styles.sectionTitle}>Website Information</h2>
               </div>
               <p className={styles.sectionText}>
-                This website is operated by Manhwa Imperial. Domain: manhwaimperial.site
+                This website is operated by Manhwa Imperial. Domain: manhwa.website
               </p>
             </section>
 
@@ -78,8 +78,8 @@ export default function EnLegalNoticePage() {
                 For legal inquiries:
               </p>
               <p className={styles.sectionText}>
-                <strong>General:</strong> contacto@manhwaimperial.site<br />
-                <strong>DMCA:</strong> dmca@manhwaimperial.site
+                <strong>General:</strong> contacto@manhwa.website<br />
+                <strong>DMCA:</strong> dmca@manhwa.website
               </p>
             </section>
           </div>

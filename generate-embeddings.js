@@ -13,9 +13,9 @@ async function fetchAllSeries() {
     let page = 1;
 
     while (true) {
-        const res = await fetch(`https://manhwaimperial.site/api/series?limit=100&page=${page}`, {
+        const res = await fetch(`https://manhwa.website/api/series?limit=100&page=${page}`, {
             headers: {
-                'Origin': 'https://manhwaimperial.site',
+                'Origin': 'https://manhwa.website',
                 'Authorization': API_TOKEN
             }
         });

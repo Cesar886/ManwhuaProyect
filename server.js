@@ -307,8 +307,8 @@ const configuredOrigins = (process.env.ALLOWED_ORIGINS || '')
     .map(origin => origin.trim())
     .filter(Boolean);
 const allowedOrigins = new Set([
-    'https://manhwaimperial.site',
-    'https://www.manhwaimperial.site',
+    'https://manhwa.website',
+    'https://www.manhwa.website',
     'http://localhost:5173',
     'http://localhost:3000',
     ...configuredOrigins
@@ -1033,9 +1033,9 @@ async function refreshCache() {
                 const fetchTimeout = setTimeout(() => fetchController.abort(), 30000);
                 let seriesRes;
                 try {
-                    seriesRes = await fetch(`https://manhwaimperial.site/api/series?limit=100&page=${page}`, {
+                    seriesRes = await fetch(`https://manhwa.website/api/series?limit=100&page=${page}`, {
                         headers: {
-                            'Origin': 'https://manhwaimperial.site',
+                            'Origin': 'https://manhwa.website',
                             'Authorization': API_TOKEN
                         },
                         signal: fetchController.signal

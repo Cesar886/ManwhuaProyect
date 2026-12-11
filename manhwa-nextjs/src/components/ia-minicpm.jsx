@@ -11,7 +11,7 @@ import { getLocalizedPath } from '@/utils/i18nRoutes';
 import { api } from '@/api/client';
 import './ia-minicpm.css';
 
-const AI_BASE_URL = (process.env.NEXT_PUBLIC_AI_API_URL || 'https://ai.manhwaimperial.site/api/read')
+const AI_BASE_URL = (process.env.NEXT_PUBLIC_AI_API_URL || 'https://ai.manhwa.website/api/read')
     .replace('/api/read', '');
 
 const EMPTY_PLACEHOLDER_PHRASES = Object.freeze([]);

@@ -67,7 +67,7 @@ export default function ChapterImage({ page, index, status, onLoad, onError, reg
   const showImage = isLoading || isLoaded;
   // Añadir cache-bust solo en reintentos
   const imgSrc = pageUrl && retries > 0 ? (() => {
-    const url = new URL(pageUrl, typeof window !== 'undefined' ? window.location.href : 'https://manhwaimperial.site');
+    const url = new URL(pageUrl, typeof window !== 'undefined' ? window.location.href : 'https://manhwa.website');
     url.searchParams.set('r', String(retries));
     return url.href;
   })() : pageUrl;

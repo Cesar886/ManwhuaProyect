@@ -8,7 +8,7 @@ Usa el mismo secreto largo y aleatorio en el proceso de Next.js y en el microser
 
 ```bash
 PRESENCE_SECRET=un_secreto_largo_y_aleatorio
-NEXT_PUBLIC_PRESENCE_URL=wss://manhwaimperial.site/presence
+NEXT_PUBLIC_PRESENCE_URL=wss://manhwa.website/presence
 ```
 
 `NEXT_PUBLIC_PRESENCE_URL` se incorpora al bundle del navegador durante `next build`, así que configura la variable antes de compilar Next.js. `PRESENCE_SECRET` es privada y nunca debe llevar el prefijo `NEXT_PUBLIC_`.
@@ -24,7 +24,7 @@ pm2 save
 
 ## nginx
 
-Incluye este bloque dentro del `server` que atiende `manhwaimperial.site`:
+Incluye este bloque dentro del `server` que atiende `manhwa.website`:
 
 ```nginx
 location /presence {
